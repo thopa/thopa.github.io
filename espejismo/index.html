@@ -1,0 +1,2141 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta name='color-scheme' content='dark'><meta name='theme-color' content='#131416'><title>Espejismo — Virtual, v0.2.19</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#dfe3e8;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px}h1{margin:0;color:#f2cc66;font-size:24px}h2{margin:18px 0 6px;font-size:13px;letter-spacing:.08em;color:#f2cc66;font-weight:600}.v{color:#8b8f96;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}button{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:6px;padding:6px 11px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:#8b8f96}button:disabled{opacity:.4;cursor:default}button.on{background:#f2cc66;color:#161616;border-color:#f2cc66}
+.go{background:#f2cc66;color:#161616;border:0;min-width:70px;font-weight:600}.dice{background:#f2cc66;color:#161616;border:0}
+.tour{background:#1c1e22;border:1px solid #2d3036;border-radius:8px;padding:10px 14px;margin:10px 0}.tour b{color:#f2cc66}
+.cols{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}.ringbox{width:340px}canvas{background:#131416;border-radius:8px;touch-action:none;display:block}
+#ring{width:340px;height:340px}#lanes{width:100%;max-width:820px;height:190px;background:#17181b;cursor:crosshair}
+#readout{font:13px/1.55 ui-monospace,Menlo,monospace;margin:6px 0 0 6px;min-height:60px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.dim{color:#8f9199}.on{color:#ebedf2}.off{color:#5d6068}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(250px,1fr));gap:2px 24px;flex:1;min-width:300px}.ctl{display:flex;align-items:center;gap:8px;min-height:30px}.ctl label{width:92px;color:#a6abb2;font-size:13px}
+.ctl .val{width:70px;color:#dfe3e8;font-size:12.5px}.ctl input[type=range]{flex:1;min-width:70px;accent-color:#f2cc66}select{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:4px;padding:3px 5px;font:inherit}
+.tgl{min-width:70px}.slots{display:flex;flex-wrap:wrap;gap:6px}.slot{font-size:12.5px;padding:4px 9px}.slot.has{border-color:#6c6f77}.slot.cur{border-color:#f2cc66;color:#f2cc66}
+.prow{display:flex;align-items:center;gap:8px;margin:2px 0}.pn{width:16px;text-align:right;color:#6c6f77;font-size:12px}.prow .rt{font-size:11.5px;color:#8f9199;width:260px;line-height:1.2;max-height:34px;overflow:hidden}
+#prows{margin-top:2px}.pcells{display:grid;grid-template-columns:repeat(8,44px);gap:4px}.pad{width:44px;height:34px;padding:0;border:0;border-radius:5px;font-size:9px;line-height:1.05;overflow:hidden;color:#cfd3da;word-break:break-all}
+.pcols{display:grid;grid-template-columns:repeat(8,44px);gap:4px;margin-left:24px;color:#6c6f77;font-size:12px;text-align:center}.key{padding:3px 6px;font-size:11px;min-width:34px}.key.blk{background:#222428}
+.note{color:#8b8f96;font-size:12.5px}input[type=number]{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:4px;padding:3px 5px;width:64px;font:inherit}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.prow .rt{display:none}}</style></head><body><main>
+<h1>Espejismo — Virtual, v0.2.19</h1><div class='v'>Two voices from one memory. This page runs the device's own engine, unchanged; a small glue gives it a clock, a simple sound (the real voice a saw, the mirror voice a bell) and the views. Press play.</div>
+<div class='bar'><button id='modeg' class='on'>Guided</button><button id='modef'>Free</button></div>
+<div class='tour' id='tourbox'><b id='tt'></b><div id='tx'></div><div class='bar'><button id='tback'>back</button><button id='tnext'>next</button></div></div>
+<div class='bar'><button id='play' class='go'>play</button><label class='note'>tempo <input id='bpm' type='number' min='40' max='240' value='120'></label>
+<span class='note'>Random</span><span id='rmodes' class='bar' style='margin:0;gap:4px'></span><label class='note'>amount <input id='ramt' type='range' min='0' max='100' value='30' style='accent-color:#f2cc66'> <span id='ramtv'>30 %</span></label>
+<button id='rndb' class='dice' title='Random: roll Length, Index, Mirror Offset, Direction, Gate, Vel Depth, Velocity and the two octaves, as Rnd Mode (SLOTS page) says, as far as the amount beside it. The lanes are rolled by generate. One undo step. On Push: Shift + tap Select; Shift + hold Select = the Random page.'>rnd</button><button id='genb' class='dice' title='generate: fills both lanes at random, as Rnd Mode (SLOTS) says: new = fresh notes (two octaves of the scale from Root) and chances; vary = around the slot stored or recalled last, as far as the amount; drift = small steps from the lanes as they are. One undo step. On Push: row 8 pad 4.'>generate</button><button id='clrb' title='clear: empties both lanes (no notes, every chance 50 %): the voices go silent until notes are recorded, drawn or generated. One undo step. On Push: row 8 pad 5.'>clear</button>
+<button id='initb' title='Init: every setting back to its default, in one undo step. The two lanes (notes and chances) and the stored slots stay: clear (LANES) empties the lanes. On Push: Shift + Delete + any pad.'>init</button><button id='undob'>undo</button><button id='redob'>redo</button></div>
+<div class='cols'><div class='ringbox'><h2>PLAY</h2><canvas id='ring' width='340' height='340'></canvas><div id='readout'></div></div>
+<div style='flex:1;min-width:300px'><h2>PLAY controls</h2><div class='grid' id='ctl_play'></div><h2>SOUND controls</h2><div class='grid' id='ctl_sound'></div></div></div>
+<h2>LANES (click or drag to draw; Option / Alt-click = a rest; the lower strip is the mirror lane while Chance Link is independent)</h2><canvas id='lanes' width='820' height='190'></canvas>
+<h2>SLOTS</h2><div class='bar' style='margin-top:0'><button id='storeb'>store</button><span class='slots' id='slots'></span></div>
+<div class='note'>8 slots: click to recall; with store on, click to store. A new device starts with eight named presets. A factory preset holds settings only, not the lanes.</div>
+<h2>PUSH PADS (rows 1-8 from the top, pads 1-8 from the left)</h2>
+<div class='bar' style='margin:4px 0'><button id='shiftb'>Shift</button><button id='delb'>Delete</button><button id='selb' title='Shift + Select: roll the dice again'>Shift + Select (tap)</button><button id='rndpb' title='Shift + hold Select: the Random page'>Random page</button><button id='ocm'>Octave -</button><button id='ocp'>Octave +</button><button id='holdb' style='display:none' class='on'></button></div>
+<div style='display:flex;gap:6px;flex-wrap:wrap;align-items:flex-start'><div><div class='pcols'><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+<div id='prows'></div></div></div>
+<div class='note' style='margin-top:6px'>Scene buttons (tap = recall, hold half a second = store)</div><div class='slots' id='scenes' style='margin:4px 0'></div>
+<div class='note'>Hold a cell (rows 1-4) for half a second to edit it with rows 5-8; then press &quot;Release&quot;. Shift + Delete, then any pad = init. Play notes in with the keys, with Arm Notes or Arm Chance on:</div><div class='bar' style='gap:3px;margin:4px 0' id='keys'></div><label class='note'>velocity <input id='kvel' type='number' min='1' max='127' value='100'></label>
+<p class='note'>Print writes a clip in Live; it is not in this page. Everything else runs the device's own code. Free mode: everything is open; the tour only sets a few controls. Sound here is a simple stand-in for your instrument; the notes are the device's.</p>
+</main><script id='engine' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// esp_engine.js - Espejismo engine (Max js, ES5). The family frame (forked from Umbral 0.4.27): parameters + load guard
+// (rule 8), the clock from Live's song position with the transport state machine (rule 6), note bookkeeping with
+// note-offs on stop / device off / delete (rule 7), notes scheduled ahead through the patch (rule 32), slots / chain /
+// morph (esp_slots.js pasted at @slots, [pattr presets] + Slots Token), Random, Init, device undo / redo (rule 24),
+// and the device's own part: esp_core.js pasted at @core (pure logic, Node-tested) and esp_glue.js at @device
+// (devSync, devApply, devTick, devRestart, devStop, devView, devPads, devPad...).
+// Driven by [metro 5] + [transport] (song position); [metro 100] -> "wd" (watchdog).
+// Espejismo 0.1.0 (forked from Siroco 0.1.1): the four-tap copier (esp_core.js), the memory saved in [pattr memory]
+// (outlet 5) and in the slots. Not yet (STATE Next 3): Print.
+autowatch = 0;
+inlets = 1;
+outlets = 7; // 0 midi bytes NOW -> [midiout] (note-offs at a stop / jump / off, CC 123: never a note-on), 1 the view
+             // jsui and the window, 2 [pattr presets], 3 slot view + store, 4 the Push pad adapter, 5 [pattr
+             // memory] (the memory + register, esp_glue.js), 6 the scheduler (rule 32): "<target> <status> <pitch> <vel>" (target = song ticks, 480 per
+             // quarter) / "clear" -> [transport] -> [expr] -> [pipe] -> [midiout]
+var BUILD_VERSION = "0.2.19"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("esp_engine.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Espejismo folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(6, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+var DEVICE_NAME = "Espejismo";
+
+var P = {};
+var T = 0, running = false, lastWall = 0;
+var ready = false, booted = false;
+var ME = this;
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function num(v, d) { v = +v; return (v != v) ? d : v; }
+function g(name, d) { var x = P[name]; return (x === undefined || x === null) ? d : x; }
+function gi(name, d) { return Math.round(num(g(name, d), d)); }
+function nowMs() { return Date.now(); }
+// Swing (the family's: 50 % = straight .. 75 %)
+function swingAmt() { return clamp(num(g("swing", 50), 50), 50, 75) / 100; }
+function vout() { if (ready) outlet.apply(ME, [1].concat(Array.prototype.slice.call(arguments))); }   // the view + window
+function pout() { if (ready) outlet.apply(ME, [4].concat(Array.prototype.slice.call(arguments))); }   // the pads
+
+// ---- the core (src/esp_core.js, pasted in here by build.py) ----
+// ---- begin src/esp_core.js ----
+// esp_core.js - Espejismo core (pure ES5, no Max globals; pasted into the engine by build.py, loaded by the Node tests).
+// (c) thopa 2026. All rights reserved.
+// Two voices from one memory (STATE "What it is" / Spec "Core"): a ring of 32 cells holds two lanes, a NOTE (a pitch
+// or a rest) and a CHANCE (0-100 %). A playhead walks a window of Length cells starting at Index. The REAL voice plays
+// the note under the playhead with that cell's chance; the MIRROR voice plays the cell Mirror Offset further on
+// (default = Length), with the opposite chance (100 % minus the REAL cell's chance), or the same chance, or (0.2.0)
+// its own chance: a third lane, the MIRROR CHANCE, read at the mirror's own cell (Chance Link independent).
+// Lock = both voices play every step. Two independent seeded draws per step.
+var ESP_N = 32, ESP_REST = -1;
+var ESP_SCALES = [
+    [0,1,2,3,4,5,6,7,8,9,10,11], [0,2,4,5,7,9,11], [0,2,3,5,7,8,10], [0,2,3,5,7,9,10], [0,1,3,5,7,8,10],
+    [0,2,4,6,7,9,11], [0,2,4,5,7,9,10], [0,2,3,5,7,8,11], [0,2,4,7,9], [0,3,5,7,10], [0,2,4,6,8,10]
+];
+var ESP_BASE = 60;        // degree 0 of a generated line / the Push note pads = Root in the octave of C3
+
+function espInt(x, lo, hi, d) { x = Math.round(+x); if (x != x) x = d; return x < lo ? lo : (x > hi ? hi : x); }
+// the device's seeded generator: 32-bit LCG kept under 2^53 without Math.imul (skill section 4)
+function espRng(s) { return (s * 1664525 + 1013904223) % 4294967296; }
+function EspRand(seed) { this.s = ((seed | 0) >>> 0) || 1; }
+EspRand.prototype.next = function () { this.s = espRng(this.s); return this.s / 4294967296; };   // [0, 1)
+EspRand.prototype.int = function (lo, hi) { return lo + Math.floor(this.next() * (hi - lo + 1)); };
+
+// ---- the two lanes: note[i] = a pitch 0-127 or ESP_REST, chance[i] = 0-100 ----
+// 0.2.0: mchance[i] = the mirror's own chance lane (0-100), used while Chance Link is independent
+function EspLanes() { this.note = []; this.chance = []; this.mchance = []; this.clear(); }
+EspLanes.prototype.clear = function () { for (var i = 0; i < ESP_N; i++) { this.note[i] = ESP_REST; this.chance[i] = 50; this.mchance[i] = 50; } };
+EspLanes.prototype.setNote = function (i, p) { i = espInt(i, 0, ESP_N - 1, 0); this.note[i] = (+p < 0 || +p != +p) ? ESP_REST : espInt(p, 0, 127, 60); };
+EspLanes.prototype.setChance = function (i, c) { i = espInt(i, 0, ESP_N - 1, 0); this.chance[i] = espInt(c, 0, 100, 50); };
+EspLanes.prototype.setMChance = function (i, c) { i = espInt(i, 0, ESP_N - 1, 0); this.mchance[i] = espInt(c, 0, 100, 50); };
+EspLanes.prototype.copy = function () { var L = new EspLanes(); L.note = this.note.slice(); L.chance = this.chance.slice(); L.mchance = this.mchance.slice(); return L; };
+// stored as numbers (rule 1): 32 note codes (pitch + 1, 0 = rest), then 32 chances
+EspLanes.prototype.save = function () {
+    var a = [], i;
+    for (i = 0; i < ESP_N; i++) a.push(this.note[i] < 0 ? 0 : this.note[i] + 1);
+    for (i = 0; i < ESP_N; i++) a.push(this.chance[i]);
+    return a;
+};
+EspLanes.prototype.load = function (a) {
+    if (!a || a.length < 2 * ESP_N) return false;
+    for (var i = 0; i < ESP_N; i++) { this.setNote(i, espInt(a[i], 0, 128, 0) - 1); this.setChance(i, a[ESP_N + i]); }
+    return true;
+};
+// the mirror lane's image (0.2.0): 32 chances, stored after the two lanes' image; an image without it (0.1.x) = 50 %
+EspLanes.prototype.saveM = function () { return this.mchance.slice(); };
+EspLanes.prototype.loadM = function (a) {
+    var ok = !!a && a.length >= ESP_N;
+    for (var i = 0; i < ESP_N; i++) this.setMChance(i, ok ? a[i] : 50);
+    return ok;
+};
+function espNoteCode(p) { return p < 0 ? 0 : espInt(p, 0, 127, 60) + 1; }
+function espNoteDecode(c) { c = espInt(c, 0, 128, 0); return c <= 0 ? ESP_REST : c - 1; }
+
+// ---- the playhead: step count ph -> the position inside the window (Direction 0 forward, 1 backward, 2 pendulum:
+// the end cells are not repeated) -> the cell: ((pos mod Length) + Index) mod 32, as the source ----
+function espPos(ph, len, dir) {
+    len = espInt(len, 1, ESP_N, 8); ph = Math.max(0, Math.floor(+ph) || 0);
+    if (dir === 1) return len - 1 - (ph % len);
+    if (dir === 2) { if (len < 2) return 0; var P = 2 * len - 2, m = ph % P; return m < len ? m : P - m; }
+    return ph % len;
+}
+function espCell(pos, len, index) { len = espInt(len, 1, ESP_N, 8); return ((pos % len) + espInt(index, 0, ESP_N - 1, 0)) % ESP_N; }
+// the mirror's cell: moff < 0 = "Length" (the source: the cell Length steps further on)
+function espMirror(cell, moff, len) { var o = moff < 0 ? espInt(len, 1, ESP_N, 8) : espInt(moff, 0, ESP_N - 1, 0); return (cell + o) % ESP_N; }
+// the chance the mirror's coin uses: link 0 = opposite (100 - the REAL cell's chance, as the source), 1 = same;
+// link 2 = independent is read from the mirror lane in espStep
+function espMirrorChance(c, link) { return link === 1 ? c : 100 - c; }
+
+// one step: o = {len, index, moff, link, dir, lock}; d1, d2 = the two draws in [0, 1). A voice plays when its cell has
+// a note and (Lock, or draw x 100 < its chance)
+function espStep(L, ph, o, d1, d2) {
+    var pos = espPos(ph, o.len, o.dir | 0), rc = espCell(pos, o.len, o.index), mc = espMirror(rc, o.moff, o.len);
+    var c = L.chance[rc], mch = espMirrorChance(c, o.link | 0), rp = L.note[rc], mp = L.note[mc];
+    if ((o.link | 0) === 2) mch = L.mchance[mc];         // independent: the mirror lane, at the mirror's own cell
+    return {pos: pos, rc: rc, mc: mc, rp: rp, mp: mp, rch: c, mch: mch,
+            rplay: rp >= 0 && (!!o.lock || d1 * 100 < c), mplay: mp >= 0 && (!!o.lock || d2 * 100 < mch)};
+}
+
+// ---- pitch: the scale degree D (octave x n + degree) of the nearest scale note (ties down), and back ----
+function espDeg(p, sc, root) {
+    var n = sc.length, base = Math.floor((p - root) / 12), best = 0, bq = 1e9, bd = 1e9, o, d, q, dist;
+    for (o = base - 1; o <= base + 1; o++) for (d = 0; d < n; d++) {
+        q = root + 12 * o + sc[d]; dist = Math.abs(q - p);
+        if (dist < bd || (dist === bd && q < bq)) { bd = dist; bq = q; best = o * n + d; }
+    }
+    return best;
+}
+function espDegPitch(D, sc, root) { var n = sc.length, o = Math.floor(D / n), d = D - o * n; return root + 12 * o + sc[d]; }
+// one voice's note: the lane's pitch to the scale, then the voice's octave and the semitone transpose; 0-127
+function espNote(p, sc, root, oct, trans) {
+    var x = espDegPitch(espDeg(p, sc, root), sc, root) + 12 * espInt(oct, -8, 8, 0) + espInt(trans, -24, 24, 0);
+    return x < 0 ? 0 : (x > 127 ? 127 : x);
+}
+// velocity = the chance (a likely note is a loud note): Vel Depth 0 = the fixed Velocity, 100 = Velocity x chance
+function espVel(vel, depth, ch) {
+    vel = espInt(vel, 1, 127, 100); depth = espInt(depth, 0, 100, 100); ch = espInt(ch, 0, 100, 50);
+    return espInt(vel * ((100 - depth) + depth * ch / 100) / 100, 1, 127, 1);
+}
+// the chance lane records velocity x 100 / 127
+function espRecChance(v) { return espInt(espInt(v, 0, 127, 100) * 100 / 127, 0, 100, 50); }
+
+// ---- generate: fill both lanes (seeded). mode 0 new = fresh notes (two octaves of the scale from Root in the octave
+// of C3) and chances; 1 vary = around `ref` (the lanes stored / recalled last) as far as amount 0-1; 2 drift = small
+// steps from the lanes as they are. A rest stays a rest in vary / drift ----
+function espGenerate(L, rng, mode, amount, sc, root, ref) {
+    var n = sc.length, base = espDeg(ESP_BASE + root, sc, root), a = Math.max(0, Math.min(1, +amount || 0)), i, src, D;
+    if (mode === 0) {
+        for (i = 0; i < ESP_N; i++) {
+            L.note[i] = espDegPitch(base + rng.int(0, 2 * n - 1), sc, root);
+            L.chance[i] = rng.int(0, 100);
+        }
+        for (i = 0; i < ESP_N; i++) L.mchance[i] = rng.int(0, 100);   // 0.2.0: the mirror lane, drawn after (the lanes stay as before)
+        return;
+    }
+    src = mode === 1 && ref ? ref : L.copy();
+    var K = mode === 1 ? Math.max(1, Math.round(a * 7)) : 1, CW = mode === 1 ? Math.max(1, Math.round(a * 50)) : Math.max(1, Math.round(a * 15));
+    for (i = 0; i < ESP_N; i++) {
+        var p = src.note[i], c = src.chance[i];
+        if (mode === 2 && rng.next() >= a) { L.note[i] = p; L.chance[i] = c; rng.next(); rng.next(); continue; }
+        if (p >= 0) { D = espDeg(p, sc, root) + rng.int(-K, K); p = espDegPitch(D, sc, root); p = p < 0 ? 0 : (p > 127 ? 127 : p); }
+        else { rng.next(); }
+        L.note[i] = p;
+        L.chance[i] = espInt(c + rng.int(-CW, CW), 0, 100, 50);
+    }
+    for (i = 0; i < ESP_N; i++) {                         // 0.2.0: the mirror lane, as the chance lane, drawn after
+        var m = src.mchance ? src.mchance[i] : 50;
+        if (mode === 2 && rng.next() >= a) { L.mchance[i] = m; rng.next(); continue; }
+        L.mchance[i] = espInt(m + rng.int(-CW, CW), 0, 100, 50);
+    }
+}
+// ---- end src/esp_core.js ----
+
+// ---- slots / chain / morph (src/esp_slots.js, pasted in here by build.py) ----
+// ---- begin src/esp_slots.js ----
+// Espejismo — slots, chain and morph (pure ES5, no Max globals; pasted into esp_engine.js at build as the core is,
+// and loaded by the Node tests). Behaviour: claude/remolino-plan.md "v0.2 — slots and lanes" / Slots, after
+// Virazón 0.9.9 (this repo's first commit 45e5ee2, its engine's "patterns" / "CHAIN" / "saving with the Set").
+//
+// A DevSlots works on parameter names and values only; the engine (W-017) gives it a host:
+//   host.get(name)            current value of a pattern setting
+//   host.set(name, v, clock)  apply a value (control + engine; clock = 1 when called from the clock: defer UI writes)
+//   host.write(blob)          send the blob (array of numbers) to [pattr presets] "Espejismo Slots"
+//   host.token()              the hidden float "Slots Token" now (0 = a new device)
+//   host.setToken(t)          write it
+//   host.pattern(n)           optional: show Pattern = n + 1 (no recall)
+//   host.ui()                 optional: slot view changed (mask(), cur, armed)
+//   host.recalled(n)          optional: slot n was recalled (Espejismo: back to step 1)
+//   host.random()             optional: 0 <= x < 1 for the chain's rnd (tests inject a seeded one; else Math.random)
+// defs = the engine's DEFAULTS (name -> [value, kind 0 float / 1 int / 2 enum]).
+//
+// What a slot holds: every setting that has a stable id in DEV_SLOT_IDS (all row and global parameters, and since
+// W-018 the 4 lanes' Source / Shape / Min / Max).
+// Not stored (no id): View Page / View Row, Pattern, Slots Token, the chain's own settings, buttons, lane targets,
+// Run state, counter positions. A setting added later gets a NEW id appended (W-018: lane Source / Shape / Min /
+// Max); ids never change or get reused (rule 10). test/slots.test.js fails while a parameter has no id.
+// Recall changes settings only (host.set); counter positions stay (the engine's set() never moves pos).
+//
+// Persistence (rules 3, 4, 10, as Virazón): the blob is written ONLY by store() and by an undo / hot-swap of the
+// token (tokenChanged without a matching blob: keep what we have under a fresh token, as Virazón). Never at load,
+// recall, chain, morph, edit or automation. Every store draws a new random token (1..999998, never the current
+// one), so no write repeats the last one (the diff guard: nothing rewrites a blob under the same token). Format v1, numbers only, all < 2^24:
+//   DEV_SLOT_FMT, 1, token, NSLOT, N, id1..idN, then per slot: flag (0 empty / 1 stored), v1..vN
+// Load: by id (an unknown id is ignored; a setting whose id the blob lacks gets its default); only the blob whose
+// token equals Slots Token is used; others are kept pending (the token may arrive later, or come back by undo).
+// Before pick() (the load guard) every arriving blob is only collected; pick() chooses; a second load (init) keeps
+// the slots.
+//
+// Chain: Chain On / Every / Dir / From / To on the song position's beat grid (T in ticks, 480 per beat, 4/4);
+// Every = Virazón's list 1 beat, 2 beats, 1, 2, 4, 8 bars (index 0..5, default 2 = 1 bar). Dir fwd / bwd / ping /
+// rnd (rnd never repeats the current slot when there are two or more). Empty slots in From..To are skipped
+// (From > To = swapped). The step happens when T crosses into a new Every interval; sync(T) re-aligns (transport
+// start, song jump, Every changed, Chain On turned on).
+// Morph: Chain Morph 0..100 % of the Every interval (default 0 = jump), only while running and when that is at
+// least DEV_SLOT_MIN_GLIDE ticks. Only values that differ glide. Numbers glide (int params round each step, floats
+// to 0.01); menus (enum), switches and channels change at the start: kind 2 plus DEV_SLOT_JUMP (Channel and the
+// resets sets — an int bitmask, eight toggles). Store / recall / edit cancel a glide by jumping to its target (an
+// edited setting keeps the value the user gave it); a store mid-glide stores the target. The same morph applies to
+// a slot click while playing.
+// Choices where the plan is silent: the Pattern parameter with store armed stores on that slot (the engine may
+// debounce, as Virazón's 150 ms); choosing an empty slot from Pattern puts Pattern back (as Virazón); store while
+// not ready (before the load guard) is ignored.
+
+var DEV_SLOT_N = 8;
+var DEV_SLOT_FMT = 7701;                 // marks a Espejismo slots blob
+var DEV_SLOT_VER = 1;
+var DEV_SLOT_EVERY = [480, 960, 1920, 3840, 7680, 15360];   // 1 beat, 2 beats, 1, 2, 4, 8 bars (480 per beat)
+var DEV_SLOT_MIN_GLIDE = 5;              // ticks: a shorter morph is a jump (the engine clock's step)
+var DEV_SLOT_JUMP = /^(n\d+|length|index|moff)$/;
+var DEV_SLOT_IDS = {"length":1,"index":2,"moff":3,"clink":4,"dir":5,"rate":6,"swing":7,"lock":8,"reset":9,"root":10,"scale":11,"trans":12,"roct":13,"moct":14,"gate":15,"vel":16,"vdepth":17,"n1":18,"n2":19,"n3":20,"n4":21,"n5":22,"n6":23,"n7":24,"n8":25,"n9":26,"n10":27,"n11":28,"n12":29,"n13":30,"n14":31,"n15":32,"n16":33,"n17":34,"n18":35,"n19":36,"n20":37,"n21":38,"n22":39,"n23":40,"n24":41,"n25":42,"n26":43,"n27":44,"n28":45,"n29":46,"n30":47,"n31":48,"n32":49,"c1":50,"c2":51,"c3":52,"c4":53,"c5":54,"c6":55,"c7":56,"c8":57,"c9":58,"c10":59,"c11":60,"c12":61,"c13":62,"c14":63,"c15":64,"c16":65,"c17":66,"c18":67,"c19":68,"c20":69,"c21":70,"c22":71,"c23":72,"c24":73,"c25":74,"c26":75,"c27":76,"c28":77,"c29":78,"c30":79,"c31":80,"c32":81,"m1":82,"m2":83,"m3":84,"m4":85,"m5":86,"m6":87,"m7":88,"m8":89,"m9":90,"m10":91,"m11":92,"m12":93,"m13":94,"m14":95,"m15":96,"m16":97,"m17":98,"m18":99,"m19":100,"m20":101,"m21":102,"m22":103,"m23":104,"m24":105,"m25":106,"m26":107,"m27":108,"m28":109,"m29":110,"m30":111,"m31":112,"m32":113};
+// FACTORY slots (Jose, 5 Dec 2026 12:44): a new device (token 0: no blob of its own) starts with these
+// 8 named presets in its slots instead of empty ones. Each is [name, {setting: value}] (build.py: device.py FACTORY,
+// every slot setting written out). In the blob a slot's flag says what it is: 0 empty, 1 stored by the user, 2 + k =
+// factory preset k as shipped (its name is shown). A store over a slot makes it the user's (flag 1, no name). Old
+// blobs (flags 0 / 1) load as before; an older device reads any flag above 0 as "stored". Init keeps the slots
+// (rule 27), factory or not.
+var DEV_FACTORY = [["Answer",{"length":8,"index":0,"moff":0,"clink":0,"dir":0,"rate":3,"swing":50,"lock":0,"reset":0,"root":0,"scale":2,"trans":0,"roct":0,"moct":0,"gate":80,"vel":110,"vdepth":100}],["Octaves",{"length":8,"index":0,"moff":1,"clink":1,"dir":0,"rate":3,"swing":50,"lock":1,"reset":0,"root":0,"scale":2,"trans":0,"roct":0,"moct":-1,"gate":60,"vel":110,"vdepth":40}],["Round",{"length":32,"index":0,"moff":29,"clink":1,"dir":0,"rate":1,"swing":50,"lock":1,"reset":0,"root":0,"scale":2,"trans":0,"roct":0,"moct":1,"gate":70,"vel":110,"vdepth":50}],["Bass",{"length":6,"index":0,"moff":0,"clink":0,"dir":0,"rate":1,"swing":58,"lock":0,"reset":1,"root":0,"scale":2,"trans":0,"roct":-2,"moct":-1,"gate":45,"vel":110,"vdepth":60}],["Haze",{"length":12,"index":0,"moff":0,"clink":0,"dir":2,"rate":0,"swing":50,"lock":0,"reset":0,"root":0,"scale":3,"trans":0,"roct":0,"moct":1,"gate":100,"vel":90,"vdepth":100}],["Shuffle",{"length":5,"index":0,"moff":4,"clink":0,"dir":0,"rate":3,"swing":66,"lock":0,"reset":1,"root":0,"scale":9,"trans":0,"roct":0,"moct":0,"gate":50,"vel":110,"vdepth":100}],["Shadow",{"length":12,"index":0,"moff":7,"clink":2,"dir":1,"rate":2,"swing":50,"lock":0,"reset":0,"root":0,"scale":9,"trans":0,"roct":1,"moct":0,"gate":80,"vel":110,"vdepth":100}],["Stutter",{"length":3,"index":0,"moff":0,"clink":1,"dir":1,"rate":5,"swing":50,"lock":0,"reset":1,"root":0,"scale":10,"trans":0,"roct":0,"moct":1,"gate":25,"vel":110,"vdepth":100}]];
+// Espejismo 0.2.1 (as Poniente 0.1.3): a factory preset holds no lanes. These keys (the note, chance and mirror lanes,
+// device.py FACTORY_KEEP) are left out of a factory slot, so recalling one leaves the lanes as they are; a slot you
+// store holds them as before. Kept out again when a factory slot (flag 2 + k) comes back from the Set.
+var DEV_FACTORY_KEEP = /^(n\d+|c\d+|m\d+)$/;
+
+function devSlotClamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+
+function DevSlots(defs, host) {
+    this.defs = defs;
+    this.host = host;
+    this.slots = []; this.fname = [];
+    for (var i = 0; i < DEV_SLOT_N; i++) { this.slots.push(null); this.fname.push(-1); }
+    this.cur = 0;
+    this.armed = false;
+    this.ready = false;
+    this.picked = false;
+    this.seen = []; this.allSeen = []; this.pending = null;
+    this.saving = false; this.applying = false;
+    this.lastWritten = "";
+    this.writes = 0;
+    this.morph = null;
+    this.chainIdx = 0; this.pingDir = 1;
+    this.opt = {on: 0, every: 2, dir: 0, from: 1, to: DEV_SLOT_N, morph: 0};
+    var n = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && DEV_SLOT_IDS.hasOwnProperty(k)) n.push(k);
+    n.sort();
+    this.names = n;
+    this.byId = {};
+    for (var j = 0; j < n.length; j++) this.byId[DEV_SLOT_IDS[n[j]]] = n[j];
+}
+
+// parameters in defs that a slot would silently miss (no stable id), minus the given exclusions (regexp)
+DevSlots.missingIds = function (defs, exclude) {
+    var m = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && !DEV_SLOT_IDS.hasOwnProperty(k) && !(exclude && exclude.test(k))) m.push(k);
+    return m.sort();
+};
+
+DevSlots.prototype.kind = function (name) { return this.defs[name] ? this.defs[name][1] : 0; };
+DevSlots.prototype.jumps = function (name) { return this.kind(name) === 2 || DEV_SLOT_JUMP.test(name); };
+DevSlots.prototype.dflt = function (name) { return this.defs[name] ? this.defs[name][0] : 0; };
+DevSlots.prototype.rand = function () { return this.host.random ? this.host.random() : Math.random(); };
+DevSlots.prototype.ui = function () { if (this.host.ui) this.host.ui(); };
+// the factory presets into the slots (a new device)
+DevSlots.prototype.factory = function () {
+    for (var i = 0; i < DEV_SLOT_N; i++) {
+        var f = DEV_FACTORY[i];
+        if (!f) { this.slots[i] = null; this.fname[i] = -1; continue; }
+        var v = {};
+        for (var k = 0; k < this.names.length; k++) { var nm = this.names[k]; if (DEV_FACTORY_KEEP.test(nm)) continue; v[nm] = f[1].hasOwnProperty(nm) ? Number(f[1][nm]) : this.dflt(nm); }
+        this.slots[i] = v; this.fname[i] = i;
+    }
+};
+// the name of slot i ("" = none: empty, or stored by the user)
+DevSlots.prototype.name = function (i) { var k = this.slots[i] ? this.fname[i] : -1; return (k >= 0 && DEV_FACTORY[k]) ? String(DEV_FACTORY[k][0]) : ""; };
+DevSlots.prototype.mask = function () {
+    var m = 0;
+    for (var i = 0; i < DEV_SLOT_N; i++) if (this.slots[i]) m |= (1 << i);
+    return m;
+};
+DevSlots.prototype.put = function (name, v, clock) {
+    this.applying = true;
+    try { this.host.set(name, v, clock ? 1 : 0); } finally { this.applying = false; }
+};
+
+// ---- chain / morph settings: on, every (index), dir (0 fwd, 1 bwd, 2 ping, 3 rnd), from, to (1..8), morph (%) ----
+DevSlots.prototype.setOpt = function (key, v, T) {
+    if (!this.opt.hasOwnProperty(key)) return;
+    var old = this.opt[key];
+    this.opt[key] = Number(v) || 0;
+    if (key === "every" || (key === "on" && this.opt.on && !old)) this.sync(T || 0);   // the next boundary
+    if (key === "dir") this.pingDir = 1;
+};
+DevSlots.prototype.every = function () {
+    return DEV_SLOT_EVERY[devSlotClamp(Math.round(this.opt.every) | 0, 0, DEV_SLOT_EVERY.length - 1)];
+};
+DevSlots.prototype.sync = function (T) { this.chainIdx = Math.floor((T || 0) / this.every()); };
+
+// ---- snapshot / store / recall ----
+DevSlots.prototype.snapshot = function () {
+    var v = {};
+    for (var i = 0; i < this.names.length; i++) {
+        var k = this.names[i], x = Number(this.host.get(k));
+        v[k] = (x != x) ? this.dflt(k) : x;
+    }
+    return v;
+};
+DevSlots.prototype.arm = function (on) {
+    this.armed = this.ready ? !!on : false;
+    this.ui();
+};
+// a click on slot n (the slot view): store when armed, else recall (empty = ignored)
+DevSlots.prototype.click = function (n, T, running) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    if (this.armed) { this.store(n); return true; }
+    return this.recall(n, T, running, false);
+};
+// the Pattern parameter moved to n + 1 (automation, MIDI map, Push)
+DevSlots.prototype.patternParam = function (n, T, running) {
+    n = (n | 0);
+    if (!this.ready) return false;
+    if (this.armed && n >= 0 && n < DEV_SLOT_N) { this.store(n); return true; }
+    if (n === this.cur) return false;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) {               // empty: Pattern goes back
+        if (this.host.pattern) this.host.pattern(this.cur);
+        return false;
+    }
+    return this.recall(n, T, running, false);
+};
+DevSlots.prototype.store = function (n) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    this.finish(false);                                  // store what the glide is going to: its target
+    this.slots[n] = this.snapshot();
+    this.fname[n] = -1;                                  // the user's now: no factory name
+    this.armed = false;
+    this.cur = n;
+    if (this.host.pattern) this.host.pattern(n);
+    this.save();
+    this.ui();
+    return true;
+};
+// recall slot n. clock = called from the clock (chain): host.set gets clock = 1 (defer UI writes).
+DevSlots.prototype.recall = function (n, T, running, clock) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) { this.ui(); return false; }
+    var dst = this.slots[n], i, k, now;
+    this.cur = n;
+    this.finish(clock);                                  // the previous glide lands first
+    var dur = Math.round(this.every() * devSlotClamp(Number(this.opt.morph) || 0, 0, 100) / 100);
+    var glide = running && dur >= DEV_SLOT_MIN_GLIDE;
+    var m = glide ? {t0: T || 0, dur: dur, from: {}, to: {}, keys: []} : null;
+    for (i = 0; i < this.names.length; i++) {
+        k = this.names[i];
+        if (dst[k] === undefined) continue;
+        now = Number(this.host.get(k));
+        if (now === dst[k]) continue;                    // only what differs
+        if (!glide || this.jumps(k)) this.put(k, dst[k], clock);
+        else { m.from[k] = (now != now) ? dst[k] : now; m.to[k] = dst[k]; m.keys.push(k); }
+    }
+    this.morph = (m && m.keys.length) ? m : null;
+    if (this.host.recalled) this.host.recalled(n);      // Espejismo: the line starts at step 1
+    if (this.host.pattern) this.host.pattern(n);
+    this.ui();
+    return true;
+};
+// one step of a running glide at song position T
+DevSlots.prototype.morphTick = function (T, clock) {
+    var m = this.morph;
+    if (!m) return;
+    var f = devSlotClamp(((T || 0) - m.t0) / m.dur, 0, 1), i, k, v;
+    for (i = 0; i < m.keys.length; i++) {
+        k = m.keys[i];
+        if (!m.to.hasOwnProperty(k)) continue;
+        v = m.from[k] + (m.to[k] - m.from[k]) * f;
+        if (f === 1) v = m.to[k];
+        else if (this.kind(k) === 1) v = Math.round(v);
+        else v = Math.round(v * 100) / 100;
+        if (Number(this.host.get(k)) !== v) this.put(k, v, clock);
+    }
+    if (f === 1) this.morph = null;
+};
+// a glide cut short (store, recall, edit, transport restart) lands on its targets
+DevSlots.prototype.finish = function (clock) {
+    var m = this.morph;
+    if (!m) return;
+    this.morph = null;
+    for (var i = 0; i < m.keys.length; i++) {
+        var k = m.keys[i];
+        if (m.to.hasOwnProperty(k) && Number(this.host.get(k)) !== m.to[k]) this.put(k, m.to[k], clock);
+    }
+};
+// a real change of a setting by the user (not our own host.set echo): cancels a glide by jumping to its target,
+// the edited setting keeps the user's value
+DevSlots.prototype.edit = function (name) {
+    if (this.applying || !this.morph) return;
+    delete this.morph.to[name];
+    delete this.morph.from[name];
+    this.finish(false);
+};
+// the clock (every engine tick while running): chain step first, then the glide
+DevSlots.prototype.tick = function (T, running) {
+    this.chainTick(T, running);
+    this.morphTick(T, true);
+};
+
+// ---- chain ----
+DevSlots.prototype.chainList = function () {
+    var a = devSlotClamp((this.opt.from | 0) - 1, 0, DEV_SLOT_N - 1), b = devSlotClamp((this.opt.to | 0) - 1, 0, DEV_SLOT_N - 1);
+    if (b < a) { var t = a; a = b; b = t; }
+    var list = [];
+    for (var i = a; i <= b; i++) if (this.slots[i]) list.push(i);
+    return list;
+};
+DevSlots.prototype.chainPick = function () {
+    var list = this.chainList(), n = list.length;
+    if (!n) return -1;
+    var dir = this.opt.dir | 0, idx = list.indexOf(this.cur);
+    if (n === 1) return list[0];
+    if (dir === 3) {
+        var r;
+        do { r = list[devSlotClamp(Math.floor(this.rand() * n), 0, n - 1)]; } while (r === this.cur);
+        return r;
+    }
+    if (idx < 0) return dir === 1 ? list[n - 1] : list[0];
+    if (dir === 1) return list[(idx - 1 + n) % n];
+    if (dir === 2) {
+        if (idx + this.pingDir >= n || idx + this.pingDir < 0) this.pingDir = -this.pingDir;
+        return list[idx + this.pingDir];
+    }
+    return list[(idx + 1) % n];
+};
+DevSlots.prototype.chainTick = function (T, running) {
+    if (!this.opt.on || !this.ready) return;
+    var idx = Math.floor((T || 0) / this.every());
+    if (idx <= this.chainIdx) return;                    // moves when the song crosses an Every boundary
+    this.chainIdx = idx;
+    var nx = this.chainPick();
+    if (nx >= 0 && nx !== this.cur) this.recall(nx, T, running, true);
+};
+
+// ---- saving with the Set ----
+DevSlots.prototype.blob = function () {
+    var N = this.names.length, out = [DEV_SLOT_FMT, DEV_SLOT_VER, Number(this.host.token()) | 0, DEV_SLOT_N, N], i, j;
+    for (j = 0; j < N; j++) out.push(DEV_SLOT_IDS[this.names[j]]);
+    for (i = 0; i < DEV_SLOT_N; i++) {
+        var sl = this.slots[i];
+        out.push(!sl ? 0 : (this.fname[i] >= 0 ? 2 + this.fname[i] : 1));
+        for (j = 0; j < N; j++) {
+            var nm = this.names[j];
+            out.push(!sl ? 0 : Number(sl[nm] !== undefined ? sl[nm] : this.dflt(nm)));
+        }
+    }
+    return out;
+};
+DevSlots.tokenOf = function (a) { return (a && Number(a[0]) === DEV_SLOT_FMT) ? (Number(a[2]) | 0) : -1; };
+// a deliberate store. The token is the DEVICE's: drawn on its first store and kept (family rule 3: one undo can
+// then never leave the parameter with one token and the pattr with another store's blob).
+DevSlots.prototype.save = function () {
+    var old = Number(this.host.token()) | 0, tok = old;
+    if (!(tok > 0)) tok = 1 + Math.floor(this.rand() * 999998);   // drawn ONCE per device, on its first store, and kept
+    this.saving = true;
+    try {
+        if (tok !== old) this.host.setToken(tok);
+        var b = this.blob();
+        if (b.join(" ") === this.lastWritten) return;            // diff guard: the same blob is never written twice
+        this.host.write(b);
+        this.lastWritten = b.join(" ");
+        this.writes++;
+    } finally { this.saving = false; }
+};
+// a blob from [pattr presets] (restore at load, or a later change of the stored value)
+DevSlots.prototype.restore = function (a) {
+    if (this.saving) return;                             // our own write echoed back
+    a = Array.prototype.slice.call(a);
+    if (!this.ready) { this.seen.push(a); return; }
+    if (DevSlots.tokenOf(a) === (Number(this.host.token()) | 0) && DevSlots.tokenOf(a) > 0) this.load(a);
+    else this.pending = a;
+};
+// a load starts (init): wait for pick(); slots stay as they are
+DevSlots.prototype.begin = function () { this.ready = false; this.armed = false; };
+// the load guard passed: choose the blob whose token matches Slots Token (token 0 = a new device = empty slots)
+DevSlots.prototype.pick = function () {
+    var tok = Number(this.host.token()) | 0, chosen = null, i;
+    for (i = 0; i < this.seen.length; i++) if (tok && DevSlots.tokenOf(this.seen[i]) === tok) chosen = this.seen[i];
+    this.allSeen = this.allSeen.concat(this.seen); this.seen = [];
+    if (chosen) this.load(chosen);
+    else {
+        if (!this.picked) this.factory();                                       // a new device: the factory slots; a second init keeps the slots
+        for (i = this.allSeen.length - 1; i >= 0; i--)                         // unmatched: kept pending
+            if (DevSlots.tokenOf(this.allSeen[i]) > 0) { this.pending = this.allSeen[i]; break; }
+    }
+    this.picked = true;
+    this.ready = true;
+    this.armed = false;
+    this.ui();
+};
+// Slots Token changed under the device (undo / redo, hot-swap, the token arriving after the blob)
+DevSlots.prototype.tokenChanged = function (tok) {
+    if (this.saving || !this.ready) return;
+    tok = Number(tok) | 0;
+    if (this.pending && DevSlots.tokenOf(this.pending) === tok) { this.load(this.pending); this.pending = null; return; }
+    for (var i = this.allSeen.length - 1; i >= 0; i--)
+        if (DevSlots.tokenOf(this.allSeen[i]) === tok) { this.load(this.allSeen[i]); return; }
+    this.save();                                         // keep what we have under a fresh token (as Virazón)
+};
+DevSlots.prototype.load = function (a) {
+    if (Number(a[0]) !== DEV_SLOT_FMT) return false;
+    var ns = Number(a[3]) | 0, N = Number(a[4]) | 0, ids = a.slice(5, 5 + N), q = 5 + N, i, j, k;
+    for (i = 0; i < ns; i++) {
+        var flag = Number(a[q++]), v = {};
+        for (j = 0; j < N; j++) {
+            var x = Number(a[q++]), nm = this.byId[Number(ids[j]) | 0];
+            if (nm && x == x) v[nm] = x;
+        }
+        for (k = 0; k < this.names.length; k++) if (v[this.names[k]] === undefined) v[this.names[k]] = this.dflt(this.names[k]);
+        if (i < DEV_SLOT_N) { this.slots[i] = flag ? v : null; this.fname[i] = (flag >= 2 && DEV_FACTORY[flag - 2]) ? flag - 2 : -1; }
+        if (i < DEV_SLOT_N && this.fname[i] >= 0) for (k in v) if (v.hasOwnProperty(k) && DEV_FACTORY_KEEP.test(k)) delete v[k];
+    }
+    for (i = ns; i < DEV_SLOT_N; i++) { this.slots[i] = null; this.fname[i] = -1; }
+    this.ui();
+    return true;
+};
+// the current slot from the restored Pattern parameter at load (no recall over the restored knobs)
+DevSlots.prototype.setCurrent = function (n) { this.cur = devSlotClamp(n | 0, 0, DEV_SLOT_N - 1); this.ui(); };
+
+var DevSlotsLib = {
+    DevSlots: DevSlots, N: DEV_SLOT_N, FMT: DEV_SLOT_FMT, VER: DEV_SLOT_VER, EVERY: DEV_SLOT_EVERY,
+    IDS: DEV_SLOT_IDS, MIN_GLIDE: DEV_SLOT_MIN_GLIDE, tokenOf: DevSlots.tokenOf, missingIds: DevSlots.missingIds
+};
+if (typeof module !== "undefined") module.exports = DevSlotsLib;
+// ---- end src/esp_slots.js ----
+
+// ---- parameters ----
+var DEFAULTS = {"length":[8,1],"index":[0,1],"moff":[0,2],"dir":[0,2],"rate":[3,2],"swing":[50,1],"lock":[0,2],"armn":[0,2],"armc":[0,2],"root":[0,2],"scale":[2,2],"trans":[0,1],"gate":[80,1],"vel":[110,1],"vdepth":[100,1],"roct":[0,1],"rch":[1,1],"moct":[0,1],"mch":[1,1],"clink":[0,2],"reset":[0,2],"cbars":[4,1],"pmode":[0,2],"ramt":[30,1],"pat":[1,1],"chon":[0,2],"chev":[3,2],"chdir":[0,2],"chfrom":[1,1],"chto":[8,1],"chmorph":[0,1],"rmode":[1,2],"n1":[0,2],"n2":[0,2],"n3":[0,2],"n4":[0,2],"n5":[0,2],"n6":[0,2],"n7":[0,2],"n8":[0,2],"n9":[0,2],"n10":[0,2],"n11":[0,2],"n12":[0,2],"n13":[0,2],"n14":[0,2],"n15":[0,2],"n16":[0,2],"n17":[0,2],"n18":[0,2],"n19":[0,2],"n20":[0,2],"n21":[0,2],"n22":[0,2],"n23":[0,2],"n24":[0,2],"n25":[0,2],"n26":[0,2],"n27":[0,2],"n28":[0,2],"n29":[0,2],"n30":[0,2],"n31":[0,2],"n32":[0,2],"c1":[0,2],"c2":[0,2],"c3":[0,2],"c4":[0,2],"c5":[0,2],"c6":[0,2],"c7":[0,2],"c8":[0,2],"c9":[0,2],"c10":[0,2],"c11":[0,2],"c12":[0,2],"c13":[0,2],"c14":[0,2],"c15":[0,2],"c16":[0,2],"c17":[0,2],"c18":[0,2],"c19":[0,2],"c20":[0,2],"c21":[0,2],"c22":[0,2],"c23":[0,2],"c24":[0,2],"c25":[0,2],"c26":[0,2],"c27":[0,2],"c28":[0,2],"c29":[0,2],"c30":[0,2],"c31":[0,2],"c32":[0,2],"m1":[50,2],"m2":[50,2],"m3":[50,2],"m4":[50,2],"m5":[50,2],"m6":[50,2],"m7":[50,2],"m8":[50,2],"m9":[50,2],"m10":[50,2],"m11":[50,2],"m12":[50,2],"m13":[50,2],"m14":[50,2],"m15":[50,2],"m16":[50,2],"m17":[50,2],"m18":[50,2],"m19":[50,2],"m20":[50,2],"m21":[50,2],"m22":[50,2],"m23":[50,2],"m24":[50,2],"m25":[50,2],"m26":[50,2],"m27":[50,2],"m28":[50,2],"m29":[50,2],"m30":[50,2],"m31":[50,2],"m32":[50,2]};
+var RND = {"length":{"c":[4,5,6,7,8,12,16]},"index":[0,31],"moff":{"c":[0,0,0,3,5,9,13,17]},"dir":{"c":[0,0,1,2]},"gate":[30,100],"vdepth":[40,100],"roct":[-1,1],"moct":[-1,1],"vel":[80,120]};
+var HIDDEN = [];
+var CHAIN_OPT = {chon: "on", chev: "every", chdir: "dir", chfrom: "from", chto: "to", chmorph: "morph"};
+function differs(a, b) {
+    if (a === b) return false;
+    if (a === undefined || b === undefined) return true;
+    return Math.abs(Number(a) - Number(b)) > 1e-4;
+}
+function p(name, val) {
+    var old = P[name];
+    P[name] = val;
+    if (!booted) return;                                // the instantiation burst: init reads every control itself
+    if (name === "slottok") { if (!flushing && differs(old, val)) slots.tokenChanged(val); return; }
+    if (name === "storebtn") { if (!flushing) slots.arm(+val ? 1 : 0); return; }
+    if (name === "pat") { patParam(val); return; }
+    if (CHAIN_OPT.hasOwnProperty(name)) { slots.setOpt(CHAIN_OPT[name], val, T); return; }
+    if (name === "rmode" || name === "ramt") { winVals(); return; }
+    if (name === "cbars" || name === "pmode") { winPrint(); return; }   // 0.2.2 Print settings: not in the slots, not undone
+    if (!flushing && differs(old, val) && DEV_SLOT_IDS.hasOwnProperty(name)) slots.edit(name);
+    devApply(name);
+    if (DEV_SLOT_IDS.hasOwnProperty(name)) { vout("wp", name, val); devPads(false); }
+}
+
+var initTask = null;
+function init() {
+    ready = false;
+    booted = true;
+    for (var name in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(name)) continue;
+        var o = this.patcher ? this.patcher.getnamed(name) : null;
+        if (o) { var v = o.getvalueof(); P[name] = (v instanceof Array) ? v[0] : v; }
+    }
+    for (var hi = 0; hi < HIDDEN.length; hi++) {
+        var oh = this.patcher ? this.patcher.getnamed(HIDDEN[hi]) : null;
+        if (oh) { var hv = oh.getvalueof(); P[HIDDEN[hi]] = (hv instanceof Array) ? hv[0] : hv; }
+        if (typeof P[HIDDEN[hi]] !== "number" || isNaN(P[HIDDEN[hi]])) P[HIDDEN[hi]] = DEFAULTS[HIDDEN[hi]] ? DEFAULTS[HIDDEN[hi]][0] : 0;   // no value read: its default
+    }
+    var ot = this.patcher ? this.patcher.getnamed("slottok") : null;
+    if (ot) { var tv = ot.getvalueof(); P.slottok = (tv instanceof Array) ? tv[0] : tv; }
+    devSync();
+    slots.begin();
+    lastStore = -1;
+    for (var ck in CHAIN_OPT) if (CHAIN_OPT.hasOwnProperty(ck)) slots.setOpt(CHAIN_OPT[ck], g(ck, DEFAULTS[ck] ? DEFAULTS[ck][0] : 0), T);
+    if (initTask) initTask.cancel();
+    initTask = new Task(function () {
+        slots.setCurrent((num(g("pat", 1), 1) | 0) - 1);
+        outlet(2, "bang");                              // [pattr presets] answers with its blob (prepend restore)
+        slots.pick();
+        outlet(5, "bang");                              // [pattr memory] answers with the memory (prepend memory)
+        ready = true;
+        devReady();
+        devView(true);
+        devPads(true);
+        wask();
+    }, this);
+    initTask.schedule(600);
+}
+
+// ---- clock (Live's song position) ----
+function bang() { tick(); }
+bang.immediate = 1;
+var hasPos = false, everMoved = false, songRaw = 0, songRes = 480, bpm = 120, baseT = 0, lastRaw = -1, lastSongT = 0;
+var playSt = -1, playSeen = false, lastMoveMs = 0, clk = {late: 0, worst: 0, jumps: 0, since: 0};
+// 11 Dec 2026 (Jose): the clock line is for dev builds; build.py --release sets 0 (clean Max window, skill §6)
+var CLOCK_POST = 1;
+function pos(v) { hasPos = true; songRaw = +v; }
+pos.immediate = 1;
+function res(v) { if (v > 0) songRes = +v; }
+res.immediate = 1;
+function tempo(v) { if (v > 0) bpm = +v; }
+tempo.immediate = 1;
+// Live's own play state ([transport] outlet 6): the stop is taken from it at once. Without it (or before it
+// arrives) a song position that has not moved for STOP_MS of WALL time means stopped.
+function playst(v) { playSt = (+v) ? 1 : 0; if (playSt) playSeen = true; }
+playst.immediate = 1;
+var STOP_MS = 300, JUMP_T = 120;
+
+// Every 5 ms. A locate is a song position that disagrees with the wall clock by more than JUMP_T ticks; anything
+// else is lateness, and devTick catches up (the steps in the gap are played late, none is lost).
+function tick() {
+    var now = nowMs(), dWall = now - lastWall;
+    if (ready) devWall(now);                            // input-driven notes end on the wall clock (Notes clock)
+    if (!running) baseT = 0; else baseT += dWall * bpm * 0.008;
+    if (hasPos) {
+        var moved = lastRaw !== -1 && songRaw !== lastRaw;
+        var jumpBack = lastRaw !== -1 && songRaw < lastRaw - 1;
+        lastRaw = songRaw;
+        if (jumpBack) { everMoved = false; lastMoveMs = now; }
+        else if (moved) { everMoved = true; lastMoveMs = now; }
+        var st = playSeen ? playSt : -1;
+        var stopped = st === 0 || !everMoved || (st !== 1 && now - lastMoveMs > STOP_MS) ||
+                      (st === 1 && now - lastMoveMs > 4 * STOP_MS);
+        if (stopped) {
+            if (running) { allOff(); running = false; devStop(); }
+            lastWall = now;
+            return;
+        }
+    }
+    var songT = hasPos ? songRaw * 480 / songRes : baseT;
+    if (!running) restart(songT, true);
+    else {
+        var expect = lastSongT + dWall * bpm * 0.008;
+        if (songT < lastSongT - 0.5 || Math.abs(songT - expect) > JUMP_T) { clk.jumps++; restart(songT, false); }
+        else if (dWall > 20) { clk.late++; if (dWall > clk.worst) clk.worst = dWall; }
+    }
+    lastSongT = songT;
+    lastWall = now;
+    T = songT;
+    clockReport(now);
+    slotsTick();
+    if (ready) devTick(T);
+    offsDue(T + lookTicks(), T);                       // after devTick
+}
+tick.immediate = 1;
+function clockReport(now) {
+    if (now - clk.since < 10000) return;
+    if (CLOCK_POST && (clk.late >= 5 || clk.jumps > 0))
+        post(DEVICE_NAME + ": clock — " + clk.late + " late bangs (worst " + Math.round(clk.worst) + " ms), " + clk.jumps + " jumps in the last 10 s\n");
+    clk.late = 0; clk.worst = 0; clk.jumps = 0; clk.since = now;
+}
+function wd() {
+    if (running && nowMs() - lastWall > 1000) { allOff(); running = false; devStop(); }
+}
+function restart(t, start) {
+    allOff();
+    T = t || 0;
+    deferUI = true;
+    try { slots.finish(true); slots.sync(T); } finally { deferUI = false; }
+    running = true;
+    devRestart(T, start);
+}
+
+// ---- slots on this engine ----
+var uiq = {}, uiTask = null, uiDirty = false, deferUI = false, flushing = false, lastStore = -1;
+var pendingStore = -1, storeTask = null;
+// ---- device undo / redo (rule 24): one roll or one init = one step (panel moves are Live's own undo). Undo = "padundo", redo =
+// "padredo" (Push's Undo / Shift + Undo and the window from 0.2.0; messages to the engine until then). A slot recall,
+// the chain and a morph are not undo steps; a new step clears the redo list.
+var undoStack = [], redoStack = [], undoOpen = null, UNDO_MAX = 32;
+function undoBegin() { undoOpen = {p: {}, n: {}, d: []}; }
+function undoNote(name, v) {
+    if (!undoOpen || name === "slottok" || name === "pat") return;
+    if (!undoOpen.p.hasOwnProperty(name)) undoOpen.p[name] = slotHost.get(name);
+    undoOpen.n[name] = v;
+}
+function undoCommit() {
+    var u = undoOpen, k, any = false;
+    undoOpen = null;
+    if (!u) return null;
+    for (k in u.p) if (u.p.hasOwnProperty(k)) { if (differs(u.p[k], u.n[k])) any = true; else delete u.p[k]; }
+    if (!any) return null;
+    var e = {p: u.p, n: u.n};
+    undoPush(e);
+    return e;
+}
+function undoPush(u) {
+    undoStack.push(u);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack = [];
+    if (booted) outlet(1, "wu", undoStack.length, 0);   // the window's undo / redo buttons
+}
+function undoApply(u, back) {
+    var k, src = back ? u.p : u.n;
+    slots.finish(false);
+    ovKeep++;
+    try { for (k in src) if (src.hasOwnProperty(k)) slotHost.set(k, src[k], false); } finally { ovKeep--; }
+    devView(true); devPads(true);
+}
+function padundo() {
+    if (!ready) return;
+    var u = undoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": undo — nothing to undo\n"); return; }
+    undoApply(u, true);
+    redoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": undo — " + undoStack.length + " left\n");
+}
+function padredo() {
+    if (!ready) return;
+    var u = redoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": redo — nothing to redo\n"); return; }
+    undoApply(u, false);
+    undoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": redo — " + redoStack.length + " left\n");
+}
+function ctl(name, v) {
+    undoNote(name, v);
+    var o = (ME && ME.patcher) ? ME.patcher.getnamed(name) : null;
+    if (!o) return;
+    var fl = name === "slottok" || (DEFAULTS[name] ? DEFAULTS[name][1] === 0 : false);
+    var f0 = flushing;
+    flushing = true;
+    try { o.message(fl ? "float" : "int", v); } finally { flushing = f0; }
+}
+function schedUI() {
+    if (!uiTask) uiTask = new Task(flushUI, ME);
+    uiTask.schedule(0);
+}
+function flushUI() {
+    var q = uiq;
+    uiq = {};
+    for (var k in q) if (q.hasOwnProperty(k)) ctl(k, q[k]);
+    if (uiDirty) { uiDirty = false; slotsUI(); }
+}
+function slotsUI() {
+    if (!booted) return;
+    if (deferUI) { uiDirty = true; schedUI(); return; }
+    outlet(3, "slots", slots.mask(), slots.cur, slots.armed ? 1 : 0, slots.name(slots.cur) || "-");   // 0.2.1: + the name
+    var a = slots.armed ? 1 : 0;
+    if (a !== lastStore) { lastStore = a; outlet(3, "store", a); }
+    winSlots();                                         // the window's slot row
+    scLeds(false);
+}
+var slotHost = {
+    get: function (name) { var dv = devGet(name); if (dv !== undefined) return dv; var x = P[name]; return (x === undefined || x === null) ? (DEFAULTS[name] ? DEFAULTS[name][0] : 0) : x; },
+    set: function (name, v, clock) {
+        undoNote(name, v);
+        if (devSet(name, v)) return;                    // the device's own values (Espejismo: the memory)
+        P[name] = v;
+        devApply(name);
+        if (clock || deferUI) { uiq[name] = v; schedUI(); }
+        else { delete uiq[name]; ctl(name, v); }
+    },
+    write: function (b) {
+        if (!booted) return;
+        post(DEVICE_NAME + ": slots written — " + b.length + " values, token " + b[2] + "\n");
+        outlet(2, b);
+    },
+    token: function () { return num(P.slottok, 0); },
+    setToken: function (t) { P.slottok = t; ctl("slottok", t); },
+    pattern: function (n) {
+        P.pat = n + 1;
+        if (deferUI) { uiq.pat = n + 1; schedUI(); } else { delete uiq.pat; ctl("pat", n + 1); }
+    },
+    ui: function () { slotsUI(); },
+    recalled: function (n) { devRecalled(n); }          // Espejismo: a recall starts the line at step 1 (STATE Spec)
+};
+var slots = new DevSlots(DEFAULTS, slotHost);
+function slotsTick() {
+    if (!running || !ready) return;
+    deferUI = true;
+    ovKeep++;
+    try { slots.tick(T, true); } finally { deferUI = false; ovKeep--; }
+}
+function patParam(val) {
+    if (!ready || flushing) return;
+    rndOrigin = null;
+    var n = (Math.round(num(val, 1)) | 0) - 1;
+    if (slots.armed) {
+        pendingStore = n;
+        if (!storeTask) storeTask = new Task(function () {
+            if (pendingStore >= 0 && slots.armed) slots.store(pendingStore);
+            pendingStore = -1;
+        }, ME);
+        storeTask.cancel(); storeTask.schedule(150);
+        return;
+    }
+    ovKeep++;
+    try { slots.patternParam(n, T, running); } finally { ovKeep--; }
+}
+// ---- Init all (rule 27): every setting in the slots' list back to its default. The stored slots, Pattern and the
+// chain's own settings stay. One undo step.
+function initall() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var name, n = 0;
+    slots.finish(false);                                // rule 9: first land a running morph on its target
+    undoBegin();
+    for (name in DEV_SLOT_IDS) {
+        if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name] || MEM_KEYS.test(name)) continue;   // init keeps the memory
+        if (differs(num(slotHost.get(name), 0), DEFAULTS[name][0])) { slotHost.set(name, DEFAULTS[name][0], false); n++; }
+    }
+    undoCommit();
+    rndOrigin = null;
+    rst();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": init — " + n + " settings back to their defaults (the slots are kept)\n");
+}
+// ---- Random (the family's three modes; which controls and how far: RND). Every draw from the seeded generator ----
+var rndOrigin = null;
+var rseed = ((Date.now() & 0x7fffffff) ^ 0x5bd1e995) >>> 0;
+function rr() { rseed = (rseed * 1664525 + 1013904223) % 4294967296; return rseed / 4294967296; }
+function rndseed(v) { rseed = ((v | 0) >>> 0) || 1; }
+function dice() { roll(null); }
+function roll(only) {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var mode = clamp(gi("rmode", 1), 0, 2), amt = clamp(num(g("ramt", 30), 30), 0, 100) / 100, name;
+    slots.finish(false);                                // rule 9: a roll first lands a running morph on its target
+    undoBegin();
+    if (mode === 1 && !rndOrigin) { rndOrigin = {}; for (name in RND) if (RND.hasOwnProperty(name)) rndOrigin[name] = num(slotHost.get(name), 0); }
+    for (name in RND) {
+        if (!RND.hasOwnProperty(name) || (only && !only.test(name)) || devRndSkip(name)) continue;
+        var spec = RND[name], cur = num(slotHost.get(name), 0), base = mode === 1 ? rndOrigin[name] : cur, v;
+        if (spec.c) {
+            if (mode === 0 || rr() < amt) v = spec.c[Math.floor(rr() * spec.c.length) % spec.c.length];
+            else v = base;
+        } else {
+            if (mode === 0) v = spec[0] + rr() * (spec[1] - spec[0]);
+            else v = clamp(base + (rr() * 2 - 1) * amt * (spec[1] - spec[0]), Math.min(spec[0], base), Math.max(spec[1], base));
+            if (!DEFAULTS[name] || DEFAULTS[name][1] !== 0 || name === "seed") v = Math.round(v);   // Seed: a float parameter (rule 2), a whole number
+        }
+        if (differs(cur, v)) slotHost.set(name, v, false);
+    }
+    undoCommit();
+    devView(true); devPads(true);
+}
+// ---- the floating window (rule 16; esp_win.js): it moves the device's real parameters through here and owns no
+// state. "wset <name> <value> [1]" = one control (every PLAY / VOICE control, Rnd Mode, Rnd Amount, store); a click =
+// one undo step, and the moves of one drag (the trailing 1) join the step their drag began. "wask" = send every value
+// ("wall k v k v ..."), then "wv" and "ws". The device answers each change with "wp <name> <value>".
+var wDrag = null;
+function wset(name, v, cont) {
+    if (!ready) return;
+    name = String(name); v = num(v, 0);
+    if (name === "storebtn") { slots.arm(v ? 1 : 0); slotsUI(); return; }
+    if (name === "rmode" || name === "ramt") { setCtl(name, name === "rmode" ? clamp(Math.round(v), 0, 2) : clamp(Math.round(v), 0, 100)); winVals(); return; }
+    if (name === "cbars" || name === "pmode") { setCtl(name, name === "cbars" ? clamp(Math.round(v), 1, 32) : clamp(Math.round(v), 0, 1)); winPrint(); return; }   // 0.2.2 Print
+    if (!(DEV_SLOT_IDS.hasOwnProperty(name) || WIN_EXTRA.hasOwnProperty(name)) || !DEFAULTS[name]) return;   // WIN_EXTRA: the device glue's controls kept out of the slots
+    if (DEFAULTS[name][1] !== 0) v = Math.round(v);
+    if (!differs(num(slotHost.get(name), 0), v)) return;
+    slots.finish(false);
+    rndOrigin = null;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (+cont && wDrag && wDrag === top && wDrag.w === name) {   // the same drag: the step it began takes the new value
+        ctl(name, v); wDrag.n[name] = v; redoStack = [];
+        return;
+    }
+    undoBegin(); ctl(name, v); wDrag = undoCommit();
+    if (wDrag) wDrag.w = name;
+}
+function wask() {
+    if (!booted) return;
+    var a = ["wall"];
+    for (var k in DEV_SLOT_IDS) if (DEV_SLOT_IDS.hasOwnProperty(k) && DEFAULTS[k] && !MEM_KEYS.test(k)) { a.push(k); a.push(num(slotHost.get(k), 0)); }
+    outlet.apply(ME, [1].concat(a));
+    winVals();
+    winSlots();
+    winPrint(); if (pstat) outlet(1, "pst", pstat);     // 0.2.2 Print: its settings and the last result
+    outlet(1, "wu", undoStack.length, redoStack.length);
+    devView(true);
+}
+// "ws <mask> <current> <armed> <8 names>" ("-" = no name; 0.2.1 factory slots, as Poniente 0.1.3)
+function winSlots() { var a = [1, "ws", slots.mask(), slots.cur, slots.armed ? 1 : 0], i; for (i = 0; i < 8; i++) a.push(slots.name(i) || "-"); outlet.apply(ME, a); }
+function winVals() { if (booted) outlet(1, "wv", clamp(gi("rmode", 1), 0, 2), clamp(num(g("ramt", 30), 30), 0, 100)); }
+function setCtl(name, v) { if (differs(num(g(name, null), -1), v)) { P[name] = v; ctl(name, v); } }
+function rollMode(m) { if (!ready) return; setCtl("rmode", clamp(m | 0, 0, 2)); dice(); }
+
+// ---- Push (rules 23, 27b, 34; the pad layer esp_push_grid.js + the adapter esp_push.js; pads in esp_glue.js) ----
+var padShiftE = 0, padDelE = 0;                         // Shift and Delete as the ENGINE sees them (the glue has its own)
+// Random as a performance tool (rule 27b): Shift + Select. TAP Select = roll again in the mode used last; HOLD it =
+// the pads are the Random page until Select is let go: rows 1-2 new | vary | drift (the mode in use is white; a press
+// rolls), row 4 = the amount in eighths, the last pad of row 8 = undo; the
+// knobs show the "Random" page. A second Select press while it is open (Push dropped the release) closes it without a
+// roll; losing the pads closes it too. Select without Shift stays Push's own.
+var rndHeldE = 0, RND_AMT = [13, 25, 38, 50, 63, 75, 88, 100], RND_PAGE = ["Rnd Mode", "Rnd Amount", "-", "-", "-", "-", "-", "-"];
+var rndT0 = 0, rndTouched = 0, rndAvail = 1, RND_TAP_MS = 350;
+function padrndavail(v) { rndAvail = (v | 0) ? 1 : 0; }
+function padrnd(z) {
+    if (!ready) return;
+    if (z | 0) { if (rndHeldE) { rndEnd(); return; } if (padShiftE && !padDelE) rndOpen(); }   // down again while open: the release was lost
+    else if (rndHeldE) { var tap = !rndTouched && (nowMs() - rndT0) <= RND_TAP_MS; rndEnd(); if (tap) dice(); }
+}
+function rndOpen() {
+    rndHeldE = 1; rndTouched = 0; rndT0 = nowMs();
+    pout.apply(null, ["banks", "Random"].concat(RND_PAGE));
+    devPads(true);
+}
+function rndEnd() {
+    if (!rndHeldE) return;
+    rndHeldE = 0;
+    pout("banksoff");
+    devPads(true);
+}
+// init armed (rule 27b): Shift + Delete held = every pad white, any pad = init all
+function armedE() { return !!(padShiftE && padDelE && !rndHeldE); }
+// Mirror (rule 34): what a press does on the layer shown, one word per pad ("labs") and one text per row ("rows"),
+// rebuilt only when the layer changes (labKey), never per repaint. "mode 1" = the random page or init armed: the
+// adapter sends every press at once (no tap / hold split).
+var labKeyLast = "", labLast = "", padModeE = -1;
+function padMeta(force) {
+    var lk = (armedE() ? 1 : 0) + "," + rndHeldE + "," + padShiftE + "," + padDelE + "," + devLabKey();
+    if (force || lk !== labKeyLast) {
+        labKeyLast = lk;
+        pout(["rows"].concat(armedE() ? ["Shift_+_Delete_held:_any_pad_=_init_(every_setting_back_to_its_default._the_slots_stay)", "-", "-", "-", "-", "-", "-", "-"] : (rndHeldE ? rndRows() : devPadRows())));
+        var lw = armedE() ? fill64("init") : (rndHeldE ? rndWords() : devPadWords()), s = lw.join(" ");
+        if (force || s !== labLast) { labLast = s; pout(["labs"].concat(lw)); }
+    }
+    var md = (rndHeldE || armedE()) ? 1 : 0;
+    if (force || md !== padModeE) { padModeE = md; pout("mode", md); }
+}
+function fill64(w) { var a = []; for (var i = 0; i < 64; i++) a.push(w); return a; }
+function rndWords() {
+    var w = fill64("-"), r, i;
+    for (r = 0; r < 2; r++) for (i = 0; i < 8; i++) w[r * 8 + i] = i <= 1 ? "new" : ((i === 3 || i === 4) ? "vary" : (i >= 6 ? "drift" : "-"));
+    for (i = 0; i < 8; i++) w[24 + i] = RND_AMT[i] + "%";
+    w[63] = "undo";
+    return w;
+}
+function rndRows() {
+    return ["Roll_everything:_NEW_(pads_1-2)_VARY_(pads_4-5)_DRIFT_(pads_7-8)", "The_same_as_row_1._White_=_the_kind_a_tap_of_Select_uses",
+            "-", "Amount:_how_much_a_roll_changes_(1/8_to_8/8)", "-", "-", "-", "Pad_8_=_undo_the_last_roll"];
+}
+function rndPads() {
+    var lv = [], i, m = clamp(gi("rmode", 1), 0, 2), a = clamp(num(g("ramt", 30), 30), 0, 100);
+    for (i = 0; i < 64; i++) lv.push(0);
+    for (i = 0; i < 3; i++) lv[i * 3] = lv[i * 3 + 1] = lv[8 + i * 3] = lv[9 + i * 3] = (m === i) ? 4 : 3;
+    for (i = 0; i < 8; i++) lv[24 + i] = a >= RND_AMT[i] - 6 ? 3 : 1;
+    lv[63] = undoStack.length ? 5 : 0;
+    pout(["cells"].concat(lv));
+}
+function rndPad(col, row) {
+    rndTouched = 1;
+    if (row < 2) { if (col % 3 < 2) rollMode((col / 3) | 0); }
+    else if (row === 3) setCtl("ramt", RND_AMT[col]);
+    else if (row === 7 && col === 7) padundo();
+    devPads(true);
+}
+function edsync() { if (ready) { devPads(true); scLeds(true); devPick(true); } }
+// the 8 scene buttons = the slots (rule 23: slots on Push). Tap = recall, hold = store (the adapter blinks it white).
+var scLast = "";
+function scLeds(force) {
+    if (!ready) return;
+    var m = slots.mask(), a = [], i, s;
+    for (i = 0; i < 8; i++) a.push(!(m & (1 << i)) ? 0 : (i === slots.cur ? 4 : 3));
+    s = a.join("");
+    if (!force && s === scLast) return;
+    scLast = s;
+    pout(["scled"].concat(a));
+}
+function padscene(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; ovKeep++; try { slots.recall(n, T, running, false); } finally { ovKeep--; } scLeds(true); }
+function padscenehold(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; slots.store(n); scLeds(true); }
+function pad(col, row, z) { if (!ready) return; if (rndHeldE) { if (z | 0) rndPad(col | 0, row | 0); return; } if (armedE()) { if (z) initall(); return; } slots.finish(false); undoBegin(); try { devPad(col | 0, row | 0, z | 0); } finally { undoCommit(); } devPads(true); }
+function padhold(col, row) { if (ready && !rndHeldE) devPadHold(col | 0, row | 0); }
+function padup(col, row) { if (ready) devPadUp(col | 0, row | 0); }
+function padshift(z) { padShiftE = z ? 1 : 0; if (ready) { devShift(z | 0); devPads(true); } }
+function paddel(z) { padDelE = z ? 1 : 0; if (ready) { devDel(z | 0); devPads(true); } }
+function padlost() { padShiftE = 0; padDelE = 0; rndHeldE = 0; if (ready) { devShift(0); devDel(0); devPads(true); } }   // the pads were let go
+function slot(n) {
+    if (!ready) return;
+    rndOrigin = null;                                   // vary works around the slot stored / recalled last
+    ovKeep++;
+    try { slots.click(num(n, -1) | 0, T, running); } finally { ovKeep--; }
+}
+function restore() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length <= 1) return;                          // an empty pattr answers a single 0: never stored into
+    post(DEVICE_NAME + ": slots restored — " + a.length + " values, token " + a[2] + "\n");
+    slots.restore(a);
+}
+
+// ---- MIDI: every note the device plays is in `held` (key ch * 128 + pitch -> off time) until its note-off is handed
+// to the patch; then in `offs` (key -> song time of that note-off) until the song has passed it ----
+var held = {}, offs = {};
+function midi(a, b, c) { outlet(0, a); outlet(0, b); outlet(0, c); }
+// rule 32 (Abrego 1.0.11 / Umbral 0.4.18): the device works LOOK_MS ahead of the song and hands every note-on and
+// note-off to the patch with its song time; the patch asks [transport] where the song is, waits in [pipe], plays.
+var LOOK_MS = 80;
+// 0.2.14 (Jose 8 Dec 20:24, rule 32, Virazon reg_engine.js): on a transport START (not a jump) the first steps are
+// caught from CATCH_MS before the song position, so a step that began just before the start plays at the start.
+var CATCH_MS = 25;
+function tpm() { return bpm * 0.008; }                  // ticks (480 per quarter) per ms at the tempo
+// 0.2.2 Print (esp_glue.js printclip): while printing, the steps are rendered offline (look-ahead 0) and collected,
+// nothing is sent, no view / pad message
+var printing = false, printed = [];
+function lookTicks() { return printing ? 0 : LOOK_MS * bpm * 0.008; }
+function sched(at, status, pitch, vel) { outlet(6, Math.round(at * 10000) / 10000, status, pitch, vel); }
+function noteOn(ch, pitch, vel, offT, atT) {
+    if (!enabled || !ready) return;
+    ch = clamp(ch | 0, 0, 15); pitch = clamp(pitch | 0, 0, 127); vel = clamp(Math.round(vel), 1, 127);
+    if (atT === undefined) atT = T;
+    var key = ch * 128 + pitch;
+    if (held.hasOwnProperty(key)) noteOff(key, atT);    // the same note still on (two voices): its note-off first
+    sched(atT, 0x90 + ch, pitch, vel);
+    held[key] = Math.max(offT, atT + 1);
+}
+function noteOff(key, at) {
+    if (!held.hasOwnProperty(key)) return;
+    if (at === undefined) at = held[key];
+    delete held[key];
+    sched(at, 0x80 + Math.floor(key / 128), key % 128, 0);
+    offs[key] = Math.max(offs[key] || -1e9, at);
+}
+function offsDue(TL, songT) {
+    for (var k in held) if (held.hasOwnProperty(k) && TL - 1 >= held[k]) noteOff(+k);
+    for (var o in offs) if (offs.hasOwnProperty(o) && offs[o] < songT - 1) delete offs[o];
+}
+// stop / jump / off / delete: drop what waits in the [pipe], and end NOW every note that may be sounding
+function allOff() {
+    var k, ks = {}, any = false;
+    for (k in held) if (held.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    for (k in offs) if (offs.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    if (devAllOff()) any = true;                         // the device's own notes (Notes clock): ended NOW
+    if (any && booted) outlet(6, "clear");
+    held = {}; offs = {};
+    for (k in ks) if (ks.hasOwnProperty(k)) midi(0x80 + Math.floor(k / 128), k % 128, 0);
+}
+function panic() {
+    if (!ready) return;
+    allOff();
+    for (var c = 0; c < 16; c++) midi(0xB0 + c, 123, 0);
+}
+var enabled = true;
+function active(on) {
+    enabled = !!(+on);
+    if (!enabled) { allOff(); thruAllOff(); }
+}
+
+// ---- the device (src/esp_glue.js, pasted in here by build.py) ----
+// ---- begin src/esp_glue.js ----
+// esp_glue.js - Espejismo in the engine frame (STATE Spec "Core" / "Push"). Two lanes of 32 cells (esp_core.js
+// EspLanes); a playhead walks the window; the REAL voice plays the cell under it, the MIRROR voice the cell Mirror Offset
+// on, each with its own seeded draw (the mirror with the opposite chance by default).
+// Rate clock: one step per Rate step on the song's grid (a bar = 1920 ticks, 4/4), every second one late by Swing; the
+// steps due up to the look-ahead horizon are taken in time order and their notes go to the scheduler with their exact
+// song time (rule 32). The playhead count follows the song (a step k of the song = playhead step k), Reset Every sets it
+// back to 0 on its bars.
+// Record (STATE P5): with a lane armed, a note played in while the transport runs writes the cell under the playhead at
+// the NEXT step (then that step plays it); stopped, each note writes the cell under the playhead and steps on.
+// Saved with the Set: the two lanes + (0.2.0) the mirror lane in [pattr memory] (rule 11 shape), written 1.5 s after
+// they stop changing (never at load); in the slots: the same cells (n1..n32 note codes, c1..c32 chances, m1..m32 the
+// mirror lane, device.py SLOT_EXTRA). Chance Link independent (0.2.0) = the mirror's coin reads the mirror lane.
+var BAR = 1920;
+var RATE_T = [480, 240, 160, 120, 80, 60];               // device.py RATES: 1/4 1/8 1/8T 1/16 1/16T 1/32
+var RESET_BARS = [0, 1, 2, 4, 8, 16];                    // device.py RESETS
+var MEM_FMT = 7702, MEM_FMT_M = 7703, MEM_SAVE_MS = 1500;   // 7702 = 0.1.x (two lanes), 7703 = + the mirror lane
+var LEN_PRE = [4, 5, 6, 7, 8, 12, 16, 32], IDX_PRE = [0, 1, 2, 4, 8, 12, 16, 24], MOFF_PRE = [0, 3, 5, 7, 9, 13, 17, 25];
+var lanes = new EspLanes();
+espGenerate(lanes, new EspRand(1), 0, 0, ESP_SCALES[2], 0, null);   // a new device starts with a line (C minor, seed 1)
+var playRng = new EspRand(1);                            // the two draws per step (reseeded at load: devSync)
+var nk = 0, cnt = 0, doneH = 0, ph = 0;                  // the next step on the Rate grid; steps since a restart; the playhead count
+var recPend = null;                                      // a note played in while running, for the next step
+var selCell = -1, lastStep = null;                       // the cell picked on Push / in the window; the last step played
+var vq = [];                                             // view events waiting for their song time: [t, msg...]
+var ovKeep = 0;                                          // the frame's recall guard (unused here)
+var liveRoot = 0, liveScale = null, liveMode = 0;
+function lroot(v) { liveRoot = ((v | 0) % 12 + 12) % 12; devView(false); }
+function lscale() { var a = arrayfromargs(arguments), out = []; for (var i = 0; i < a.length; i++) { var n = +a[i]; if (!isNaN(n) && n >= 0 && n < 12) out.push(n | 0); } liveScale = out.length ? out : null; devView(false); }
+function lsmode(v) { liveMode = (+v) ? 1 : 0; devView(false); }
+function scaleNow() {
+    var q = gi("scale", 2);
+    if (q >= ESP_SCALES.length) return {sc: (liveMode && liveScale && liveScale.length) ? liveScale : ESP_SCALES[0], root: liveRoot};
+    return {sc: ESP_SCALES[clamp(q, 0, ESP_SCALES.length - 1)], root: clamp(gi("root", 0), 0, 11)};
+}
+function rateT() { return RATE_T[clamp(gi("rate", 3), 0, RATE_T.length - 1)]; }
+function lenNow() { return clamp(gi("length", 8), 1, ESP_N); }
+// the step's settings for espStep: Mirror Offset index 0 = "= Length" (-1), k = k - 1 steps
+function stepOpts() {
+    var mo = clamp(gi("moff", 0), 0, ESP_N);
+    return {len: lenNow(), index: clamp(gi("index", 0), 0, ESP_N - 1), moff: mo === 0 ? -1 : mo - 1,
+            link: clamp(gi("clink", 0), 0, 2), dir: clamp(gi("dir", 0), 0, 2), lock: gi("lock", 0) ? 1 : 0};
+}
+function armed() { return !!(gi("armn", 0) || gi("armc", 0)); }
+function stepTime(k, U, c) { var sw = swingAmt(); return k * U + ((c & 1) && sw > 0.5 ? (2 * sw - 1) * U : 0); }
+function stepFrom(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U < t - 1e-6) k++; return k; }
+function stepAfter(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U <= t + 1e-6) k++; return k; }
+function curCell() { var o = stepOpts(); return espCell(espPos(ph, o.len, o.dir), o.len, o.index); }
+
+// ---- writing a cell (record, the lanes view, the window, Push): through the slots' host, so undo and the slots see it.
+// undo: 1 = its own undo step, 0 = inside a step already open (or none: record while running) ----
+function cellSet(i, what, v) { slotHost.set((what === "c" || what === "m" ? what : "n") + (i + 1), v, false); }
+function recWrite(i, x, undo) {
+    if (undo) undoBegin();
+    if (gi("armn", 0)) cellSet(i, "n", espNoteCode(x.p));
+    if (gi("armc", 0)) cellSet(i, "c", espRecChance(x.v));
+    if (undo) undoCommit();
+}
+
+// ---- one step at song time t (k = its index on the Rate grid); the next step at tNext ----
+function rateStep(t, tNext, k) {
+    var U = Math.max(1, tNext - t), rb = RESET_BARS[clamp(gi("reset", 0), 0, 5)], o = stepOpts();
+    if (rb && Math.abs((k * rateT()) % (rb * BAR)) < 1e-6) ph = 0;
+    if (recPend && armed()) { recWrite(espCell(espPos(ph, o.len, o.dir), o.len, o.index), recPend, false); }
+    recPend = null;
+    var d1 = playRng.next(), d2 = playRng.next(), s = espStep(lanes, ph, o, d1, d2);
+    playStep(s, t, Math.max(1, clamp(gi("gate", 80), 5, 100) / 100 * U));
+    ph++;
+}
+// the notes of one step: the real on Real Channel, the mirror on Mirror Channel; one key = one note (the louder)
+function playStep(s, t, len) {
+    var S = scaleNow(), tr = clamp(gi("trans", 0), -12, 12), vel = clamp(gi("vel", 110), 1, 127), dep = clamp(gi("vdepth", 100), 0, 100);
+    var rch = clamp(gi("rch", 1), 1, 16) - 1, mch = clamp(gi("mch", 1), 1, 16) - 1, rp = -1, mp = -1, rv = 0, mv = 0;
+    if (s.rplay) { rp = espNote(s.rp, S.sc, S.root, clamp(gi("roct", 0), -3, 3), tr); rv = espVel(vel, dep, s.rch); }
+    if (s.mplay) { mp = espNote(s.mp, S.sc, S.root, clamp(gi("moct", 0), -3, 3), tr); mv = espVel(vel, dep, s.mch); }
+    if (printing) { printNote(0, rp, rv, t, len); printNote(1, mp, mv, t, len); return; }   // 0.2.2 Print: the same notes, collected (espRender)
+    if (rp >= 0 && mp >= 0 && rch === mch && rp === mp) { noteOn(rch, rp, Math.max(rv, mv), t + len, t); }
+    else { if (rp >= 0) noteOn(rch, rp, rv, t + len, t); if (mp >= 0) noteOn(mch, mp, mv, t + len, t); }
+    clockView(t, s, rp, mp);
+}
+function devWall(now) {}
+function devAllOff() { return false; }
+function thruAllOff() {}
+
+// ---- MIDI in: [midiin] bytes ("mb b"), running status. Notes -> record (when a lane is armed); notes are not passed
+// on (the device makes its own); every other message passes ----
+var mbSt = 0, mbD = [];
+function mb(b) {
+    b = b | 0;
+    if (b >= 0xF8) { return; }                           // real time: not passed (the device has its own clock)
+    if (b & 0x80) { mbSt = b >= 0xF0 ? 0 : b; mbD = []; return; }
+    if (!mbSt) return;
+    mbD.push(b);
+    var hi = mbSt & 0xF0, need = (hi === 0xC0 || hi === 0xD0) ? 1 : 2;
+    if (mbD.length < need) return;
+    var d1 = mbD[0], d2 = mbD[1];
+    mbD = [];
+    if (hi === 0x90 && d2 > 0) { noteIn(d1, d2, mbSt & 15); return; }
+    if (hi === 0x80 || hi === 0x90 || hi === 0xA0) return;
+    if (need === 1) { outlet(0, mbSt); outlet(0, d1); } else midi(mbSt, d1, d2);
+}
+function noteIn(p, v, ch) {
+    if (!ready || !enabled) return;
+    p = clamp(p | 0, 0, 127); v = clamp(v | 0, 1, 127);
+    vout("in", p, v);
+    if (!armed()) return;
+    if (running) { recPend = {p: p, v: v}; return; }
+    slots.finish(false);
+    recWrite(curCell(), {p: p, v: v}, true);             // stopped: step record, one undo step per note
+    ph++;
+    devView(true); devPads(false);
+}
+
+// ---- the lanes' store ([pattr memory], rule 11 shape): MEM_FMT_M, 32 note codes, 32 chances, 32 mirror chances
+// (0.2.0); a 0.1.x image (MEM_FMT, no mirror lane) still loads: the mirror lane 50 % ----
+var memTask = null, memLast = "", memIn = false;
+function memImage() { return [MEM_FMT_M].concat(lanes.save()).concat(lanes.saveM()); }
+function memTouched() {
+    if (!ready || memIn) return;
+    if (!memTask) memTask = new Task(function () {
+        var a = memImage(), s = a.join(" ");
+        if (s === memLast) return;
+        memLast = s;
+        outlet(5, a);
+    }, ME);
+    memTask.cancel(); memTask.schedule(MEM_SAVE_MS);
+}
+function memory() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    var fm = a[0] | 0, nv = fm === MEM_FMT_M ? 3 * ESP_N : 2 * ESP_N;
+    if (a.length < 1 + nv || (fm !== MEM_FMT && fm !== MEM_FMT_M)) return;   // an empty pattr answers a single 0: never stored into
+    var s = a.slice(0, 1 + nv).join(" ");
+    if (s === memLast && ready) return;                      // our own write coming back
+    memLast = s;
+    memIn = true;
+    try { lanes.load(a.slice(1, 1 + 2 * ESP_N)); lanes.loadM(fm === MEM_FMT_M ? a.slice(1 + 2 * ESP_N, 1 + 3 * ESP_N) : null); } finally { memIn = false; }
+    post(DEVICE_NAME + ": lanes restored\n");
+    if (ready) { devView(true); devPads(true); }
+}
+// the slots hold the lanes (device.py SLOT_EXTRA): the engine's values, read and set through the slots' host
+var MEM_KEYS = /^(n\d+|c\d+|m\d+)$/;
+function devGet(name) {
+    var m = /^([ncm])(\d+)$/.exec(name);
+    if (!m) return undefined;
+    var i = (+m[2]) - 1;
+    if (i < 0 || i >= ESP_N) return undefined;
+    return m[1] === "n" ? espNoteCode(lanes.note[i]) : (m[1] === "m" ? lanes.mchance[i] : lanes.chance[i]);
+}
+function devSet(name, v) {
+    var m = /^([ncm])(\d+)$/.exec(name);
+    if (!m) return false;
+    var i = (+m[2]) - 1;
+    if (i < 0 || i >= ESP_N) return true;
+    if (m[1] === "n") lanes.setNote(i, espNoteDecode(v)); else if (m[1] === "m") lanes.setMChance(i, v); else lanes.setChance(i, v);
+    memTouched();
+    if (!ovKeep) devView(false);
+    return true;
+}
+
+function devSync() { playRng = new EspRand(((Date.now() & 0x7fffffff) ^ 0x2545f491) >>> 0); }
+function devApply(name) {
+    if (name === "rate" && running) nk = stepAfter(doneH, rateT());
+    if ((name === "armn" || name === "armc") && !armed()) recPend = null;
+    devView(false);
+}
+function devRndSkip(name) { return false; }
+function devReady() {}
+function devRecalled() { devView(true); }
+
+// ---- generate (LANES, Push row 8 pad 4): both lanes at random, as Rnd Mode / Rnd Amount say; one undo step.
+// vary = around the slot stored / recalled last (its cells), else around the lanes at the first press ----
+var lanesRef = null;
+function refLanes() {
+    var sn = (slots.cur >= 0 && slots.slots) ? slots.slots[slots.cur] : null, R, i;
+    if (sn && sn.n1 !== undefined) {
+        R = new EspLanes();
+        for (i = 0; i < ESP_N; i++) { R.note[i] = espNoteDecode(sn["n" + (i + 1)]); R.chance[i] = espInt(sn["c" + (i + 1)], 0, 100, 50); R.mchance[i] = espInt(sn["m" + (i + 1)] === undefined ? 50 : sn["m" + (i + 1)], 0, 100, 50); }
+        return R;
+    }
+    if (!lanesRef) lanesRef = lanes.copy();
+    return lanesRef;
+}
+function generate() {
+    if (!ready) return;
+    var mode = clamp(gi("rmode", 1), 0, 2), amt = clamp(num(g("ramt", 30), 30), 0, 100) / 100, S = scaleNow(), i;
+    var G = lanes.copy(), ref = mode === 1 ? refLanes() : null;
+    espGenerate(G, new EspRand(Math.floor(rr() * 4294967296) >>> 0), mode, amt, S.sc, S.root, ref);
+    slots.finish(false);
+    undoBegin();
+    for (i = 0; i < ESP_N; i++) {
+        if (G.note[i] !== lanes.note[i]) cellSet(i, "n", espNoteCode(G.note[i]));
+        if (G.chance[i] !== lanes.chance[i]) cellSet(i, "c", G.chance[i]);
+        if (G.mchance[i] !== lanes.mchance[i]) cellSet(i, "m", G.mchance[i]);
+    }
+    undoCommit();
+    devView(true); devPads(true);
+}
+// clear (LANES, Push row 8 pad 5): no notes, every chance (both chance lanes) 50 %, one undo step
+function clearlanes() {
+    if (!ready) return;
+    slots.finish(false);
+    undoBegin();
+    for (var i = 0; i < ESP_N; i++) { if (lanes.note[i] >= 0) cellSet(i, "n", 0); if (lanes.chance[i] !== 50) cellSet(i, "c", 50); }
+    for (var j = 0; j < ESP_N; j++) if (lanes.mchance[j] !== 50) cellSet(j, "m", 50);
+    undoCommit();
+    devView(true); devPads(true);
+}
+// ---- the lanes view and the window draw a cell: "lnote <cell> <pitch, -1 = rest> [1]", "lchance <cell> <0-100> [1]",
+// "lmchance <cell> <0-100> [1]" (the mirror lane, 0.2.0);
+// the trailing 1 = the same drag (its moves join the undo step the drag began); "lsel <cell>" picks a cell ----
+var lDrag = null;
+function lset(name, v, cont) {
+    if (!ready) return;
+    if (!differs(num(slotHost.get(name), 0), v)) return;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (+cont && lDrag && lDrag === top) {
+        if (!lDrag.p.hasOwnProperty(name)) lDrag.p[name] = slotHost.get(name);
+        slotHost.set(name, v, false); lDrag.n[name] = v; redoStack = [];
+    } else {
+        slots.finish(false);
+        undoBegin(); slotHost.set(name, v, false); lDrag = undoCommit();
+    }
+    devView(false); devPads(false);
+}
+function lnote(i, p, cont) { i = i | 0; if (i < 0 || i >= ESP_N) return; lset("n" + (i + 1), espNoteCode(+p < 0 ? -1 : clamp(Math.round(+p), 0, 127)), cont); }
+function lchance(i, c, cont) { i = i | 0; if (i < 0 || i >= ESP_N) return; lset("c" + (i + 1), clamp(Math.round(+c), 0, 100), cont); }
+function lmchance(i, c, cont) { i = i | 0; if (i < 0 || i >= ESP_N) return; lset("m" + (i + 1), clamp(Math.round(+c), 0, 100), cont); }
+function lsel(i) { i = i | 0; selCell = (i >= 0 && i < ESP_N) ? i : -1; devView(true); devPads(false); }
+
+function devTick(T) {
+    var H = T + lookTicks(), U = rateT(), guard = 0;
+    for (;;) {
+        var t = stepTime(nk, U, cnt);
+        if (t > H || guard++ > 4096) break;
+        rateStep(t, stepTime(nk + 1, U, cnt + 1), nk);
+        nk++; cnt++;
+    }
+    doneH = Math.max(doneH, H);
+    while (vq.length && vq[0][0] <= T) viewOut(vq.shift());
+}
+// a start or a locate: the playhead count follows the song (step k of the song = playhead step k)
+function devRestart(T, start) {
+    // a start catches CATCH_MS back (Virazon: max(0, songT - CATCH_MS * tpm())); a jump: only the step it lands on
+    var from = start ? Math.max(0, T - (hasPos ? CATCH_MS * tpm() : 0)) : T - 0.5;
+    doneH = from; nk = stepFrom(from, rateT()); cnt = 0; vq = []; recPend = null;
+    var rb = RESET_BARS[clamp(gi("reset", 0), 0, 5)];
+    ph = rb ? nk % Math.max(1, Math.round(rb * BAR / rateT())) : nk;
+    devView(true);
+}
+function devStop() { vq = []; recPend = null; lastStep = null; vout("vn", -1, -1, -1, -1, 0, 0); devView(true); devPads(true); }
+function rst() {}
+
+// the window also edits these, kept out of the slots (SLOT_SKIP: the arms and the channels are per Set, not per slot)
+var WIN_EXTRA = {armn: 1, armc: 1, rch: 1, mch: 1};
+
+// ---- the views (ring, lanes, mirage, window):
+//   "lanes n0..n31 c0..c31 m0..m31"  (n = the pitch, -1 = rest; m = the mirror lane, 0.2.0)
+//   "win <len> <index> <mirror offset in steps> <real cell> <mirror cell> <lock> <arm notes> <arm chance> <picked> <link>"
+//   "sc <root> <n> <s0..>"   (the scale, for the lanes' pitch axis)
+//   and per step at its time "vn <real cell> <mirror cell> <real pitch> <mirror pitch> <real played> <mirror played>"
+//   (pitch -1 = silent) + "in <p> <v>" for a note played in ----
+var viewLast = "", laneLast = "";
+function devView(force) {
+    if (printing) return;                               // 0.2.2: no view while printing (nor its cache)
+    var o = stepOpts(), rc = lastStep ? lastStep.rc : curCell(), S = scaleNow(), i;
+    var mc = lastStep ? lastStep.mc : espMirror(rc, o.moff, o.len);
+    var w = ["win", o.len, o.index, o.moff < 0 ? o.len : o.moff, rc, mc, o.lock, gi("armn", 0) ? 1 : 0, gi("armc", 0) ? 1 : 0, selCell, o.link];
+    var sc = ["sc", S.root, S.sc.length].concat(S.sc);
+    var ln = ["lanes"].concat(lanes.note).concat(lanes.chance).concat(lanes.mchance);
+    var s = w.join(" ") + "|" + sc.join(" "), sl = ln.join(" ");
+    if (force || sl !== laneLast) { laneLast = sl; vout.apply(null, ln); }
+    if (!force && s === viewLast) return;
+    viewLast = s;
+    vout.apply(null, sc);
+    vout.apply(null, w);
+}
+function clockView(t, s, rp, mp) {
+    if (printing) return;
+    var ev = [t, "vn", s.rc, s.mc, rp, mp, s.rplay ? 1 : 0, s.mplay ? 1 : 0];
+    if (t < 0 || !running) viewOut(ev); else vq.push(ev);
+}
+function viewOut(ev) {
+    lastStep = {rc: ev[2], mc: ev[3], rp: ev[4], mp: ev[5]};
+    vout.apply(null, ev.slice(1));
+    devView(false);
+    devPads(false);
+}
+
+// ---- Push pad page (STATE "Push", rule 23). Rows 1-8 from the top, pads 1-8 from the left (row index 0 = top).
+// Rows 1-4: the 32 cells, 8 a row (brightness = the chance inside the window; the real playhead white, the mirror
+// playhead in the mirror hue; pink = recording). Tap a cell = pick it (the lanes view shows it); hold = rows 5-8 edit it:
+// rows 5-6 = the note (16 scale degrees from Root in the octave of C3, row 6 = the lower 8; Octave buttons move them),
+// row 7 = the chance in eighths, row 8 pad 1 = rest, pad 2 = row 7 shows / edits the MIRROR lane instead (a toggle
+// while the cell is held, 0.2.0), pad 8 = clear (rest, 50 %, both chance lanes). Delete + a cell = clear it.
+// Nothing held: row 5 = Length 4 5 6 7 8 12 16 32, row 6 = Index 0 1 2 4 8 12 16 24, row 7 = Mirror Offset = Length,
+// +2 +4 +6 +8 +12 +16 +24, row 8 = Lock, Arm Notes, Arm Chance, generate, clear, Direction, Chance Link (opposite /
+// same / independent in turn), undo.
+// Shift: row 5 = Rate (6), row 6 = Direction (3), row 7 = Reset Every (6). One pad action = one undo step.
+var L_DIM = 1, L_MID = 2, L_FULL = 3, L_WHITE = 4, L_GREY = 5, L_MIR = 6, L_GOLD = 7, L_SEL = 8, L_REC = 9;
+var RESET_N = 6, DIR_N = 3;
+var shiftHeld = 0, delHeld = 0, heldCell = -1, heldLane = 0, kbOct = 0, lastPadKey = "", keepSent = false;
+function fill64n(v) { var a = []; for (var i = 0; i < 64; i++) a.push(v); return a; }
+function inWindow(i, o) { return ((i - o.index) % ESP_N + ESP_N) % ESP_N < o.len; }
+function degBase() { var S = scaleNow(); return espDeg(ESP_BASE + S.root + 12 * kbOct, S.sc, S.root); }
+function chanceEighth(c) { return Math.round(c / 12.5); }      // 0..8 pads lit
+function devPads(force) {
+    padMeta(force);
+    if (!keepSent) { keepSent = true; pout("keeprows", 4, 5, 6, 7); pout("liverows"); }
+    if (armedE()) { lastPadKey = ""; pout(["cells"].concat(fill64n(4))); return; }   // init armed: every pad white
+    if (rndHeldE) { lastPadKey = ""; rndPads(); return; }
+    var lv = fill64n(0), o = stepOpts(), S = scaleNow(), c, r, i;
+    var rc = lastStep ? lastStep.rc : curCell(), mc = lastStep ? lastStep.mc : espMirror(rc, o.moff, o.len);
+    for (i = 0; i < ESP_N; i++) {
+        var inw = inWindow(i, o), has = lanes.note[i] >= 0;
+        lv[i] = !inw ? (has ? L_DIM : 0) : (!has ? L_GREY : (lanes.chance[i] >= 50 ? L_FULL : L_MID));
+        if (i === selCell || i === heldCell) lv[i] = L_SEL;
+    }
+    if (running || lastStep) { lv[mc] = L_MIR; lv[rc] = armed() ? L_REC : L_WHITE; }
+    if (heldCell >= 0) {
+        var base = degBase(), cur = lanes.note[heldCell] >= 0 ? espDeg(lanes.note[heldCell], S.sc, S.root) : -9999, n = S.sc.length;
+        for (c = 0; c < 8; c++) {
+            for (r = 0; r < 2; r++) {
+                var d = base + c + 8 * (1 - r);
+                lv[32 + r * 8 + c] = d === cur ? L_FULL : (((d % n) + n) % n === 0 ? L_MID : L_DIM);
+            }
+            lv[48 + c] = heldLane ? (c < chanceEighth(lanes.mchance[heldCell]) ? L_MIR : L_DIM)
+                                  : (c < chanceEighth(lanes.chance[heldCell]) ? L_GOLD : L_DIM);
+        }
+        lv[56] = L_GREY; lv[57] = heldLane ? L_MIR : L_DIM; lv[63] = L_GREY;
+    } else {
+        if (shiftHeld) {
+            var rt = clamp(gi("rate", 3), 0, 5), dr = clamp(gi("dir", 0), 0, 2), rs = clamp(gi("reset", 0), 0, 5);
+            for (c = 0; c < 6; c++) { lv[32 + c] = c === rt ? L_FULL : L_DIM; lv[48 + c] = c === rs ? L_FULL : L_DIM; }
+            for (c = 0; c < DIR_N; c++) lv[40 + c] = c === dr ? L_FULL : L_DIM;
+        } else {
+            var ln = lenNow(), ix = gi("index", 0), mo = gi("moff", 0);
+            for (c = 0; c < 8; c++) {
+                lv[32 + c] = ln === LEN_PRE[c] ? L_FULL : L_DIM;
+                lv[40 + c] = ix === IDX_PRE[c] ? L_FULL : L_DIM;
+                lv[48 + c] = mo === MOFF_PRE[c] ? L_MIR : L_DIM;
+            }
+        }
+        lv[56] = gi("lock", 0) ? L_WHITE : L_MID;
+        lv[57] = gi("armn", 0) ? L_REC : L_DIM; lv[58] = gi("armc", 0) ? L_REC : L_DIM;
+        lv[59] = L_GOLD; lv[60] = L_GREY; lv[61] = L_MID; lv[62] = [L_MIR, L_FULL, L_SEL][clamp(gi("clink", 0), 0, 2)];
+        lv[63] = undoStack.length ? L_GREY : 0;
+    }
+    var key = lv.join(",");
+    if (!force && key === lastPadKey) return;
+    lastPadKey = key;
+    pout(["cells"].concat(lv));
+    ocLeds();
+}
+var ocLast = "";
+function ocLeds() { var s = (kbOct < 3 ? 1 : 0) + " " + (kbOct > -3 ? 1 : 0); if (s !== ocLast) { ocLast = s; pout("ocled", kbOct < 3 ? 1 : 0, kbOct > -3 ? 1 : 0); } }
+function devPick(force) {}
+function clearCell(i) { cellSet(i, "n", 0); cellSet(i, "c", 50); cellSet(i, "m", 50); }
+function devPad(col, row, z) {
+    if (row < 4) {
+        var i = row * 8 + col;
+        if (delHeld) { clearCell(i); return; }
+        selCell = selCell === i ? -1 : i; devView(true); return;
+    }
+    if (heldCell >= 0) {
+        var S = scaleNow();
+        if (row === 4 || row === 5) cellSet(heldCell, "n", espNoteCode(clamp(espDegPitch(degBase() + col + 8 * (5 - row), S.sc, S.root), 0, 127)));
+        else if (row === 6) cellSet(heldCell, heldLane ? "m" : "c", clamp(Math.round((col + 1) * 12.5), 0, 100));
+        else if (row === 7 && col === 0) cellSet(heldCell, "n", 0);
+        else if (row === 7 && col === 1) { heldLane = heldLane ? 0 : 1; devPads(true); }
+        else if (row === 7 && col === 7) clearCell(heldCell);
+        return;
+    }
+    if (row === 7) {
+        if (col === 0) ctl("lock", gi("lock", 0) ? 0 : 1);
+        else if (col === 1) ctl("armn", gi("armn", 0) ? 0 : 1);
+        else if (col === 2) ctl("armc", gi("armc", 0) ? 0 : 1);
+        else if (col === 3) { undoOpen = null; generate(); }
+        else if (col === 4) { undoOpen = null; clearlanes(); }
+        else if (col === 5) ctl("dir", (gi("dir", 0) + 1) % DIR_N);
+        else if (col === 6) ctl("clink", (clamp(gi("clink", 0), 0, 2) + 1) % 3);
+        else if (col === 7) { undoOpen = null; padundo(); }
+        return;
+    }
+    if (shiftHeld) {
+        if (row === 4 && col < 6) ctl("rate", col);
+        else if (row === 5 && col < DIR_N) ctl("dir", col);
+        else if (row === 6 && col < RESET_N) ctl("reset", col);
+        return;
+    }
+    if (row === 4) ctl("length", LEN_PRE[col]);
+    else if (row === 5) ctl("index", IDX_PRE[col]);
+    else if (row === 6) ctl("moff", MOFF_PRE[col]);
+}
+function devPadHold(col, row) {
+    if (row < 4 && !delHeld) { heldCell = row * 8 + col; selCell = heldCell; heldLane = 0; devView(true); devPads(true); return; }
+    pad(col, row, 1);                                    // a held pad elsewhere acts as a tap (one undo step)
+}
+function devPadUp(col, row) {
+    if (heldCell >= 0) { heldCell = -1; heldLane = 0; devPads(true); }
+}
+// Octave buttons: the note pads' octave while a cell is held (and before)
+function padoctz(d, z) {
+    if (!ready) return;
+    d = (+d) > 0 ? 1 : -1;
+    if (z) { kbOct = clamp(kbOct + d, -3, 3); devPads(true); }
+}
+function padoct(d) { padoctz(d, 1); }
+function padkey(col, row, z) {}
+function devShift(z) { shiftHeld = z ? 1 : 0; }
+function devDel(z) { delHeld = z ? 1 : 0; }
+function devLabKey() { return shiftHeld + "," + delHeld + "," + heldCell + "," + heldLane + "," + kbOct + "," + gi("scale", 2) + "," + gi("root", 0); }
+var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+function devPadWords() {
+    var w = fill64n("-"), c, r, i, S = scaleNow();
+    // 0.2.8 (fix round 7 Dec, item I / P2): a row whose pads all carried one word (cell_, clear_, length_, index_,
+    // mirror_, chance_, rate_, reset_) has the word in its row title and the pad's own value on the pad
+    for (i = 0; i < ESP_N; i++) w[i] = String(i + 1);
+    if (heldCell >= 0) {
+        var base = degBase();
+        for (r = 0; r < 2; r++) for (c = 0; c < 8; c++) { var p = clamp(espDegPitch(base + c + 8 * (1 - r), S.sc, S.root), 0, 127); w[32 + r * 8 + c] = NOTE_NAMES[p % 12] + (Math.floor(p / 12) - 2); }
+        for (c = 0; c < 8; c++) w[48 + c] = Math.round((c + 1) * 12.5) + "%";
+        w[56] = "rest"; w[57] = heldLane ? "real_chance" : "mirror_lane"; w[63] = "clear";
+        return w;
+    }
+    if (shiftHeld) {
+        var RW = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], DW = ["forward", "backward", "pendulum"], XW = ["off", "1_bar", "2_bars", "4_bars", "8_bars", "16_bars"];
+        for (c = 0; c < 6; c++) { w[32 + c] = RW[c]; w[48 + c] = XW[c]; }
+        for (c = 0; c < DIR_N; c++) w[40 + c] = DW[c];
+    } else {
+        for (c = 0; c < 8; c++) { w[32 + c] = String(LEN_PRE[c]); w[40 + c] = String(IDX_PRE[c]); w[48 + c] = MOFF_PRE[c] ? "+" + (MOFF_PRE[c] - 1) : "=_length"; }
+    }
+    w[56] = "lock"; w[57] = "arm_notes"; w[58] = "arm_chance"; w[59] = "generate"; w[60] = "clear"; w[61] = "direction";
+    w[62] = "chance_link"; w[63] = "undo";
+    return w;
+}
+function devPadRows() {
+    var r = ["Cells_1-8:_tap_=_pick,_hold_=_edit_(rows_5-8)", "Cells_9-16", "Cells_17-24", "Cells_25-32"];
+    if (delHeld) r = ["Delete_+_a_cell:_clear_cells_1-8_(rest,_50_%)", "Clear_cells_9-16", "Clear_cells_17-24", "Clear_cells_25-32"];
+    if (heldCell >= 0) {
+        r.push("Cell_" + (heldCell + 1) + ":_note,_the_upper_8_degrees"); r.push("Cell_" + (heldCell + 1) + ":_note,_8_degrees_from_Root_(Octave_buttons_move_them)");
+        r.push(heldLane ? "Mirror_lane_chance_in_eighths" : "Chance_in_eighths"); r.push("Pad_1_rest,_pad_2_mirror_lane_on_row_7,_pad_8_clear");
+        return r;
+    }
+    if (shiftHeld) { r.push("Rate"); r.push("Direction"); r.push("Reset_Every"); }
+    else { r.push("Length_(cells)"); r.push("Index_(first_cell)"); r.push("Mirror_Offset_(steps)"); }
+    r.push("Lock,_Arm_Notes,_Arm_Chance,_generate,_clear,_Direction,_Chance_Link,_undo");
+    return r;
+}
+
+// ---- PRINT (0.2.2, rule 35; Jose 5 Dec 12:30 R4 + 12:44 / 12:53: one clip, or one clip per voice; no Voice companion;
+// ported from Siroco 0.1.7 (the render) and Poniente 0.1.4 (the per voice clips)) ----
+// What prints = what plays from a transport start: the device runs OFFLINE from song time 0 for Clip Bars through the
+// same path as playing (devRestart + devTick + rateStep, look-ahead 0: the lanes, Length / Index / Mirror Offset,
+// Direction, Reset Every, Rate, swing, Gate, Lock, the chances with their coins drawn from the device's generator as
+// it stands, velocities, octaves, scale); playStep collects the notes instead of sending them; everything is put back
+// afterwards (playhead, step count, generator, view queue): printing changes nothing you hear. The chances make every
+// pass a different take; the print is the take the generator would draw next. One clip = both voices (a pitch on both
+// at once = one note, the louder, as played on one channel); per voice = a clip of the real voice and one of the
+// mirror. The clip goes into the first empty clip slot of this track (a new scene when none is free), named
+// "Espejismo n bars" / "Espejismo real n bars" / "Espejismo mirror n bars". The LiveAPI work runs from one Task; each
+// object made for it is pointed away afterwards (rule 23 C); jobs queue, so two prints both land. The result is said
+// in the window and in the Max window.
+var printQ = [], printTask = null, pstat = "", PVOICE = ["real", "mirror"];
+function printBars() { return clamp(gi("cbars", 4), 1, 32); }
+function printPer() { return gi("pmode", 0) === 1; }
+function pSay(s) { pstat = s; if (booted) outlet(1, "pst", s); post(DEVICE_NAME + ": print — " + s + "\n"); }
+function winPrint() { if (booted) outlet(1, "wpr", printBars(), printPer() ? 1 : 0); }
+// a note of one step as noteOn takes it (k: 0 real, 1 mirror; p < 0 = none)
+function printNote(k, p, v, t, len) { if (p >= 0) printed.push({k: k, t: t, p: clamp(p | 0, 0, 127), v: clamp(Math.round(v), 1, 127), off: Math.max(t + len, t + 1)}); }
+// [{v: -1 (both) / 0 real / 1 mirror, notes: [{t, p, v, d}] (ticks from the clip's start)}]
+function espRender(bars, per) {
+    var end = bars * BAR, out = [], i;
+    var keep = {nk: nk, cnt: cnt, doneH: doneH, ph: ph, recPend: recPend, vq: vq, lastStep: lastStep, rs: playRng.s};
+    printing = true; printed = [];
+    try {
+        devRestart(0, true);
+        for (var t = 0; t < end; t += 5) devTick(t);
+        out = printed;
+    } finally {
+        printing = false; printed = [];
+        nk = keep.nk; cnt = keep.cnt; doneH = keep.doneH; ph = keep.ph; recPend = keep.recPend; vq = keep.vq;
+        lastStep = keep.lastStep; playRng.s = keep.rs;
+    }
+    var groups = per ? [[], []] : [[]], res = [];
+    for (i = 0; i < out.length; i++) if (out[i].t >= 0 && out[i].t < end) groups[per ? out[i].k : 0].push({t: out[i].t, p: out[i].p, v: out[i].v, d: Math.max(1, Math.min(out[i].off, end) - out[i].t)});
+    for (var g = 0; g < groups.length; g++) {
+        var notes = groups[g], seen = {}, fin = [];
+        notes.sort(function (a, b) { return a.t - b.t || a.p - b.p; });
+        for (i = 0; i < notes.length; i++) {
+            var e = notes[i], pv = seen[e.p];
+            if (pv && pv.t === e.t) { pv.d = Math.max(pv.d, e.d); pv.v = Math.max(pv.v, e.v); continue; }   // one pitch, one note
+            if (pv && pv.t + pv.d > e.t) pv.d = Math.max(1, e.t - pv.t);   // a pitch never overlaps itself in a clip
+            seen[e.p] = e; fin.push(e);
+        }
+        if (fin.length) res.push({v: per ? g : -1, notes: fin});
+    }
+    return res;
+}
+function printclip() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var bars = printBars(), clips = espRender(bars, printPer());
+    if (!clips.length) { pSay("nothing to print"); return; }
+    printQ.push({bars: bars, beats: bars * 4, clips: clips});
+    if (!printTask) printTask = new Task(printRun, ME);
+    printTask.cancel(); printTask.schedule(0);
+}
+function printRun() { var q = printQ; printQ = []; for (var i = 0; i < q.length; i++) printOne(q[i]); }
+function pf(x) { return (Math.round(x * 10000) / 10000).toFixed(4); }
+function printOne(j) {
+    var made = [], res = "print failed", done = [], total = 0, c, i, s;
+    function api(p) { var a = new LiveAPI(p); made.push(a); return a; }
+    try {
+        var me = api("this_device"), full = String(me.unquotedpath || me.path).replace(/"/g, ""), path = full.split(" ").slice(0, 3).join(" ");
+        if (!/^live_set tracks \d+ devices \d+$/.test(full)) throw new Error("not on a track of its own (in a rack?): " + full);   // rule 35
+        var tr = api(path);
+        for (c = 0; c < j.clips.length; c++) {
+            var cl = j.clips[c], n = tr.getcount("clip_slots"), slot = -1;
+            for (i = 0; i < n; i++) { s = api(path + " clip_slots " + i); if (!(+s.get("has_clip"))) { slot = i; break; } }
+            if (slot < 0) { api("live_set").call("create_scene", -1); slot = n; }
+            s = api(path + " clip_slots " + slot);
+            s.call("create_clip", j.beats);
+            var cp = api(path + " clip_slots " + slot + " clip");
+            if (!parseInt(cp.id, 10)) throw new Error("no clip made (a MIDI track?)");
+            cp.set("name", DEVICE_NAME + (cl.v >= 0 ? " " + PVOICE[cl.v] : "") + " " + j.bars + (j.bars === 1 ? " bar" : " bars"));
+            // 11 Dec 2026 (Jose, release pass: Live printed "set_notes is deprecated since Live 11.0" on Print): Live 11+'s
+            // add_new_notes with a dictionary (as Bora 0.5.25, seen in Live); the old calls only if it throws (an older Live).
+            var nArr = [], nAdded = false;
+            for (i = 0; i < cl.notes.length; i++) nArr.push({pitch: cl.notes[i].p, start_time: +pf(cl.notes[i].t / 480), duration: +pf(cl.notes[i].d / 480), velocity: cl.notes[i].v, mute: 0});
+            try { if (nArr.length) cp.call("add_new_notes", {notes: nArr}); nAdded = true; } catch (eN) {}
+            if (!nAdded) {
+                cp.call("set_notes"); cp.call("notes", cl.notes.length);
+                for (i = 0; i < cl.notes.length; i++) cp.call("note", cl.notes[i].p, pf(cl.notes[i].t / 480), pf(cl.notes[i].d / 480), cl.notes[i].v, 0);
+                cp.call("done");
+            }
+            total += cl.notes.length;
+            done.push(cl.v >= 0 ? PVOICE[cl.v] + ">" + (slot + 1) : "slot " + (slot + 1));
+        }
+        res = total + " notes > " + done.join(" ");
+    } catch (e) {
+        post(DEVICE_NAME + ": print failed: " + e + "\n");
+        if (done.length) res = "print failed after " + done.join(" ");
+    }
+    for (var k = 0; k < made.length; k++) { try { made[k].path = "live_set"; } catch (e2) {} }
+    pSay(res);
+}
+// ---- end src/esp_glue.js ----
+
+function notifydeleted() {
+    var chs = {};
+    for (var k in held) if (held.hasOwnProperty(k)) chs[Math.floor(k / 128)] = 1;
+    try { allOff(); thruAllOff(); for (var c in chs) midi(0xB0 + (+c), 123, 0); } catch (e) {}
+    if (memTask) { memTask.cancel(); try { memTask.freepeer(); } catch (e) {} memTask = null; }
+    if (initTask) { initTask.cancel(); try { initTask.freepeer(); } catch (e) {} initTask = null; }
+    if (uiTask) { uiTask.cancel(); try { uiTask.freepeer(); } catch (e) {} uiTask = null; }
+    if (storeTask) { storeTask.cancel(); try { storeTask.freepeer(); } catch (e) {} storeTask = null; }
+    if (printTask) { printTask.cancel(); try { printTask.freepeer(); } catch (e) {} printTask = null; }
+}
+function anything() {}
+</script><script>var META={"presets": {"name": "Espejismo Slots", "init": 0, "mn": 0, "mx": 1, "units": "%d"}, "slottok": {"name": "Slots Token", "init": 0, "mn": 0, "mx": 999999, "units": "%d"}, "memory": {"name": "Espejismo Memory", "init": 0, "mn": 0, "mx": 1, "units": "%d"}, "length": {"name": "Length", "init": 8, "mn": 1, "mx": 32, "units": "%d steps"}, "index": {"name": "Index", "init": 0, "mn": 0, "mx": 31, "units": "%d steps"}, "moff": {"name": "Mirror Offset", "init": 0, "enum": ["= Length", "+0 steps", "+1 steps", "+2 steps", "+3 steps", "+4 steps", "+5 steps", "+6 steps", "+7 steps", "+8 steps", "+9 steps", "+10 steps", "+11 steps", "+12 steps", "+13 steps", "+14 steps", "+15 steps", "+16 steps", "+17 steps", "+18 steps", "+19 steps", "+20 steps", "+21 steps", "+22 steps", "+23 steps", "+24 steps", "+25 steps", "+26 steps", "+27 steps", "+28 steps", "+29 steps", "+30 steps", "+31 steps"]}, "dir": {"name": "Direction", "init": 0, "enum": ["forward", "backward", "pendulum"]}, "rate": {"name": "Rate", "init": 3, "enum": ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"]}, "swing": {"name": "Swing", "init": 50, "mn": 50, "mx": 75, "units": "%d %%"}, "lock": {"name": "Lock", "init": 0, "enum": ["off", "on"]}, "armn": {"name": "Arm Notes", "init": 0, "enum": ["off", "on"]}, "armc": {"name": "Arm Chance", "init": 0, "enum": ["off", "on"]}, "genbtn": {"name": "Generate", "init": 0, "enum": ["off", "on"]}, "clearbtn": {"name": "Clear", "init": 0, "enum": ["off", "on"]}, "root": {"name": "Root", "init": 0, "enum": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]}, "scale": {"name": "Scale", "init": 2, "enum": ["chromatic", "major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harm minor", "pent major", "pent minor", "whole tone", "Live"]}, "trans": {"name": "Transpose", "init": 0, "mn": -12, "mx": 12, "units": "%d st"}, "gate": {"name": "Gate", "init": 80, "mn": 5, "mx": 100, "units": "%d %%"}, "vel": {"name": "Velocity", "init": 110, "mn": 1, "mx": 127, "units": "%d"}, "vdepth": {"name": "Vel Depth", "init": 100, "mn": 0, "mx": 100, "units": "%d %%"}, "roct": {"name": "Real Octave", "init": 0, "mn": -3, "mx": 3, "units": "%d oct"}, "rch": {"name": "Real Channel", "init": 1, "mn": 1, "mx": 16, "units": "ch %d"}, "moct": {"name": "Mirror Octave", "init": 0, "mn": -3, "mx": 3, "units": "%d oct"}, "mch": {"name": "Mirror Channel", "init": 1, "mn": 1, "mx": 16, "units": "ch %d"}, "clink": {"name": "Chance Link", "init": 0, "enum": ["opposite", "same", "independent"]}, "reset": {"name": "Reset Every", "init": 0, "enum": ["off", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars"]}, "cbars": {"name": "Clip Bars", "init": 4, "mn": 1, "mx": 32, "units": "%d bars"}, "pmode": {"name": "Print Mode", "init": 0, "enum": ["one clip", "per voice"]}, "printbtn": {"name": "Print", "init": 0, "enum": ["off", "on"]}, "initbtn": {"name": "Init", "init": 0, "enum": ["off", "on"]}, "dice": {"name": "Rnd", "init": 0, "enum": ["off", "on"]}, "ramt": {"name": "Rnd Amount", "init": 30, "mn": 0, "mx": 100, "units": "%d %%"}, "storebtn": {"name": "Store", "init": 0, "enum": ["off", "on"]}, "pat": {"name": "Pattern", "init": 1, "mn": 1, "mx": 8, "units": "P%d"}, "chon": {"name": "Chain On", "init": 0, "enum": ["off", "on"]}, "chev": {"name": "Chain Every", "init": 3, "enum": ["1 bt", "2 bt", "1 bar", "2 bar", "4 bar", "8 bar"]}, "chdir": {"name": "Chain Dir", "init": 0, "enum": ["fwd", "bwd", "ping", "rnd"]}, "chfrom": {"name": "Chain From", "init": 1, "mn": 1, "mx": 8, "units": "P%d"}, "chto": {"name": "Chain To", "init": 8, "mn": 1, "mx": 8, "units": "P%d"}, "chmorph": {"name": "Chain Morph", "init": 0, "mn": 0, "mx": 100, "units": "%d %%"}, "rmode": {"name": "Rnd Mode", "init": 1, "enum": ["new", "vary", "drift"]}, "vpage": {"name": "View Page", "init": 0, "mn": 0, "mx": 4, "units": "%d"}, "side_play": {"name": "View Side play", "init": 0, "enum": ["off", "on"]}, "side_lanes": {"name": "View Side lanes", "init": 0, "enum": ["off", "on"]}, "side_sound": {"name": "View Side sound", "init": 0, "enum": ["off", "on"]}, "side_slots": {"name": "View Side slots", "init": 0, "enum": ["off", "on"]}};var INFO={"length": "Length (1-32 steps): how many cells of the ring the playhead walks, starting at Index.", "index": "Index (0-31 steps): the first cell of the window the playhead walks (the window wraps round the ring).", "moff": "Mirror Offset (= Length, +0 to +31 steps): how far on round the ring the mirror voice reads. = Length follows Length: the mirror plays the stretch right after the window.", "dir": "Direction (forward, backward, pendulum): how the playhead walks the window. Pendulum goes back and forth without playing the end cells twice.", "rate": "Rate (1/4 to 1/32, T = triplet): how often the playhead takes a step (transport running).", "swing": "", "lock": "Lock (off, on): both voices play every step, whatever the chances (an empty cell stays a rest). On Push: row 8 pad 1.", "armn": "Arm Notes (off, on): notes played into the device write the NOTE lane: running = the cell under the playhead at the next step; stopped = the cell under the playhead, then a step on. On Push: row 8 pad 2.", "armc": "Arm Chance (off, on): notes played into the device write the CHANCE lane from their velocity (127 = 100 %), as Arm Notes. On Push: row 8 pad 3.", "root": "", "scale": "", "trans": "Transpose (-12 to +12 semitones): moves both voices by semitones, after the scale.", "gate": "Gate (5-100 %): how long each note lasts, as a share of the step.", "vel": "Velocity (1-127): how hard the voices play, before Vel Depth.", "vdepth": "Vel Depth (0-100 %): how much the chance sets the velocity: 100 = Velocity x the voice's chance (a likely note is a loud note); 0 = always Velocity.", "roct": "Real Octave (-3 to +3): moves the real voice by octaves.", "rch": "Real Channel (1-16): the MIDI channel the real voice plays on.", "moct": "Mirror Octave (-3 to +3): moves the mirror voice by octaves.", "mch": "Mirror Channel (1-16): the MIDI channel the mirror voice plays on (another channel = another instrument in a rack).", "clink": "Chance Link (opposite, same, independent): the mirror's chance. opposite = 100 % minus the real cell's chance (where one is likely the other is not); same = the real cell's chance; independent = the mirror lane (its own chance per cell, drawn on LANES under the chance lane). On Push: row 8 pad 7.", "reset": "Reset Every (off, 1 to 16 bars): the playhead goes back to the window's first step on every such bar.", "rmode": "Rnd Mode: new = fresh values; vary = around the slot stored last; drift = small steps from where they are."};var PLAY_VARS=["length", "index", "moff", "dir", "rate", "swing", "lock", "armn", "armc"];var SOUND_VARS=["root", "scale", "trans", "gate", "vel", "vdepth", "roct", "rch", "moct", "mch", "clink", "reset"];var EXPORTS=["p", "init", "bang", "pos", "tempo", "res", "playst", "wd", "wset", "wask", "lnote", "lchance", "lmchance", "lsel", "generate", "clearlanes", "dice", "rollMode", "initall", "padundo", "padredo", "pad", "padhold", "padup", "padshift", "paddel", "padrnd", "padoct", "padscene", "padscenehold", "slot", "noteIn", "edsync", "P", "DEFAULTS", "RND", "BUILD_VERSION"];
+// ---------------------------------------------------------------- the engine, run as it is
+var TEST = window.ESP_TEST || null;
+var ENGINE_SRC = document.getElementById('engine').textContent;
+var TM = TEST && TEST.timers ? TEST.timers : {
+  st: function (f, m) { return setTimeout(f, m); }, ct: function (i) { clearTimeout(i); },
+  si: function (f, m) { return setInterval(f, m); }, ci: function (i) { clearInterval(i); } };
+var DATE = {now: TEST && TEST.now ? function () { return TEST.now(); } : function () { return Date.now(); }};
+var POSTS = [];
+function TaskStub(fn, self) {
+  var id = null;
+  this.schedule = function (ms) { if (id !== null) TM.ct(id); id = TM.st(function () { id = null; fn.call(self); }, ms || 0); };
+  this.cancel = function () { if (id !== null) TM.ct(id); id = null; };
+  this.repeat = function () {};
+  this.freepeer = function () { if (id !== null) TM.ct(id); id = null; };
+}
+var HOST = {patcher: {getnamed: function (n) {
+  return {message: function (ty, v) { E.P[n] = v; E.p(n, v); }, getvalueof: function () { return E.P[n]; }};
+}}};
+function outletStub(n) {
+  var a = Array.prototype.slice.call(arguments, 1);
+  if (a.length === 1 && Array.isArray(a[0])) a = a[0];
+  route(n, a);
+}
+var E = (new Function("outlet", "Task", "post", "arrayfromargs", "messagename", "Date",
+  ENGINE_SRC + "\nreturn {" + EXPORTS.map(function (k) { return k + ":" + k; }).join(",") + "};")).call(
+  HOST, outletStub, TaskStub, function (s) { POSTS.push(String(s)); }, function (a) { return Array.prototype.slice.call(a); }, "", DATE);
+for (var k0 in E.DEFAULTS) E.p(k0, E.DEFAULTS[k0][0]);          // Live's instantiation burst, before init
+if (TEST && TEST.set) for (var k1 in TEST.set) E.p(k1, TEST.set[k1]);
+E.init();
+
+// ---------------------------------------------------------------- state fed by the engine's view outlet
+var V = {note: [], ch: [], mch: [], len: 8, idx: 0, moff: 8, rc: 0, mc: 8, lock: 0, armn: 0, armc: 0, pick: -1, link: 0,
+  root: 0, sc: [0, 2, 3, 5, 7, 8, 10], lastR: -1, lastM: -1, fr: -1, fm: -1, frt: 0, fmt: 0, rmode: 1, ramt: 30,
+  mask: 0, cur: 0, store: 0, names: [], undoN: 0, redoN: 0, got: 0};
+for (var i0 = 0; i0 < 32; i0++) { V.note.push(-1); V.ch.push(50); V.mch.push(50); }
+var PADS = {cells: [], labs: [], rows: [], mode: 0, scled: []};
+var NOTELOG = [], recentVN = [], Q = [], bytesSt = 0, bytesD = [];
+function route(n, a) {
+  if (n === 6) {                                   // the scheduler: "<song ticks> <status> <pitch> <vel>" / "clear"
+    if (a[0] === 'clear') { Q.length = 0; return; }
+    if (a[0] === 'version') return;
+    Q.push({t: +a[0], st: a[1], p: a[2], v: a[3]});
+    if ((a[1] & 0xF0) === 0x90 && a[3] > 0) NOTELOG.push([a[0], a[2], a[3], a[1] & 15]);
+    return;
+  }
+  if (n === 0) { midiByte(a[0]); return; }          // bytes NOW (note-offs on stop / jump, CC 123)
+  if (n === 1) { view(a); return; }
+  if (n === 3) { if (a[0] === 'slots') { V.mask = a[1]; V.cur = a[2]; V.store = a[3]; } else if (a[0] === 'store') V.store = a[1]; uiSoon(); return; }
+  if (n === 4) { pads(a); return; }
+}
+function midiByte(b) {
+  if (b >= 0x80) { bytesSt = b; bytesD = []; return; }
+  bytesD.push(b);
+  if (bytesD.length === 2) {
+    if ((bytesSt & 0xF0) === 0xB0 && bytesD[0] === 123) allOffNow();
+    else if ((bytesSt & 0xF0) === 0x80) offNow(bytesSt & 15, bytesD[0]);
+    bytesD = [];
+  }
+}
+function view(a) {
+  var s = a[0], i;
+  if (s === 'lanes') { for (i = 0; i < 32; i++) { V.note[i] = +a[1 + i]; V.ch[i] = +a[33 + i]; V.mch[i] = a[65 + i] === undefined ? 50 : +a[65 + i]; } V.got = 1; }
+  else if (s === 'win') { V.len = a[1] | 0; V.idx = a[2] | 0; V.moff = a[3] | 0; V.rc = a[4] | 0; V.mc = a[5] | 0; V.lock = a[6] ? 1 : 0; V.armn = a[7] ? 1 : 0; V.armc = a[8] ? 1 : 0; V.pick = a[9] === undefined ? -1 : (a[9] | 0); V.link = Math.max(0, Math.min(2, a[10] | 0)); }
+  else if (s === 'sc') { V.root = a[1] | 0; V.sc = []; for (i = 0; i < (a[2] | 0); i++) V.sc.push(a[3 + i] | 0); if (!V.sc.length) V.sc = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; }
+  else if (s === 'vn') {
+    var t = Date.now();
+    if ((a[5] | 0) && (a[1] | 0) >= 0) { V.fr = a[1] | 0; V.frt = t; if (+a[3] >= 0) V.lastR = +a[3]; }
+    if ((a[6] | 0) && (a[2] | 0) >= 0) { V.fm = a[2] | 0; V.fmt = t; if (+a[4] >= 0) V.lastM = +a[4]; }
+    recentVN.push({rp: +a[3], mp: +a[4], rplay: a[5] | 0, mplay: a[6] | 0}); if (recentVN.length > 12) recentVN.shift();
+  }
+  else if (s === 'wp') setW(a[1], +a[2]);
+  else if (s === 'wall') { for (i = 1; i + 1 < a.length; i += 2) setW(a[i], +a[i + 1]); }
+  else if (s === 'wv') { V.rmode = a[1] | 0; V.ramt = +a[2]; uiSoon(); }
+  else if (s === 'ws') { V.mask = a[1] | 0; V.cur = a[2] | 0; V.store = a[3] | 0; V.names = a.slice(4, 12); uiSoon(); }
+  else if (s === 'wu') { V.undoN = a[1] | 0; V.redoN = a[2] | 0; uiSoon(); }
+  else if (s === 'pst') return;
+  else return;
+  drawSoon();
+}
+function pads(a) {
+  var s = a[0];
+  if (s === 'cells') PADS.cells = a.slice(1);
+  else if (s === 'labs') PADS.labs = a.slice(1);
+  else if (s === 'rows') PADS.rows = a.slice(1);
+  else if (s === 'mode') PADS.mode = a[1];
+  else if (s === 'scled') PADS.scled = a.slice(1);
+  else return;
+  padsSoon();
+}
+
+// ---------------------------------------------------------------- the song clock; the page is the song
+var AC = null, master = null, bpm = 120, playing = false, t0 = 0, songAt0 = 0, songT = 0, clockId = null, wdId = null;
+var BPT = 8;                                       // ticks per second per bpm: 480 per quarter / 60
+function newAC() { var C = TEST && TEST.AudioContext ? TEST.AudioContext : (window.AudioContext || window.webkitAudioContext); return new C(); }
+function audio() {
+  if (AC) return;
+  AC = newAC();
+  master = AC.createGain(); master.gain.value = 0.2;
+  var comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+}
+function ticksToTime(t) { return t0 + (t - songAt0) / (bpm * BPT); }
+function play() {
+  audio(); if (AC.state === 'suspended' && AC.resume) AC.resume();
+  if (playing) return;
+  playing = true; songAt0 = 0; songT = 0; t0 = AC.currentTime; NOTELOG.length = 0; Q.length = 0;
+  E.tempo(bpm); E.res(480); E.playst(1);
+  clockId = TM.si(clockTick, 5); wdId = TM.si(function () { E.wd(); }, 100);
+  el('play').textContent = 'stop'; drawSoon();
+}
+function clockTick() {
+  songT = songAt0 + (AC.currentTime - t0) * bpm * BPT;
+  if (songT < 0) return;
+  E.pos(songT); E.bang(); dispatch();
+}
+function stop() {
+  if (!playing) return;
+  playing = false; TM.ci(clockId); TM.ci(wdId);
+  E.playst(0); E.pos(songT); E.bang();
+  for (var i = 0; i < 4; i++) { E.pos(songT); E.bang(); }
+  Q.length = 0; allOffNow();
+  E.pos(0); for (var j = 0; j < 4; j++) E.bang();    // back to the start, as Live's stop
+  el('play').textContent = 'play'; drawSoon();
+}
+function setTempo(v) {
+  v = Math.max(40, Math.min(240, +v || 120));
+  if (playing) { songAt0 = songAt0 + (AC.currentTime - t0) * bpm * BPT; t0 = AC.currentTime; }
+  bpm = v; E.tempo(bpm);
+}
+
+// ---------------------------------------------------------------- sound: the real voice and the mirror voice, two timbres
+var live = {};                                    // key ch * 128 + pitch -> [voice, ...]
+function hz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+function mkVoice(at, p, vel, kind) {
+  var amp = (vel / 127) * 0.55, g = AC.createGain(), pan = AC.createStereoPanner ? AC.createStereoPanner() : null, o = [], rel = 0.06, f;
+  if (kind === 'real') {                          // the real voice: a warm saw through a low-pass, held for the gate
+    f = AC.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 2; f.frequency.setValueAtTime(700 + 3200 * vel / 127, at);
+    f.frequency.exponentialRampToValueAtTime(900, at + 0.35);
+    var a1 = AC.createOscillator(), a2 = AC.createOscillator();
+    a1.type = 'sawtooth'; a2.type = 'sawtooth'; a1.frequency.value = hz(p); a2.frequency.value = hz(p); a2.detune.value = 9;
+    a1.connect(f); a2.connect(f); f.connect(g); o.push(a1, a2);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(amp * 0.5, at + 0.01);
+    if (pan) pan.pan.value = -0.3;
+  } else {                                         // the mirror voice: a soft bell (sine + a quiet inharmonic partial), plucked
+    var b1 = AC.createOscillator(), b2 = AC.createOscillator(), g2 = AC.createGain();
+    b1.type = 'sine'; b1.frequency.value = hz(p); b2.type = 'sine'; b2.frequency.value = hz(p) * 2.76; g2.gain.value = 0.22;
+    b1.connect(g); b2.connect(g2); g2.connect(g); o.push(b1, b2); rel = 0.18;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(amp, at + 0.004);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, amp * 0.3), at + 0.45);
+    if (pan) pan.pan.value = 0.3;
+  }
+  if (pan) { g.connect(pan); pan.connect(master); } else g.connect(master);
+  for (var i = 0; i < o.length; i++) o[i].start(at);
+  return {g: g, o: o, rel: rel};
+}
+function noteOnAt(at, ch, p, vel) {
+  var kind = voiceOf(p, ch), key = ch * 128 + p, vs = [];
+  if (kind === 'real' || kind === 'both') vs.push(mkVoice(at, p, vel, 'real'));
+  if (kind === 'mirror' || kind === 'both') vs.push(mkVoice(at, p, vel, 'mirror'));
+  (live[key] = live[key] || []).push(vs);
+}
+function releaseVoices(vs, at) {
+  for (var i = 0; i < vs.length; i++) {
+    var v = vs[i]; try {
+      v.g.gain.cancelScheduledValues(at); v.g.gain.setValueAtTime(Math.max(0.0001, v.g.gain.value), at);
+      v.g.gain.linearRampToValueAtTime(0, at + v.rel);
+      for (var j = 0; j < v.o.length; j++) v.o[j].stop(at + v.rel + 0.02);
+    } catch (e) {}
+  }
+}
+function noteOffAt(at, ch, p) { var l = live[ch * 128 + p]; if (l && l.length) releaseVoices(l.shift(), at); }
+function offNow(ch, p) { if (AC) noteOffAt(AC.currentTime, ch, p); }
+function allOffNow() { if (!AC) return; for (var k in live) while (live[k].length) releaseVoices(live[k].shift(), AC.currentTime); }
+// which voice a note-on is: the step's own view event (vn) names the pitches the real and the mirror played
+function voiceOf(p, ch) {
+  for (var i = recentVN.length - 1; i >= 0 && i >= recentVN.length - 6; i--) {
+    var v = recentVN[i], r = v.rplay && v.rp === p, m = v.mplay && v.mp === p;
+    if (r && m) return 'both'; if (r) return 'real'; if (m) return 'mirror';
+  }
+  return ch === (E.P.mch | 0) - 1 && ch !== (E.P.rch | 0) - 1 ? 'mirror' : 'real';
+}
+function dispatch() {
+  if (!Q.length) return;
+  var due = [], rest = [], i;
+  for (i = 0; i < Q.length; i++) (Q[i].t <= songT + 0.5 ? due : rest).push(Q[i]);
+  Q = rest; due.sort(function (a, b) { return a.t - b.t; });
+  for (i = 0; i < due.length; i++) {
+    var e = due[i], at = Math.max(AC.currentTime, ticksToTime(e.t)), ty = e.st & 0xF0, ch = e.st & 15;
+    if (ty === 0x90 && e.v > 0) noteOnAt(at, ch, e.p, e.v); else noteOffAt(at, ch, e.p);
+  }
+}
+function keyIn(k) {                                 // a played-in note (to record with Arm Notes / Arm Chance); it sounds as the real voice
+  audio(); if (AC.state === 'suspended' && AC.resume) AC.resume();
+  var p = 60 + k, v = Math.max(1, Math.min(127, +el('kvel').value || 100));
+  E.noteIn(p, v, 0);
+  var vs = [mkVoice(AC.currentTime, p, v, 'real')]; releaseVoices(vs, AC.currentTime + 0.25);
+}
+
+// ---------------------------------------------------------------- drawing
+var NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+function noteName(p) { return p < 0 ? '-' : NAMES[p % 12] + (Math.floor(p / 12) - 2); }
+var GOLD = '#f2cc66', MIRC = '#8c9ef2', WHITEC = '#ebedf2', LINEC = '#454850', BARC = '#4d4f57', DIMC = '#8f9199', JOINC = '#bfc7f2';
+function rgba(c, a) { var n = parseInt(c.slice(1), 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+var dq = false;
+function drawSoon() { if (dq) return; dq = true; (window.requestAnimationFrame || function (f) { return TM.st(f, 16); })(function () { dq = false; draw(); if (playing) drawSoon(); }); }
+function inWin(i) { return ((i - V.idx) % 32 + 32) % 32 < V.len; }
+function ang(i) { return -Math.PI / 2 + i * 2 * Math.PI / 32; }
+function spoke(cx, g, i, r0, r1, wd, c, al) {
+  var a = ang(i); cx.strokeStyle = rgba(c, al); cx.lineWidth = wd; cx.beginPath();
+  cx.moveTo(g.cx + Math.cos(a) * r0, g.cy + Math.sin(a) * r0); cx.lineTo(g.cx + Math.cos(a) * r1, g.cy + Math.sin(a) * r1); cx.stroke();
+}
+function drawRing() {
+  var cv = el('ring'), cx = cv.getContext('2d'), W = cv.width, H = cv.height;
+  cx.clearRect(0, 0, W, H);
+  var re = Math.min(W, H) / 2 - 8, ro = re - 4, ri = ro * 0.22, g = {cx: W / 2, cy: H / 2, ro: ro, ri: ri, rb: ri + (ro - ri) * 0.5,
+    rd0: ri + (ro - ri) * 0.62, rd1: ro - 3, w0: ri - 3, w1: ro + 2};
+  var i, lo = 999, hi = -1, step = 2 * Math.PI / 32, t = Date.now();
+  for (i = 0; i < 32; i++) if (V.note[i] >= 0) { lo = Math.min(lo, V.note[i]); hi = Math.max(hi, V.note[i]); }
+  for (i = 0; i < 32; i++) spoke(cx, g, i, g.ri, g.ro, 1, LINEC, inWin(i) ? 0.9 : 0.4);
+  for (i = 0; i < 32; i++) {
+    var inw = inWin(i), len = (g.rb - g.ri) * Math.max(0, Math.min(100, V.ch[i])) / 100;
+    if (len > 0.5) spoke(cx, g, i, g.ri, g.ri + len, 4, BARC, inw ? 1 : 0.55);
+    if (V.note[i] >= 0) {
+      var f = hi > lo ? (V.note[i] - lo) / (hi - lo) : 0.5, r = g.rd0 + f * (g.rd1 - g.rd0), a = ang(i);
+      cx.fillStyle = rgba(GOLD, (inw ? 0.4 : 0.22) + (inw ? 0.6 : 0.3) * f); cx.beginPath();
+      cx.arc(g.cx + Math.cos(a) * r, g.cy + Math.sin(a) * r, 3, 0, 7); cx.fill();
+    }
+  }
+  var a0 = ang(V.idx) - step / 2, a1 = ang(V.idx + V.len - 1) + step / 2;
+  cx.strokeStyle = rgba(GOLD, 0.9); cx.lineWidth = 2; cx.beginPath(); cx.arc(g.cx, g.cy, g.ro + 3, a0, a1); cx.stroke();
+  if (V.len < 32) { [a0, a1].forEach(function (an) { cx.beginPath(); cx.moveTo(g.cx + Math.cos(an) * g.ri, g.cy + Math.sin(an) * g.ri); cx.lineTo(g.cx + Math.cos(an) * (g.ro + 3), g.cy + Math.sin(an) * (g.ro + 3)); cx.stroke(); }); }
+  if (V.pick >= 0 && V.pick < 32) { cx.strokeStyle = rgba(GOLD, 1); cx.lineWidth = 3; cx.beginPath(); cx.arc(g.cx, g.cy, g.ri - 3, ang(V.pick) - step / 2, ang(V.pick) + step / 2); cx.stroke(); }
+  if (V.fr >= 0 && t - V.frt < 200) spoke(cx, g, V.fr, g.ri, g.ro, 7, WHITEC, 0.55 * (1 - (t - V.frt) / 200));
+  if (V.fm >= 0 && t - V.fmt < 200) spoke(cx, g, V.fm, g.ri, g.ro, 7, MIRC, 0.6 * (1 - (t - V.fmt) / 200));
+  spoke(cx, g, V.mc, g.w0, g.w1, 3, MIRC, 1); spoke(cx, g, V.rc, g.w0, g.w1, 3, WHITEC, 1);
+  if (V.rc !== V.mc) {
+    var pr = [g.cx + Math.cos(ang(V.rc)) * g.w0, g.cy + Math.sin(ang(V.rc)) * g.w0], pm = [g.cx + Math.cos(ang(V.mc)) * g.w0, g.cy + Math.sin(ang(V.mc)) * g.w0];
+    cx.strokeStyle = rgba(JOINC, V.lock ? 0.95 : 0.7); cx.lineWidth = 1.5; cx.setLineDash(V.lock ? [] : [3, 3]);
+    cx.beginPath(); cx.moveTo(pr[0], pr[1]); cx.lineTo(pm[0], pm[1]); cx.stroke(); cx.setLineDash([]);
+  }
+  // the read-out (the device's second box of the same view)
+  var rd = el('readout');
+  var l1 = '<span class=dot style="background:' + WHITEC + '"></span>R&nbsp;&nbsp;' + noteName(V.lastR) + '&nbsp;&nbsp;&nbsp;&nbsp;<span class=dot style="background:' + MIRC + '"></span>M&nbsp;&nbsp;' + noteName(V.lastM);
+  var l2 = '<span class=dim>chance ' + ['opposite', 'same', 'independent'][V.link] + '</span>&nbsp;&nbsp;<span class="' + (V.lock ? 'on' : 'off') + '">' + (V.lock ? 'locked' : 'unlocked') + '</span>';
+  var l3 = (V.armn || V.armc) ? '<span class=dot style="background:#ff5a8c"></span><span style="color:#ff5a8c">rec ' + (V.armn ? 'notes' : '') + (V.armn && V.armc ? ' + ' : '') + (V.armc ? 'chance' : '') + '</span>'
+    : '<span class=dim>len ' + V.len + '&nbsp;&nbsp;at ' + V.idx + '&nbsp;&nbsp;mirror +' + V.moff + '</span>';
+  var html = l1 + '<br>' + l2 + '<br>' + l3;
+  if (rd._h !== html) { rd.innerHTML = html; rd._h = html; }
+}
+// the LANES view, as the device draws it (esp_lanes.js): a note lane (a dot per cell on a scale-degree axis), the chance lane, and the mirror lane under it while Chance Link is independent
+function degrees() {
+  var out = [], inS = {}, i, p;
+  for (i = 0; i < V.sc.length; i++) inS[(V.root + V.sc[i]) % 12] = 1;
+  for (p = 0; p < 128; p++) if (inS[p % 12]) out.push(p);
+  return out.length ? out : [60];
+}
+function degOf(D, p) { var best = 0, bd = 999, i, d; for (i = 0; i < D.length; i++) { d = Math.abs(D[i] - p); if (d < bd) { bd = d; best = i; } } return best; }
+function lgeo() {
+  var cv = el('lanes'), W = cv.width, H = cv.height, D = degrees(), n = V.sc.length, i, lo = 9999, hi = -1, ax0, ax1, c;
+  var g = {W: W, H: H, D: D, lm: 30, top: 2};
+  g.cw = (W - g.lm - 2) / 32; g.noteTop = g.top; g.noteBot = Math.round(H * 0.62); g.restY = g.noteBot - 3;
+  g.chTop = Math.round(H * 0.66) + 3; g.chBot = H - 3; g.split = (g.noteBot + g.chTop) / 2;
+  g.two = V.link === 2; g.mTop = g.chBot + 1; g.mBot = g.chBot; g.split2 = 1e9;
+  if (g.two) { g.mBot = g.chBot; g.chBot = Math.round((g.chTop + g.mBot) / 2) - 2; g.mTop = g.chBot + 5; g.split2 = (g.chBot + g.mTop) / 2; }
+  for (i = 0; i < 32; i++) if (V.note[i] >= 0) { c = degOf(D, V.note[i]); lo = Math.min(lo, c); hi = Math.max(hi, c); }
+  if (hi < 0) { lo = hi = degOf(D, 60); }
+  ax0 = lo - 2; ax1 = hi + 2;
+  while (ax1 - ax0 < 2 * n) { if ((ax1 - ax0) & 1) ax1++; else ax0--; }
+  if (ax0 < 0) { ax1 -= ax0; ax0 = 0; }
+  if (ax1 > D.length - 1) { ax0 -= ax1 - (D.length - 1); ax1 = D.length - 1; if (ax0 < 0) ax0 = 0; }
+  g.ax0 = ax0; g.ax1 = ax1; g.dotTop = g.noteTop + 6; g.dotBot = g.noteBot - 11;
+  return g;
+}
+function cellX(g, i) { return g.lm + i * g.cw; }
+function cellAt(g, x) { var c = Math.floor((x - g.lm) / g.cw); return c < 0 ? 0 : (c > 31 ? 31 : c); }
+function degY(g, d) { return g.dotBot - (d - g.ax0) / Math.max(1, g.ax1 - g.ax0) * (g.dotBot - g.dotTop); }
+function pitchAt(g, y) { var d = Math.round(g.ax0 + (g.dotBot - y) / (g.dotBot - g.dotTop) * (g.ax1 - g.ax0)); return g.D[Math.max(g.ax0, Math.min(g.ax1, d))]; }
+function chY(g, c) { return g.chBot - (g.chBot - g.chTop) * Math.max(0, Math.min(100, c)) / 100; }
+function chAt(g, y) { return Math.round(Math.max(0, Math.min(100, (g.chBot - y) / (g.chBot - g.chTop) * 100))); }
+function mchY(g, c) { return g.mBot - (g.mBot - g.mTop) * Math.max(0, Math.min(100, c)) / 100; }
+function mchAt(g, y) { return Math.round(Math.max(0, Math.min(100, (g.mBot - y) / (g.mBot - g.mTop) * 100))); }
+function laneOf(g, y) { return y < g.split ? 0 : (y < g.split2 ? 1 : 2); }
+function drawLanes() {
+  var cv = el('lanes'), cx = cv.getContext('2d'), g = lgeo(), i, x, y, r = Math.min(4, g.cw * 0.36);
+  cx.clearRect(0, 0, g.W, g.H);
+  for (i = 0; i < 32; i++) { cx.fillStyle = inWin(i) ? '#262830' : '#18191c'; cx.fillRect(cellX(g, i) + 0.5, 0, g.cw - 1, g.H); }
+  cx.fillStyle = rgba(WHITEC, 0.2); cx.fillRect(cellX(g, V.rc), 0, g.cw, g.H);
+  cx.fillStyle = rgba(MIRC, 0.28); cx.fillRect(cellX(g, V.mc), 0, g.cw, g.H);
+  cx.strokeStyle = LINEC; cx.lineWidth = 1;
+  [g.noteBot, g.chBot].concat(g.two ? [g.mBot] : []).forEach(function (yy) { cx.beginPath(); cx.moveTo(g.lm, yy + 0.5); cx.lineTo(g.W - 2, yy + 0.5); cx.stroke(); });
+  cx.font = '10px system-ui'; cx.fillStyle = DIMC;
+  cx.fillText(noteName(g.D[g.ax1]), 1, g.dotTop + 4); cx.fillText(noteName(g.D[g.ax0]), 1, g.dotBot + 4);
+  if (g.two) { cx.fillText('real', 1, g.chTop + 10); cx.fillStyle = MIRC; cx.fillText('mirr', 1, g.mTop + 10); cx.fillStyle = DIMC; }
+  else { cx.fillText('100', 1, g.chTop + 9); cx.fillText('0', 1, g.chBot); }
+  for (i = 0; i < 32; i++) {
+    x = cellX(g, i);
+    if (V.note[i] >= 0) { y = degY(g, degOf(g.D, V.note[i])); cx.fillStyle = rgba(GOLD, inWin(i) ? 1 : 0.5); cx.beginPath(); cx.arc(x + g.cw / 2, y, r, 0, 7); cx.fill(); }
+    else { cx.fillStyle = rgba(DIMC, inWin(i) ? 0.8 : 0.4); cx.fillRect(x + g.cw * 0.2, g.restY, g.cw * 0.6, 2); }
+    y = chY(g, V.ch[i]); cx.fillStyle = rgba('#858a99', inWin(i) ? 0.95 : 0.5); cx.fillRect(x + 1.5, y, g.cw - 3, g.chBot - y);
+    if (g.two) { y = mchY(g, V.mch[i]); cx.fillStyle = rgba(MIRC, inWin(i) ? 0.95 : 0.5); cx.fillRect(x + 1.5, y, g.cw - 3, g.mBot - y); }
+  }
+  if (V.pick >= 0 && V.pick < 32) { cx.strokeStyle = GOLD; cx.lineWidth = 1.5; cx.strokeRect(cellX(g, V.pick) + 0.75, 0.75, g.cw - 1.5, g.H - 1.5); }
+}
+function draw() { drawRing(); drawLanes(); }
+// the mouse on the lanes: click / drag draws (one drag = one undo step), Option / Alt click = a rest
+var drag = null;
+function lanePt(ev) { var cv = el('lanes'), r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / (r.width || cv.width), (ev.clientY - r.top) * cv.height / (r.height || cv.height)]; }
+function laneSend(c, lane, v, cont) { if (lane === 0) E.lnote(c, v, cont); else if (lane === 2) E.lmchance(c, v, cont); else E.lchance(c, v, cont); }
+function laneVal(g, lane, y, rest) { return lane === 0 ? (rest ? -1 : pitchAt(g, y)) : (lane === 2 ? mchAt(g, y) : chAt(g, y)); }
+function laneDown(ev) {
+  var p = lanePt(ev), g = lgeo(), c = cellAt(g, p[0]), lane = laneOf(g, p[1]), rest = false;
+  if (lane === 0) rest = !!ev.altKey || (V.note[c] >= 0 && pitchAt(g, p[1]) === g.D[degOf(g.D, V.note[c])]);
+  if (!ev.altKey) E.lsel(c);
+  laneSend(c, lane, laneVal(g, lane, p[1], rest), 0);
+  drag = {lane: lane, rest: rest, last: c};
+}
+function laneMove(ev) {
+  if (!drag) return;
+  var p = lanePt(ev), g = lgeo(), c = cellAt(g, p[0]), v = laneVal(g, drag.lane, p[1], drag.rest), s = c >= drag.last ? 1 : -1, k;
+  if (c === drag.last) { laneSend(c, drag.lane, v, 1); return; }
+  for (k = drag.last + s; ; k += s) { laneSend(k, drag.lane, v, 1); if (k === c) break; }
+  drag.last = c;
+}
+
+// ---------------------------------------------------------------- the controls: names, ranges, defaults from the device's own patch
+function el(id) { return document.getElementById(id); }
+var W = {};                                        // var -> {inp, out}
+var lastCtl = '', lastCtlT = 0;
+function fmtVal(M, v) { if (M.enum) return M.enum[v] === undefined ? v : M.enum[v]; var u = M.units || '%d'; return u.replace('%%', '%').replace('%d', Math.round(v)); }
+function mkControl(box, k) {
+  var M = META[k]; if (!M) return;
+  var row = document.createElement('div'); row.className = 'ctl'; row.title = (INFO[k] || '') + '  Default: ' + fmtVal(M, M.init) + '.';
+  var lab = document.createElement('label'); lab.textContent = M.name; row.appendChild(lab);
+  var inp, out = document.createElement('span'); out.className = 'val';
+  if (M.enum && M.enum.length <= 2) {              // a toggle
+    inp = document.createElement('button'); inp.type = 'button'; inp.className = 'tgl';
+    inp.onclick = function () { E.wset(k, E.P[k] ? 0 : 1); };
+  } else if (M.enum) {
+    inp = document.createElement('select');
+    M.enum.forEach(function (e, i) { var op = document.createElement('option'); op.value = i; op.textContent = e; inp.appendChild(op); });
+    inp.onchange = function () { E.wset(k, +inp.value); };
+  } else {
+    inp = document.createElement('input'); inp.type = 'range'; inp.min = M.mn; inp.max = M.mx; inp.step = 1;
+    inp.oninput = function () {
+      var now = Date.now(), cont = (lastCtl === k && now - lastCtlT < 500) ? 1 : 0; lastCtl = k; lastCtlT = now;
+      E.wset(k, +inp.value, cont);
+    };
+  }
+  inp.id = 'c_' + k; row.appendChild(inp); if (!(M.enum && M.enum.length <= 2)) row.appendChild(out);
+  box.appendChild(row); W[k] = {inp: inp, out: out, M: M};
+  setW(k, E.P[k] === undefined ? M.init : E.P[k]);
+}
+function setW(k, v) {
+  var w = W[k]; if (!w) return;
+  if (w.M.enum && w.M.enum.length <= 2) { w.inp.textContent = w.M.enum[v] === undefined ? v : w.M.enum[v]; w.inp.classList.toggle('on', !!v); }
+  else { w.inp.value = v; w.out.textContent = fmtVal(w.M, v); }
+}
+var uq = false;
+function uiSoon() { if (uq) return; uq = true; TM.st(function () { uq = false; ui(); }, 0); }
+function ui() {
+  var i, b, rs = el('rmodes').children;
+  for (i = 0; i < 3; i++) rs[i].classList.toggle('on', V.rmode === i);
+  el('ramt').value = V.ramt; el('ramtv').textContent = Math.round(V.ramt) + ' %';
+  var sl = el('slots').children;
+  for (i = 0; i < 8; i++) { b = sl[i]; var has = !!(V.mask & (1 << i)); b.className = 'slot' + (has ? ' has' : '') + (i === V.cur ? ' cur' : ''); b.textContent = (i + 1) + (V.names[i] && V.names[i] !== '-' ? ' ' + V.names[i] : ''); }
+  el('storeb').classList.toggle('on', !!V.store);
+  el('undob').disabled = !V.undoN; el('redob').disabled = !V.redoN;
+  var sc = el('scenes').children; for (i = 0; i < 8; i++) sc[i].className = 'slot' + (V.mask & (1 << i) ? ' has' : '') + (i === V.cur ? ' cur' : '');
+}
+
+// ---------------------------------------------------------------- the Push pads: what the pads show and what a press does
+var LV = {0: '#1b1c1f', 1: '#4a4d54', 2: '#8a7a45', 3: '#f2cc66', 4: '#ffffff', 5: '#5d6068', 6: '#8c9ef2', 7: '#e0a63a', 8: '#62b8ff', 9: '#ff4f8a'};
+var psq = false;
+function padsSoon() { if (psq) return; psq = true; TM.st(function () { psq = false; drawPads(); }, 0); }
+var shiftOn = false, delOn = false, rndOn = false, holding = -1;
+var PADBTN = [];
+function drawPads() {
+  if (!PADBTN.length) return;
+  for (var i = 0; i < 64; i++) {
+    var b = PADBTN[i]; b.style.background = LV[PADS.cells[i]] || LV[0];
+    var w = PADS.labs[i] === undefined ? '' : String(PADS.labs[i]).replace(/_/g, ' '); b.textContent = w === '-' ? '' : w;
+    b.style.color = (PADS.cells[i] === 3 || PADS.cells[i] === 4 || PADS.cells[i] === 7 || PADS.cells[i] === 8) ? '#111' : '#cfd3da';
+  }
+  for (var r = 0; r < 8; r++) { var t = el('rt' + r); if (t) t.textContent = PADS.rows[r] === undefined || PADS.rows[r] === '-' ? '' : String(PADS.rows[r]).replace(/_/g, ' '); }
+}
+function releaseHold() { if (holding >= 0) { E.padup(holding % 8, Math.floor(holding / 8)); holding = -1; el('holdb').style.display = 'none'; } }
+function buildPads() {
+  var host = el('prows');
+  for (var r0 = 0; r0 < 8; r0++) {
+    var row = document.createElement('div'); row.className = 'prow';
+    var n = document.createElement('span'); n.className = 'pn'; n.textContent = String(r0 + 1);
+    var cells = document.createElement('div'); cells.id = 'prc' + r0; cells.className = 'pcells';
+    var t = document.createElement('span'); t.className = 'rt'; t.id = 'rt' + r0;
+    row.appendChild(n); row.appendChild(cells); row.appendChild(t); host.appendChild(row);
+  }
+  for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) (function (r, c) {
+    var b = document.createElement('button'); b.className = 'pad'; b.title = 'row ' + (r + 1) + ', pad ' + (c + 1) + (r < 4 ? '  (tap = pick the cell, hold half a second = edit it)' : '');
+    var tm = null, fired = false;
+    b.addEventListener('pointerdown', function () {
+      fired = false;
+      if (r < 4 && !delOn && !shiftOn && !rndOn && holding < 0) tm = TM.st(function () { tm = null; fired = true; holding = r * 8 + c; E.padhold(c, r); el('holdb').style.display = ''; el('holdb').textContent = 'holding cell ' + (r * 8 + c + 1) + ': rows 5-8 edit it. Release'; }, 450);
+    });
+    b.addEventListener('pointerup', function () {
+      if (tm !== null) { TM.ct(tm); tm = null; }
+      if (fired) return;
+      if (holding >= 0 && r < 4) { releaseHold(); return; }
+      var init = shiftOn && delOn && !rndOn;
+      E.pad(c, r, 1);
+      if (init) { setShift(false); setDel(false); }
+    });
+    b.addEventListener('pointerleave', function () { if (tm !== null) { TM.ct(tm); tm = null; } });
+    el('prc' + r).appendChild(b); PADBTN[r * 8 + c] = b;
+  })(r, c);
+}
+function setShift(v) { shiftOn = v; E.padshift(v ? 1 : 0); el('shiftb').classList.toggle('on', v); }
+function setDel(v) { delOn = v; E.paddel(v ? 1 : 0); el('delb').classList.toggle('on', v); }
+function selectTap() { var s = shiftOn; E.padshift(1); E.padrnd(1); E.padrnd(0); E.padshift(s ? 1 : 0); }
+function rndPage() { var s = shiftOn; if (!rndOn) { E.padshift(1); E.padrnd(1); E.padshift(s ? 1 : 0); rndOn = true; } else { E.padrnd(1); rndOn = false; } el('rndpb').classList.toggle('on', rndOn); }
+
+// ---------------------------------------------------------------- the guided tour
+var TOUR = [
+  ['One memory, two voices', 'Press play. The ring holds 32 cells: a bar for each cell\'s chance, a dot for its note. White is the real voice, blue the mirror, 8 cells on (= Length). Two timbres: a saw (real) and a bell (mirror). Listen for how they take turns.',
+    {length: 8, index: 0, moff: 0, dir: 0, rate: 3, swing: 50, lock: 0, clink: 0, gate: 80, roct: 0, moct: 0}],
+  ['Opposite chances', 'Chance Link opposite: the mirror plays with 100 % minus the real cell\'s chance. Where one is likely, the other is not. Watch the flashes: they land together less often.', {clink: 0, lock: 0}],
+  ['Same chances', 'Chance Link same: both voices use the real cell\'s chance. Now they tend to play together, or rest together.', {clink: 1}],
+  ['Lock', 'Lock on: both voices play every step whatever the chances (an empty cell stays a rest). A steady two-voice line.', {clink: 0, lock: 1}],
+  ['Mirror Offset', 'Lock off. Mirror Offset +3 steps: the mirror reads the cell 3 steps ahead of the real one, so it answers close behind instead of 8 cells later.', {lock: 0, moff: 4}],
+  ['A window of 5', 'Length 5 at 1/16: the phrase is 5 steps long and slides against the bar. The ring\'s outlined window shrinks to 5 cells.', {moff: 0, length: 5, index: 0}],
+  ['Direction, rate, octave', 'Length 8, Pendulum at 1/8, gate 60 %, the mirror an octave down. The playhead walks out and back; the bell sits under the saw.', {length: 8, dir: 2, rate: 1, gate: 60, moct: -1}],
+  ['Independent mirror lane', 'Chance Link independent: the mirror has its own chance per cell, the lower strip on the lanes view. Drag it. Then try the rnd buttons (new / vary / drift) and generate; undo takes them back.', {dir: 0, rate: 3, gate: 80, moct: 0, clink: 2}]];
+var stopN = 0, tourOn = false;
+function tour(i) {
+  stopN = Math.max(0, Math.min(TOUR.length - 1, i)); var t = TOUR[stopN];
+  for (var k in t[2]) E.wset(k, t[2][k]);
+  el('tt').textContent = (stopN + 1) + ' / ' + TOUR.length + ' · ' + t[0]; el('tx').textContent = t[1];
+  el('tback').disabled = stopN === 0; el('tnext').disabled = stopN === TOUR.length - 1;
+}
+function setMode(guided) {
+  tourOn = guided; el('tourbox').style.display = guided ? '' : 'none';
+  el('modeg').classList.toggle('on', guided); el('modef').classList.toggle('on', !guided);
+  if (guided) tour(stopN);
+}
+
+function build() {
+  PLAY_VARS.forEach(function (k) { mkControl(el('ctl_play'), k); });
+  SOUND_VARS.forEach(function (k) { mkControl(el('ctl_sound'), k); });
+  buildPads();
+  var rm = el('rmodes'); ['new', 'vary', 'drift'].forEach(function (n, i) { var b = document.createElement('button'); b.textContent = n; b.title = INFO.rmode; b.onclick = function () { E.wset('rmode', i); }; rm.appendChild(b); });
+  var sl = el('slots'); for (var i = 0; i < 8; i++) (function (i) { var b = document.createElement('button'); b.onclick = function () { E.slot(i); }; sl.appendChild(b); })(i);
+  var sc = el('scenes'); for (var j = 0; j < 8; j++) (function (j) {
+    var b = document.createElement('button'); b.textContent = String(j + 1); b.title = 'scene button ' + (j + 1) + ': tap = recall, hold half a second = store';
+    var tm = null, fired = false;
+    b.addEventListener('pointerdown', function () { fired = false; tm = TM.st(function () { tm = null; fired = true; E.padscenehold(j); }, 500); });
+    b.addEventListener('pointerup', function () { if (tm !== null) { TM.ct(tm); tm = null; } if (!fired) E.padscene(j); });
+    sc.appendChild(b);
+  })(j);
+  var kb = el('keys'); for (var q = 0; q < 13; q++) (function (q) { var b = document.createElement('button'); b.className = 'key' + ([1, 3, 6, 8, 10].indexOf(q % 12) >= 0 ? ' blk' : ''); b.textContent = noteName(60 + q); b.onclick = function () { keyIn(q); }; kb.appendChild(b); })(q);
+  el('play').onclick = function () { playing ? stop() : play(); };
+  el('bpm').oninput = function () { setTempo(el('bpm').value); };
+  el('ramt').oninput = function () { E.wset('ramt', +el('ramt').value); };
+  el('rndb').onclick = function () { E.dice(); };
+  el('genb').onclick = function () { E.generate(); };
+  el('clrb').onclick = function () { E.clearlanes(); };
+  el('initb').onclick = function () { E.initall(); };
+  el('undob').onclick = function () { E.padundo(); };
+  el('redob').onclick = function () { E.padredo(); };
+  el('storeb').onclick = function () { E.wset('storebtn', V.store ? 0 : 1); };
+  el('shiftb').onclick = function () { setShift(!shiftOn); };
+  el('delb').onclick = function () { setDel(!delOn); };
+  el('selb').onclick = selectTap; el('rndpb').onclick = rndPage;
+  el('ocm').onclick = function () { E.padoct(-1); }; el('ocp').onclick = function () { E.padoct(1); };
+  el('holdb').onclick = releaseHold;
+  el('modeg').onclick = function () { setMode(true); }; el('modef').onclick = function () { setMode(false); };
+  el('tback').onclick = function () { tour(stopN - 1); }; el('tnext').onclick = function () { tour(stopN + 1); };
+  var lc = el('lanes');
+  lc.addEventListener('pointerdown', function (e) { laneDown(e); if (lc.setPointerCapture && e.pointerId !== undefined) { try { lc.setPointerCapture(e.pointerId); } catch (x) {} } });
+  lc.addEventListener('pointermove', laneMove);
+  lc.addEventListener('pointerup', function () { drag = null; });
+}
+window.addEventListener('load', function () {
+  build(); draw(); drawPads(); ui();
+  TM.st(function () {                               // the engine finishes starting 600 ms after init (a Task)
+    E.edsync(); E.wask(); drawSoon(); uiSoon();
+    if (!(TEST && TEST.notour)) setMode(true); else setMode(false);
+    window.ESP_READY = 1;
+  }, 700);
+});
+</script></body></html>

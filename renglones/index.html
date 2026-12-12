@@ -1,0 +1,2680 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta name='color-scheme' content='dark'><meta name='theme-color' content='#131416'><title>Renglones — Virtual, v0.2.24</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#dfe3e8;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px}h1{margin:0;color:#a885e6;font-size:24px}.v{color:#8b8f96;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#8b8f96}button.on{border-color:#a885e6;color:#a885e6}button:disabled{opacity:.45;cursor:default}
+.dice{background:#a885e6;color:#111;border:0}.dice.v{background:#c9b3f0}.dice.d{background:#ddd5ee}.dice.on{outline:2px solid #fff;color:#111}
+fieldset{border:1px solid #2d3036;border-radius:8px;margin:0;padding:6px 10px 10px;min-width:260px;flex:1}legend{color:#a885e6;font-weight:600;padding:0 6px;font-size:13px}
+.ctl{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:13px;color:#a6abb2}.cl{width:104px;flex:none}.cv{width:64px;flex:none;color:#dfe3e8;text-align:right}
+select,input{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:4px;padding:3px 5px;font:inherit}input[type=range]{padding:0;flex:1;min-width:60px;accent-color:#a885e6}select{flex:1;min-width:0}
+.eg{display:grid;grid-template-columns:24px 1fr 1fr 1fr;gap:2px 8px;margin-bottom:8px}.eg .ctl{margin:0;display:block}.eg .ctl input{width:100%}.eg .ctl .cv{display:block;width:auto;text-align:left;font-size:11px}.eh{font-size:11px;color:#8b8f96}.em{color:#a885e6;font-weight:700}
+.views{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;margin:6px 0 12px}.vb{position:relative}.vb canvas{display:block;border:1px solid #2d3036;border-radius:6px}.vt{font-size:12px;color:#8b8f96;margin:0 0 3px}
+#cmark{position:absolute;border:2px solid #fff;pointer-events:none;display:none;border-radius:2px}
+.tour{background:#1c1e22;border:1px solid #2d3036;border-radius:8px;padding:10px 14px;margin:10px 0}.tour b{color:#a885e6}.tour .l{color:#a6abb2}.tour .s{color:#8b8f96;font-size:12.5px}
+.cols{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}.pads{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+#pads{display:grid;grid-template-columns:repeat(8,52px);gap:5px}.pad{width:52px;height:52px;padding:2px;border-radius:6px;border:0;font-size:10px;line-height:1.1;overflow:hidden;word-break:break-all}
+.pn{display:grid;grid-template-columns:repeat(8,52px);gap:5px;color:#8b8f96;font-size:11px;text-align:center;margin-left:0}.pw{display:flex;gap:6px}.rn{display:flex;flex-direction:column;gap:5px;padding-top:17px;color:#8b8f96;font-size:11px}.rn span{height:52px;line-height:52px;width:14px}
+.rw{font-size:12px;color:#a6abb2;margin:2px 0}.rw b{color:#dfe3e8}#info{min-height:2.8em;font-size:12.5px;color:#a6abb2;margin:6px 0}.note{color:#8b8f96;font-size:12.5px}
+#cmoves{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}#cmoves button{padding:3px 9px}.slot{padding:4px 8px;font-size:12.5px}.slot.empty{opacity:.55}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px}
+</style></head><body><main>
+<h1>Renglones — Virtual, v0.2.24</h1><div class='v'>a chord walker. Runs Renglones' own engine and its own view scripts, unchanged. Sound: a soft built-in synth, so you can hear it without Live. <span id='status'></span></div>
+<div class='bar'><button id='mg' class='on'>Guided tour</button><button id='mf'>Free mode</button></div>
+<div class='tour' id='tour'><b id='tt'></b><div id='tx'></div><div class='l' id='tl'></div><div class='s' id='ts'></div>
+<div class='bar'><button id='tback'>back</button><button id='tnext'>next</button><button id='trestart'>set this stop again</button></div></div>
+<div class='bar'><button id='play'>play</button><label class='note'>tempo <input id='bpm' type='number' min='40' max='240' value='100' style='width:64px'> bpm</label>
+<button class='dice on' id='rn'>new</button><button class='dice v' id='rv'>vary</button><button class='dice d' id='rd'>drift</button>
+<label class='note'>amount <input id='ramt' type='range' min='0' max='100' value='30' style='width:90px'> <span id='ramtv'>30 %</span></label><input id='rmodes' type='hidden'>
+<button id='init'>init</button><button id='undo' disabled>undo</button><button id='redo' disabled>redo</button></div>
+<div class='bar'><span class='note'>Hand moves (land on the next pulse):</span><span id='hand' style='display:flex;gap:4px'></span><button id='restart'>restart</button><button id='hold'>hold</button><button id='clear'>clear grid</button></div>
+<div class='views'>
+<div class='vb'><div class='vt'>TONNETZ: the chord now lit, the last 8 trailing behind it</div><canvas id='cv_ton'></canvas></div>
+<div class='vb'><div class='vt'>GRID: click a cell to edit it</div><canvas id='cv_grid'></canvas><div id='cmark'></div><canvas id='cv_read' style='margin-top:6px'></canvas></div>
+<div class='vb'><div class='vt'>EUCLID: one rhythm per move</div><canvas id='cv_eu'></canvas></div></div>
+<div class='cols'><fieldset id='cedit' style='display:none;max-width:420px'><legend id='ctitle'>Cell</legend><div class='note'>move</div><div id='cmoves'></div>
+<div class='bar'><select id='ctrans'></select><select id='cinv'></select></div>
+<div class='note'>mutates (re-rolls each time the playhead leaves it): <label><input type='checkbox' id='cmu1'> move</label> <label><input type='checkbox' id='cmu2'> transpose</label> <label><input type='checkbox' id='cmu4'> inversion</label></div></fieldset></div>
+<div class='cols' id='ctls'></div><div id='info'></div>
+<div class='note'>Slots (the device's 8 stored settings; the names are its factory slots): <button id='store' style='padding:2px 8px'>store</button> then click a slot to store into it</div><div class='bar' id='slots'></div>
+<h2 style='font-size:16px;color:#a885e6;margin:18px 0 4px'>Push pads</h2>
+<div class='note'>This is the pad layer of the device: the same 8 x 8 pads, colours and words the engine sends to Push. Tap = tap. Long-press (0.5 s) a grid pad = hold it, then rows 6-8 edit that cell. Shift and Delete are toggles here; Shift + Delete + any pad = init; Shift + Select = random.
+<span class='sw' style='background:#4fb0ff'></span>P<span class='sw' style='background:#4fe0b0'></span>L<span class='sw' style='background:#e8c23d'></span>R<span class='sw' style='background:#e052c0'></span>N<span class='sw' style='background:#7d8cf5'></span>S<span class='sw' style='background:#f28a35'></span>H<span class='sw' style='background:#f27d7d'></span>reset<span class='sw' style='background:#fff'></span>playhead cell</div>
+<div class='bar'><button id='bshift'>Shift</button><button id='bdel'>Delete</button><button id='bsel' title='Select: a tap with Shift on rolls; hold it to open the Random page, click it again to close'>Select</button><button id='boctm'>Octave -</button><button id='boctp'>Octave +</button><span class='note' id='knobs'></span></div>
+<div class='pads'><div><div class='pn'><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><div class='pw'><div class='rn'><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div><div id='pads'></div></div></div>
+<div style='flex:1;min-width:280px'><div id='rows'></div><div class='note' id='holdnote'></div></div></div>
+<p class='note'>Not on this page: Print (it writes a clip into Live), notes in as moves (MIDI in), the slot chain. Free mode: everything above is open; the tour only sets a few controls and starts each stop from the defaults.</p>
+</main><script id='engine' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// ren_engine.js - Renglones engine (Max js, ES5). The family frame (forked from Umbral 0.4.27): parameters + load guard
+// (rule 8), the clock from Live's song position with the transport state machine (rule 6), note bookkeeping with
+// note-offs on stop / device off / delete (rule 7), notes scheduled ahead through the patch (rule 32), slots / chain /
+// morph (ren_slots.js pasted at @slots, [pattr presets] + Slots Token), Random, Init, device undo / redo (rule 24),
+// and the device's own part: ren_core.js pasted at @core (pure logic, Node-tested) and ren_glue.js at @device
+// (devSync, devApply, devTick, devRestart, devStop, devView, devPads, devPad...).
+// Driven by [metro 5] + [transport] (song position); [metro 100] -> "wd" (watchdog).
+// Renglones 0.1.0 (forked from Siroco 0.1.0): a chord walker (ren_core.js), the 25 cells saved in [pattr edits]
+// (outlet 5) and in the slots; MIDI in as "mi <byte>" (ren_glue.js). Not yet (STATE Next): Euclid, Arp, Print.
+autowatch = 0;
+inlets = 1;
+outlets = 7; // 0 midi bytes NOW -> [midiout] (note-offs at a stop / jump / off, CC 123: never a note-on), 1 the view
+             // jsui and the window, 2 [pattr presets], 3 slot view + store, 4 the Push pad adapter, 5 [pattr
+             // edits] (the step edits, ren_glue.js), 6 the scheduler (rule 32): "<target> <status> <pitch> <vel>" (target = song ticks, 480 per
+             // quarter) / "clear" -> [transport] -> [expr] -> [pipe] -> [midiout]
+var BUILD_VERSION = "0.2.24"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("ren_engine.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Renglones folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(6, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+var DEVICE_NAME = "Renglones";
+
+var P = {};
+var T = 0, running = false, lastWall = 0;
+var ready = false, booted = false;
+var ME = this;
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function num(v, d) { v = +v; return (v != v) ? d : v; }
+function g(name, d) { var x = P[name]; return (x === undefined || x === null) ? d : x; }
+function gi(name, d) { return Math.round(num(g(name, d), d)); }
+function nowMs() { return Date.now(); }
+// Swing (the family's: 50 % = straight .. 75 %)
+function swingAmt() { return clamp(num(g("swing", 50), 50), 50, 75) / 100; }
+function vout() { if (ready && !printing) outlet.apply(ME, [1].concat(Array.prototype.slice.call(arguments))); }   // the view + window
+function pout() { if (ready && !printing) outlet.apply(ME, [4].concat(Array.prototype.slice.call(arguments))); }   // the pads
+
+// ---- the core (src/ren_core.js, pasted in here by build.py) ----
+// ---- begin src/ren_core.js ----
+// ren_core.js - Renglones core (pure ES5, no Max globals; pasted into the engine by build.py, loaded by the Node tests).
+// (c) thopa 2026. All rights reserved.
+// A chord walker: one triad (major or minor) changed by small moves on the lattice of related chords. Each move keeps
+// one or two notes and moves the rest by a semitone or a tone (STATE Spec "Core"). The chord's three voices are kept
+// as plain semitone numbers (never folded), by role: n[0] = root, n[1] = third, n[2] = fifth. A move gives new numbers
+// and new roles; what sounds is rendered from them (inversion, range fold, octave).
+// The grid (STATE Spec "Grid mode"): 5 x 5 cells, a playhead at an EXACT position counted in 1/840 of a cell (P4),
+// moved by a vector each pulse, wrapping; entering another cell applies that cell's move.
+var REN_MOVES = ["none", "P", "L", "R", "N", "S", "H", "reset"];   // a cell's move / a hand move: index 0-7
+var REN_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+var REN_U = 840;                    // one cell = 840 units: every fraction offered (1/2 .. 1/8) is a whole number of them
+var REN_G = 5;                      // 5 x 5 cells
+var REN_NC = REN_G * REN_G;
+var REN_SPAN = REN_G * REN_U;       // the grid wraps at 5 cells
+var REN_TRANS = [-12, -7, -5, 0, 5, 7, 12];   // transposes a mutation picks from (and the Push transpose row)
+var REN_MUT_SEED = 7919;            // the mutation generator starts here at every reset: a walk replays exactly
+
+function renPc(x) { return ((x % 12) + 12) % 12; }
+function renInt(x, lo, hi, d) { x = Math.round(+x); if (x != x) x = d; return x < lo ? lo : (x > hi ? hi : x); }
+// the device's seeded generator: 32-bit LCG kept under 2^53 without Math.imul (skill section 4)
+function renRng(s) { return (s * 1664525 + 1013904223) % 4294967296; }
+
+// ---- the chord ----
+// Start chord: Root 0-11 + Start Mode (0 = major 0 4 7, 1 = minor 0 3 7)
+function renStart(root, minor) {
+    var r = renInt(root, 0, 11, 0);
+    return minor ? {maj: 0, n: [r, r + 3, r + 7]} : {maj: 1, n: [r, r + 4, r + 7]};
+}
+function renCopy(c) { return {maj: c.maj, n: [c.n[0], c.n[1], c.n[2]]}; }
+// one move 1-6 (P L R N S H). Written from STATE's table; verified against the chord names (core.test.js 1).
+function renMove(c, m) {
+    var r = c.n[0], t = c.n[1], f = c.n[2];
+    if (c.maj) {
+        switch (m) {
+            case 1: return {maj: 0, n: [r, t - 1, f]};             // P: third down 1
+            case 2: return {maj: 0, n: [t, f, r - 1]};             // L: root down 1, the old third is the root
+            case 3: return {maj: 0, n: [f + 2, r, t]};             // R: fifth up 2, the old fifth is the root
+            case 4: return {maj: 0, n: [t + 1, f + 1, r]};         // N: third and fifth up 1, the old third is the root
+            case 5: return {maj: 0, n: [r + 1, t, f + 1]};         // S: root and fifth up 1
+            case 6: return {maj: 0, n: [f + 1, r - 1, t - 1]};     // H: root, third down 1, fifth up 1; old fifth = root
+        }
+    } else {
+        switch (m) {
+            case 1: return {maj: 1, n: [r, t + 1, f]};             // P: third up 1
+            case 2: return {maj: 1, n: [f + 1, r, t]};             // L: fifth up 1, the old fifth is the root
+            case 3: return {maj: 1, n: [t, f, r - 2]};             // R: root down 2, the old third is the root
+            case 4: return {maj: 1, n: [f, r - 1, t - 1]};         // N: root and third down 1, the old fifth is the root
+            case 5: return {maj: 1, n: [r - 1, t, f - 1]};         // S: root and fifth down 1
+            case 6: return {maj: 1, n: [t + 1, f + 1, r - 1]};     // H: root down 1, third, fifth up 1; old third = root
+        }
+    }
+    return renCopy(c);
+}
+// a move by index 0-7 (0 none, 7 reset = the start chord)
+function renApplyMove(c, m, start) {
+    m = renInt(m, 0, 7, 0);
+    if (m === 7) return renCopy(start);
+    if (m === 0) return renCopy(c);
+    return renMove(c, m);
+}
+function renRootPc(c) { return renPc(c.n[0]); }
+function renName(c) { return REN_NAMES[renRootPc(c)] + (c.maj ? " maj" : " min"); }
+function renSame(a, b) { return a.maj === b.maj && a.n[0] === b.n[0] && a.n[1] === b.n[1] && a.n[2] === b.n[2]; }
+
+// ---- render: Inversion -3..+3 (+1 = the lowest note up an octave, and so on; -1 = the highest down), then the range
+// fold (P3: the lowest note into Low .. Low + 23 by whole octaves, voicing kept; fold 0 = off), then the semitone
+// shift (Octave x 12 + a cell's transpose). Returns the three MIDI notes, low to high, clamped 0-127.
+function renRender(c, inv, low, shift, fold) {
+    var a = [c.n[0], c.n[1], c.n[2]].sort(function (x, y) { return x - y; }), i, k;
+    inv = renInt(inv, -3, 3, 0);
+    for (k = 0; k < inv; k++) { a.push(a.shift() + 12); }
+    for (k = 0; k > inv; k--) { a.unshift(a.pop() - 12); }
+    if (fold === undefined || fold) {
+        low = renInt(low, 0, 127, 60);
+        var o = 0;
+        if (a[0] < low) o = Math.ceil((low - a[0]) / 12) * 12;
+        else if (a[0] > low + 23) o = -Math.ceil((a[0] - low - 23) / 12) * 12;   // the fewest octaves back in
+        for (i = 0; i < 3; i++) a[i] += o;
+    }
+    shift = Math.round(+shift) || 0;
+    for (i = 0; i < 3; i++) { a[i] += shift; a[i] = a[i] < 0 ? 0 : (a[i] > 127 ? 127 : a[i]); }
+    return a;
+}
+// the bass: the chord's root pitch class, the highest such note below the lowest chord note, then |bassOct| - 1
+// octaves lower (Bass Octave -1 = just under the chord, -2 = an octave more)
+function renBass(notes, rootPc, bassOct) {
+    var lo = notes[0], b = lo - 1 - renPc(lo - 1 - rootPc);
+    b -= 12 * (Math.abs(renInt(bassOct, -2, -1, -1)) - 1);
+    return b < 0 ? b + 12 * Math.ceil(-b / 12) : b;
+}
+
+// ---- cells. A stored code (a number, rule 1): 0 = the factory cell at that place; else code - 1 packs
+// move 0-7 (bits 0-2), transpose (bits 3-7) and inversion (bits 8-10) zig-zag coded (0 0, +1 2, -1 1 ...), mutate
+// (bits 11-13: 1 move, 2 transpose, 4 inversion). An empty cell = code 1. Max 16072 < 2^24.
+var REN_MUT_M = 1, REN_MUT_T = 2, REN_MUT_V = 4;
+// the factory grid (a fresh device and Init): a walk of L and R with a P and an N here and there
+var REN_FACTORY = [
+    {m: 2}, {m: 0}, {m: 3}, {m: 0}, {m: 1},
+    {m: 3}, {m: 2}, {m: 0}, {m: 3}, {m: 0},
+    {m: 0}, {m: 3}, {m: 2}, {m: 0}, {m: 4},
+    {m: 1}, {m: 0}, {m: 3}, {m: 2}, {m: 0},
+    {m: 0}, {m: 2}, {m: 0}, {m: 1}, {m: 3}
+];
+function renCell(m, t, v, u) { return {m: renInt(m, 0, 7, 0), t: renInt(t, -12, 12, 0), v: renInt(v, -3, 3, 0), u: renInt(u, 0, 7, 0)}; }
+function renCellCopy(c) { return {m: c.m, t: c.t, v: c.v, u: c.u}; }
+function renZig(v) { return v >= 0 ? 2 * v : -2 * v - 1; }
+function renZag(z) { return (z & 1) ? -(z + 1) / 2 : z / 2; }
+function renCellEncode(c) { return 1 + (c.m & 7) + (renZig(c.t) << 3) + (renZig(c.v) << 8) + ((c.u & 7) << 11); }
+function renCellDecode(code, i) {
+    code = Math.round(+code);
+    if (!(code >= 1 && code <= 16384)) { var f = REN_FACTORY[renInt(i, 0, REN_NC - 1, 0)]; return renCell(f.m, 0, 0, 0); }
+    var x = code - 1;
+    return renCell(x & 7, renZag((x >> 3) & 31), renZag((x >> 8) & 7), (x >> 11) & 7);
+}
+function renCellsFrom(codes) { var a = []; for (var i = 0; i < REN_NC; i++) a.push(renCellDecode(codes ? codes[i] : 0, i)); return a; }
+function renCellEmpty(c) { return c.m === 0 && c.t === 0 && c.v === 0 && c.u === 0; }
+// a mutation: the cell's marked values rolled anew (move from none + the six moves; transpose from REN_TRANS;
+// inversion -3..+3). r = a generator state holder {s}.
+function renU(r) { r.s = renRng(r.s); return (r.s >>> 8) / 16777216; }
+function renMutate(c, r) {
+    var o = renCellCopy(c);
+    if (c.u & REN_MUT_M) o.m = Math.floor(renU(r) * 7) % 7;
+    if (c.u & REN_MUT_T) o.t = REN_TRANS[Math.floor(renU(r) * REN_TRANS.length) % REN_TRANS.length];
+    if (c.u & REN_MUT_V) o.v = (Math.floor(renU(r) * 7) % 7) - 3;
+    return o;
+}
+
+// ---- the vector: dx / dy menus. 0 .. 4 7/8 cells in eighths plus 1/7, 1/6, 1/5, 1/3, in order (44 entries) ----
+var REN_VEC = (function () {
+    var a = [], k;
+    for (k = 0; k < 40; k++) a.push(k * 105);
+    a.push(120, 140, 168, 280);
+    return a.sort(function (x, y) { return x - y; });
+})();
+function renGcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+function renVecName(u) {
+    var w = Math.floor(u / REN_U), r = u - w * REN_U;
+    if (!r) return "" + w;
+    var g = renGcd(r, REN_U), f = (r / g) + "/" + (REN_U / g);
+    return w ? w + " " + f : f;
+}
+function renVecNames() { var a = []; for (var i = 0; i < REN_VEC.length; i++) a.push(renVecName(REN_VEC[i])); return a; }
+
+// ---- the grid walk (STATE Spec "Grid mode"). State: x, y (units), cell (the cell entered last), chord, start,
+// mut (per cell null or the mutated cell, play state: cleared at every reset), r (mutation generator), hist ----
+function renGridNew(start) { var g = {}; renGridReset(g, start); return g; }
+function renGridReset(g, start) {
+    g.x = 0; g.y = 0; g.cell = 0; g.start = renCopy(start); g.chord = renCopy(start);
+    g.mut = []; for (var i = 0; i < REN_NC; i++) g.mut.push(null);
+    g.r = {s: REN_MUT_SEED}; g.hist = [renCopy(start)];
+}
+function renCellAt(x, y) { return Math.floor(x / REN_U) + REN_G * Math.floor(y / REN_U); }
+function renEff(g, cells, i) { return g.mut[i] || cells[i]; }
+function renHist(g) { var h = g.hist; if (!h.length || !renSame(h[h.length - 1], g.chord)) { h.push(renCopy(g.chord)); if (h.length > 8) h.shift(); } }
+// a move by hand or MIDI (0-7) on the walk's chord
+function renHand(g, m) { g.chord = renApplyMove(g.chord, m, g.start); renHist(g); }
+// one pulse: move by (dx, dy) units; when another cell is entered, the cell left mutates (its marked values rolled
+// anew) and the cell entered applies its move. Returns 1 when a cell was entered, else 0.
+function renPulse(g, dx, dy, cells) {
+    g.x = (g.x + renInt(dx, 0, REN_SPAN, 0)) % REN_SPAN;
+    g.y = (g.y + renInt(dy, 0, REN_SPAN, 0)) % REN_SPAN;
+    var i = renCellAt(g.x, g.y);
+    if (i === g.cell) return 0;
+    var old = renEff(g, cells, g.cell);
+    if (old.u) g.mut[g.cell] = renMutate(old, g.r);
+    g.cell = i;
+    g.chord = renApplyMove(g.chord, renEff(g, cells, i).m, g.start);
+    renHist(g);
+    return 1;
+}
+
+// ---- MIDI in as moves (P5), by pitch class: C reset, C# P, D L, D# R, E N, F S, F# H; else -1 ----
+function renNoteMove(pitch) { var pc = renPc(renInt(pitch, 0, 127, 0)); return pc === 0 ? 7 : (pc <= 6 ? pc : -1); }
+
+// ---- Clear Grid (the three kinds): 0 empty, 1 random moves, 2 random moves with mutate-move on all ----
+function renClear(kind, r) {
+    var a = [], i;
+    for (i = 0; i < REN_NC; i++) {
+        if (kind === 0) a.push(renCell(0, 0, 0, 0));
+        else a.push(renCell(Math.floor(renU(r) * 7) % 7, 0, 0, kind === 2 ? REN_MUT_M : 0));
+    }
+    return a;
+}
+
+// ---- Euclid mode (STATE Spec "Euclid mode"). Each move P L R N S H has its own rhythm: Length 0-16 steps (0 = off),
+// Fill 0-16 hits (at most Length), Offset 0-15 (the rhythm turned that many steps later). Hits are spread as evenly
+// as they go, the first on step 0 (8 / 3 = x..x..x.). On each pulse the step counter moves on and every move whose
+// rhythm hits fires: the three of P L R in the PLR Order, then the three of N S H in the NSH Order.
+var REN_PLR_ORDERS = [[1, 2, 3], [2, 3, 1], [3, 1, 2], [1, 3, 2], [3, 2, 1], [2, 1, 3]];   // P>L>R L>R>P R>P>L P>R>L R>L>P L>P>R
+var REN_NSH_ORDERS = [[4, 5, 6], [5, 6, 4], [6, 4, 5], [4, 6, 5], [6, 5, 4], [5, 4, 6]];   // N>S>H S>H>N H>N>S N>H>S H>S>N S>N>H
+function renEuHit(len, fill, off, step) {
+    len = renInt(len, 0, 16, 0);
+    if (len < 1) return 0;
+    fill = renInt(fill, 0, len, 0);
+    if (fill < 1) return 0;
+    var s = ((Math.round(+step) - renInt(off, 0, 15, 0)) % len + len) % len;
+    return (s * fill) % len < fill ? 1 : 0;
+}
+// eu = [[len, fill, off] x 6] for P L R N S H; returns the moves (1-6) fired on this step, in order
+function renEuMoves(eu, step, plr, nsh) {
+    var out = [], o = REN_PLR_ORDERS[renInt(plr, 0, 5, 0)].concat(REN_NSH_ORDERS[renInt(nsh, 0, 5, 0)]);
+    for (var i = 0; i < 6; i++) {
+        var m = o[i], e = eu[m - 1];
+        if (e && renEuHit(e[0], e[1], e[2], step)) out.push(m);
+    }
+    return out;
+}
+// one move's rhythm as a string of x / . (the views and the tests)
+function renEuString(len, fill, off) {
+    var s = "", n = renInt(len, 0, 16, 0);
+    for (var i = 0; i < n; i++) s += renEuHit(len, fill, off, i) ? "x" : ".";
+    return s;
+}
+// ---- end src/ren_core.js ----
+
+// ---- slots / chain / morph (src/ren_slots.js, pasted in here by build.py) ----
+// ---- begin src/ren_slots.js ----
+// Renglones — slots, chain and morph (pure ES5, no Max globals; pasted into ren_engine.js at build as the core is,
+// and loaded by the Node tests). Behaviour: claude/remolino-plan.md "v0.2 — slots and lanes" / Slots, after
+// Virazón 0.9.9 (this repo's first commit 45e5ee2, its engine's "patterns" / "CHAIN" / "saving with the Set").
+//
+// A DevSlots works on parameter names and values only; the engine (W-017) gives it a host:
+//   host.get(name)            current value of a pattern setting
+//   host.set(name, v, clock)  apply a value (control + engine; clock = 1 when called from the clock: defer UI writes)
+//   host.write(blob)          send the blob (array of numbers) to [pattr presets] "Renglones Slots"
+//   host.token()              the hidden float "Slots Token" now (0 = a new device)
+//   host.setToken(t)          write it
+//   host.pattern(n)           optional: show Pattern = n + 1 (no recall)
+//   host.ui()                 optional: slot view changed (mask(), cur, armed)
+//   host.recalled(n)          optional: slot n was recalled (Renglones: back to step 1)
+//   host.random()             optional: 0 <= x < 1 for the chain's rnd (tests inject a seeded one; else Math.random)
+// defs = the engine's DEFAULTS (name -> [value, kind 0 float / 1 int / 2 enum]).
+//
+// What a slot holds: every setting that has a stable id in DEV_SLOT_IDS (all row and global parameters, and since
+// W-018 the 4 lanes' Source / Shape / Min / Max).
+// Not stored (no id): View Page / View Row, Pattern, Slots Token, the chain's own settings, buttons, lane targets,
+// Run state, counter positions. A setting added later gets a NEW id appended (W-018: lane Source / Shape / Min /
+// Max); ids never change or get reused (rule 10). test/slots.test.js fails while a parameter has no id.
+// Recall changes settings only (host.set); counter positions stay (the engine's set() never moves pos).
+//
+// Persistence (rules 3, 4, 10, as Virazón): the blob is written ONLY by store() and by an undo / hot-swap of the
+// token (tokenChanged without a matching blob: keep what we have under a fresh token, as Virazón). Never at load,
+// recall, chain, morph, edit or automation. Every store draws a new random token (1..999998, never the current
+// one), so no write repeats the last one (the diff guard: nothing rewrites a blob under the same token). Format v1, numbers only, all < 2^24:
+//   DEV_SLOT_FMT, 1, token, NSLOT, N, id1..idN, then per slot: flag (0 empty / 1 stored), v1..vN
+// Load: by id (an unknown id is ignored; a setting whose id the blob lacks gets its default); only the blob whose
+// token equals Slots Token is used; others are kept pending (the token may arrive later, or come back by undo).
+// Before pick() (the load guard) every arriving blob is only collected; pick() chooses; a second load (init) keeps
+// the slots.
+//
+// Chain: Chain On / Every / Dir / From / To on the song position's beat grid (T in ticks, 480 per beat, 4/4);
+// Every = Virazón's list 1 beat, 2 beats, 1, 2, 4, 8 bars (index 0..5, default 2 = 1 bar). Dir fwd / bwd / ping /
+// rnd (rnd never repeats the current slot when there are two or more). Empty slots in From..To are skipped
+// (From > To = swapped). The step happens when T crosses into a new Every interval; sync(T) re-aligns (transport
+// start, song jump, Every changed, Chain On turned on).
+// Morph: Chain Morph 0..100 % of the Every interval (default 0 = jump), only while running and when that is at
+// least DEV_SLOT_MIN_GLIDE ticks. Only values that differ glide. Numbers glide (int params round each step, floats
+// to 0.01); menus (enum), switches and channels change at the start: kind 2 plus DEV_SLOT_JUMP (Channel and the
+// resets sets — an int bitmask, eight toggles). Store / recall / edit cancel a glide by jumping to its target (an
+// edited setting keeps the value the user gave it); a store mid-glide stores the target. The same morph applies to
+// a slot click while playing.
+// Choices where the plan is silent: the Pattern parameter with store armed stores on that slot (the engine may
+// debounce, as Virazón's 150 ms); choosing an empty slot from Pattern puts Pattern back (as Virazón); store while
+// not ready (before the load guard) is ignored.
+
+var DEV_SLOT_N = 8;
+var DEV_SLOT_FMT = 7601;                 // marks a Renglones slots blob
+var DEV_SLOT_VER = 1;
+var DEV_SLOT_EVERY = [480, 960, 1920, 3840, 7680, 15360];   // 1 beat, 2 beats, 1, 2, 4, 8 bars (480 per beat)
+var DEV_SLOT_MIN_GLIDE = 5;              // ticks: a shorter morph is a jump (the engine clock's step)
+var DEV_SLOT_JUMP = /^(mode|dx|dy|c\d+)$/;
+var DEV_SLOT_IDS = {"mode":1,"rate":2,"root":3,"smode":4,"oct":5,"inv":6,"low":7,"fold":8,"out":9,"gate":10,"retrig":11,"vel":12,"bvel":13,"boct":14,"bon":15,"dx":16,"dy":17,"ckind":18,"regen":19,"nmove":20,"swing":21,"c1":22,"c2":23,"c3":24,"c4":25,"c5":26,"c6":27,"c7":28,"c8":29,"c9":30,"c10":31,"c11":32,"c12":33,"c13":34,"c14":35,"c15":36,"c16":37,"c17":38,"c18":39,"c19":40,"c20":41,"c21":42,"c22":43,"c23":44,"c24":45,"c25":46,"eu1l":47,"eu1f":48,"eu1o":49,"eu2l":50,"eu2f":51,"eu2o":52,"eu3l":53,"eu3f":54,"eu3o":55,"eu4l":56,"eu4f":57,"eu4o":58,"eu5l":59,"eu5f":60,"eu5o":61,"eu6l":62,"eu6f":63,"eu6o":64,"plro":65,"nsho":66,"arate":67,"aord":68,"strum":69,"sdir":70};
+// FACTORY slots (Jose, 5 Dec 2026 12:44, the pack): a new device (token 0: no blob of its own) starts with these
+// 8 named presets in its slots instead of empty ones. Each is [name, {setting: value}] (build.py: device.py FACTORY,
+// every slot setting written out). In the blob a slot's flag says what it is: 0 empty, 1 stored by the user, 2 + k =
+// factory preset k as shipped (its name is shown). A store over a slot makes it the user's (flag 1, no name). Old
+// blobs (flags 0 / 1) load as before; an older device reads any flag above 0 as "stored". Init keeps the slots
+// (rule 27), factory or not.
+var DEV_FACTORY = [["Walker",{"mode":0,"rate":1,"root":0,"smode":0,"oct":0,"inv":0,"low":60,"fold":1,"out":1,"gate":20,"retrig":0,"vel":100,"bvel":100,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":50,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":5,"eu3f":2,"eu3o":0,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":0,"strum":30,"sdir":0}],["Hymn",{"mode":0,"rate":0,"root":5,"smode":0,"oct":0,"inv":1,"low":55,"fold":1,"out":0,"gate":20,"retrig":1,"vel":78,"bvel":100,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":50,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":5,"eu3f":2,"eu3o":0,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":0,"strum":30,"sdir":0}],["Pulse",{"mode":2,"rate":7,"root":0,"smode":0,"oct":0,"inv":0,"low":60,"fold":1,"out":0,"gate":4,"retrig":1,"vel":96,"bvel":100,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":50,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":16,"eu2f":5,"eu2o":0,"eu3l":12,"eu3f":3,"eu3o":2,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":0,"strum":30,"sdir":0}],["Ripple",{"mode":0,"rate":0,"root":9,"smode":1,"oct":0,"inv":0,"low":60,"fold":1,"out":3,"gate":9,"retrig":0,"vel":100,"bvel":100,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":50,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":5,"eu3f":2,"eu3o":0,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":2,"strum":30,"sdir":0}],["Harp",{"mode":0,"rate":1,"root":2,"smode":0,"oct":0,"inv":-1,"low":60,"fold":1,"out":4,"gate":20,"retrig":0,"vel":90,"bvel":100,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":50,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":5,"eu3f":2,"eu3o":0,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":0,"strum":120,"sdir":0}],["Wander",{"mode":0,"rate":3,"root":7,"smode":0,"oct":0,"inv":0,"low":60,"fold":1,"out":1,"gate":20,"retrig":0,"vel":100,"bvel":100,"boct":0,"bon":1,"dx":14,"dy":7,"ckind":2,"regen":3,"nmove":0,"swing":58,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":5,"eu3f":2,"eu3o":0,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":0,"strum":30,"sdir":0}],["Groove",{"mode":0,"rate":5,"root":4,"smode":1,"oct":0,"inv":0,"low":60,"fold":1,"out":2,"gate":9,"retrig":0,"vel":100,"bvel":112,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":62,"eu1l":0,"eu1f":1,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":5,"eu3f":2,"eu3o":0,"eu4l":0,"eu4f":1,"eu4o":0,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":0,"nsho":0,"arate":7,"aord":0,"strum":30,"sdir":0}],["Tides",{"mode":2,"rate":3,"root":7,"smode":0,"oct":0,"inv":0,"low":60,"fold":1,"out":1,"gate":20,"retrig":0,"vel":100,"bvel":100,"boct":0,"bon":1,"dx":12,"dy":8,"ckind":1,"regen":0,"nmove":0,"swing":50,"eu1l":7,"eu1f":2,"eu1o":0,"eu2l":8,"eu2f":3,"eu2o":0,"eu3l":0,"eu3f":2,"eu3o":0,"eu4l":9,"eu4f":2,"eu4o":4,"eu5l":0,"eu5f":1,"eu5o":0,"eu6l":0,"eu6f":1,"eu6o":0,"plro":3,"nsho":2,"arate":7,"aord":0,"strum":30,"sdir":0}]];
+
+function devSlotClamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+
+function DevSlots(defs, host) {
+    this.defs = defs;
+    this.host = host;
+    this.slots = []; this.fname = [];
+    for (var i = 0; i < DEV_SLOT_N; i++) { this.slots.push(null); this.fname.push(-1); }
+    this.cur = 0;
+    this.armed = false;
+    this.ready = false;
+    this.picked = false;
+    this.seen = []; this.allSeen = []; this.pending = null;
+    this.saving = false; this.applying = false;
+    this.lastWritten = "";
+    this.writes = 0;
+    this.morph = null;
+    this.chainIdx = 0; this.pingDir = 1;
+    this.opt = {on: 0, every: 2, dir: 0, from: 1, to: DEV_SLOT_N, morph: 0};
+    var n = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && DEV_SLOT_IDS.hasOwnProperty(k)) n.push(k);
+    n.sort();
+    this.names = n;
+    this.byId = {};
+    for (var j = 0; j < n.length; j++) this.byId[DEV_SLOT_IDS[n[j]]] = n[j];
+}
+
+// parameters in defs that a slot would silently miss (no stable id), minus the given exclusions (regexp)
+DevSlots.missingIds = function (defs, exclude) {
+    var m = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && !DEV_SLOT_IDS.hasOwnProperty(k) && !(exclude && exclude.test(k))) m.push(k);
+    return m.sort();
+};
+
+DevSlots.prototype.kind = function (name) { return this.defs[name] ? this.defs[name][1] : 0; };
+DevSlots.prototype.jumps = function (name) { return this.kind(name) === 2 || DEV_SLOT_JUMP.test(name); };
+DevSlots.prototype.dflt = function (name) { return this.defs[name] ? this.defs[name][0] : 0; };
+DevSlots.prototype.rand = function () { return this.host.random ? this.host.random() : Math.random(); };
+DevSlots.prototype.ui = function () { if (this.host.ui) this.host.ui(); };
+// the factory presets into the slots (a new device)
+DevSlots.prototype.factory = function () {
+    for (var i = 0; i < DEV_SLOT_N; i++) {
+        var f = DEV_FACTORY[i];
+        if (!f) { this.slots[i] = null; this.fname[i] = -1; continue; }
+        var v = {};
+        for (var k = 0; k < this.names.length; k++) { var nm = this.names[k]; v[nm] = f[1].hasOwnProperty(nm) ? Number(f[1][nm]) : this.dflt(nm); }
+        this.slots[i] = v; this.fname[i] = i;
+    }
+};
+// the name of slot i ("" = none: empty, or stored by the user)
+DevSlots.prototype.name = function (i) { var k = this.slots[i] ? this.fname[i] : -1; return (k >= 0 && DEV_FACTORY[k]) ? String(DEV_FACTORY[k][0]) : ""; };
+DevSlots.prototype.mask = function () {
+    var m = 0;
+    for (var i = 0; i < DEV_SLOT_N; i++) if (this.slots[i]) m |= (1 << i);
+    return m;
+};
+DevSlots.prototype.put = function (name, v, clock) {
+    this.applying = true;
+    try { this.host.set(name, v, clock ? 1 : 0); } finally { this.applying = false; }
+};
+
+// ---- chain / morph settings: on, every (index), dir (0 fwd, 1 bwd, 2 ping, 3 rnd), from, to (1..8), morph (%) ----
+DevSlots.prototype.setOpt = function (key, v, T) {
+    if (!this.opt.hasOwnProperty(key)) return;
+    var old = this.opt[key];
+    this.opt[key] = Number(v) || 0;
+    if (key === "every" || (key === "on" && this.opt.on && !old)) this.sync(T || 0);   // the next boundary
+    if (key === "dir") this.pingDir = 1;
+};
+DevSlots.prototype.every = function () {
+    return DEV_SLOT_EVERY[devSlotClamp(Math.round(this.opt.every) | 0, 0, DEV_SLOT_EVERY.length - 1)];
+};
+DevSlots.prototype.sync = function (T) { this.chainIdx = Math.floor((T || 0) / this.every()); };
+
+// ---- snapshot / store / recall ----
+DevSlots.prototype.snapshot = function () {
+    var v = {};
+    for (var i = 0; i < this.names.length; i++) {
+        var k = this.names[i], x = Number(this.host.get(k));
+        v[k] = (x != x) ? this.dflt(k) : x;
+    }
+    return v;
+};
+DevSlots.prototype.arm = function (on) {
+    this.armed = this.ready ? !!on : false;
+    this.ui();
+};
+// a click on slot n (the slot view): store when armed, else recall (empty = ignored)
+DevSlots.prototype.click = function (n, T, running) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    if (this.armed) { this.store(n); return true; }
+    return this.recall(n, T, running, false);
+};
+// the Pattern parameter moved to n + 1 (automation, MIDI map, Push)
+DevSlots.prototype.patternParam = function (n, T, running) {
+    n = (n | 0);
+    if (!this.ready) return false;
+    if (this.armed && n >= 0 && n < DEV_SLOT_N) { this.store(n); return true; }
+    if (n === this.cur) return false;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) {               // empty: Pattern goes back
+        if (this.host.pattern) this.host.pattern(this.cur);
+        return false;
+    }
+    return this.recall(n, T, running, false);
+};
+DevSlots.prototype.store = function (n) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    this.finish(false);                                  // store what the glide is going to: its target
+    this.slots[n] = this.snapshot();
+    this.fname[n] = -1;                                  // the user's now: no factory name
+    this.armed = false;
+    this.cur = n;
+    if (this.host.pattern) this.host.pattern(n);
+    this.save();
+    this.ui();
+    return true;
+};
+// recall slot n. clock = called from the clock (chain): host.set gets clock = 1 (defer UI writes).
+DevSlots.prototype.recall = function (n, T, running, clock) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) { this.ui(); return false; }
+    var dst = this.slots[n], i, k, now;
+    this.cur = n;
+    this.finish(clock);                                  // the previous glide lands first
+    var dur = Math.round(this.every() * devSlotClamp(Number(this.opt.morph) || 0, 0, 100) / 100);
+    var glide = running && dur >= DEV_SLOT_MIN_GLIDE;
+    var m = glide ? {t0: T || 0, dur: dur, from: {}, to: {}, keys: []} : null;
+    for (i = 0; i < this.names.length; i++) {
+        k = this.names[i];
+        if (dst[k] === undefined) continue;
+        now = Number(this.host.get(k));
+        if (now === dst[k]) continue;                    // only what differs
+        if (!glide || this.jumps(k)) this.put(k, dst[k], clock);
+        else { m.from[k] = (now != now) ? dst[k] : now; m.to[k] = dst[k]; m.keys.push(k); }
+    }
+    this.morph = (m && m.keys.length) ? m : null;
+    if (this.host.recalled) this.host.recalled(n);      // Renglones: the line starts at step 1
+    if (this.host.pattern) this.host.pattern(n);
+    this.ui();
+    return true;
+};
+// one step of a running glide at song position T
+DevSlots.prototype.morphTick = function (T, clock) {
+    var m = this.morph;
+    if (!m) return;
+    var f = devSlotClamp(((T || 0) - m.t0) / m.dur, 0, 1), i, k, v;
+    for (i = 0; i < m.keys.length; i++) {
+        k = m.keys[i];
+        if (!m.to.hasOwnProperty(k)) continue;
+        v = m.from[k] + (m.to[k] - m.from[k]) * f;
+        if (f === 1) v = m.to[k];
+        else if (this.kind(k) === 1) v = Math.round(v);
+        else v = Math.round(v * 100) / 100;
+        if (Number(this.host.get(k)) !== v) this.put(k, v, clock);
+    }
+    if (f === 1) this.morph = null;
+};
+// a glide cut short (store, recall, edit, transport restart) lands on its targets
+DevSlots.prototype.finish = function (clock) {
+    var m = this.morph;
+    if (!m) return;
+    this.morph = null;
+    for (var i = 0; i < m.keys.length; i++) {
+        var k = m.keys[i];
+        if (m.to.hasOwnProperty(k) && Number(this.host.get(k)) !== m.to[k]) this.put(k, m.to[k], clock);
+    }
+};
+// a real change of a setting by the user (not our own host.set echo): cancels a glide by jumping to its target,
+// the edited setting keeps the user's value
+DevSlots.prototype.edit = function (name) {
+    if (this.applying || !this.morph) return;
+    delete this.morph.to[name];
+    delete this.morph.from[name];
+    this.finish(false);
+};
+// the clock (every engine tick while running): chain step first, then the glide
+DevSlots.prototype.tick = function (T, running) {
+    this.chainTick(T, running);
+    this.morphTick(T, true);
+};
+
+// ---- chain ----
+DevSlots.prototype.chainList = function () {
+    var a = devSlotClamp((this.opt.from | 0) - 1, 0, DEV_SLOT_N - 1), b = devSlotClamp((this.opt.to | 0) - 1, 0, DEV_SLOT_N - 1);
+    if (b < a) { var t = a; a = b; b = t; }
+    var list = [];
+    for (var i = a; i <= b; i++) if (this.slots[i]) list.push(i);
+    return list;
+};
+DevSlots.prototype.chainPick = function () {
+    var list = this.chainList(), n = list.length;
+    if (!n) return -1;
+    var dir = this.opt.dir | 0, idx = list.indexOf(this.cur);
+    if (n === 1) return list[0];
+    if (dir === 3) {
+        var r;
+        do { r = list[devSlotClamp(Math.floor(this.rand() * n), 0, n - 1)]; } while (r === this.cur);
+        return r;
+    }
+    if (idx < 0) return dir === 1 ? list[n - 1] : list[0];
+    if (dir === 1) return list[(idx - 1 + n) % n];
+    if (dir === 2) {
+        if (idx + this.pingDir >= n || idx + this.pingDir < 0) this.pingDir = -this.pingDir;
+        return list[idx + this.pingDir];
+    }
+    return list[(idx + 1) % n];
+};
+DevSlots.prototype.chainTick = function (T, running) {
+    if (!this.opt.on || !this.ready) return;
+    var idx = Math.floor((T || 0) / this.every());
+    if (idx <= this.chainIdx) return;                    // moves when the song crosses an Every boundary
+    this.chainIdx = idx;
+    var nx = this.chainPick();
+    if (nx >= 0 && nx !== this.cur) this.recall(nx, T, running, true);
+};
+
+// ---- saving with the Set ----
+DevSlots.prototype.blob = function () {
+    var N = this.names.length, out = [DEV_SLOT_FMT, DEV_SLOT_VER, Number(this.host.token()) | 0, DEV_SLOT_N, N], i, j;
+    for (j = 0; j < N; j++) out.push(DEV_SLOT_IDS[this.names[j]]);
+    for (i = 0; i < DEV_SLOT_N; i++) {
+        var sl = this.slots[i];
+        out.push(!sl ? 0 : (this.fname[i] >= 0 ? 2 + this.fname[i] : 1));
+        for (j = 0; j < N; j++) {
+            var nm = this.names[j];
+            out.push(!sl ? 0 : Number(sl[nm] !== undefined ? sl[nm] : this.dflt(nm)));
+        }
+    }
+    return out;
+};
+DevSlots.tokenOf = function (a) { return (a && Number(a[0]) === DEV_SLOT_FMT) ? (Number(a[2]) | 0) : -1; };
+// a deliberate store. The token is the DEVICE's: drawn on its first store and kept (family rule 3: one undo can
+// then never leave the parameter with one token and the pattr with another store's blob).
+DevSlots.prototype.save = function () {
+    var old = Number(this.host.token()) | 0, tok = old;
+    if (!(tok > 0)) tok = 1 + Math.floor(this.rand() * 999998);   // drawn ONCE per device, on its first store, and kept
+    this.saving = true;
+    try {
+        if (tok !== old) this.host.setToken(tok);
+        var b = this.blob();
+        if (b.join(" ") === this.lastWritten) return;            // diff guard: the same blob is never written twice
+        this.host.write(b);
+        this.lastWritten = b.join(" ");
+        this.writes++;
+    } finally { this.saving = false; }
+};
+// a blob from [pattr presets] (restore at load, or a later change of the stored value)
+DevSlots.prototype.restore = function (a) {
+    if (this.saving) return;                             // our own write echoed back
+    a = Array.prototype.slice.call(a);
+    if (!this.ready) { this.seen.push(a); return; }
+    if (DevSlots.tokenOf(a) === (Number(this.host.token()) | 0) && DevSlots.tokenOf(a) > 0) this.load(a);
+    else this.pending = a;
+};
+// a load starts (init): wait for pick(); slots stay as they are
+DevSlots.prototype.begin = function () { this.ready = false; this.armed = false; };
+// the load guard passed: choose the blob whose token matches Slots Token (token 0 = a new device = empty slots)
+DevSlots.prototype.pick = function () {
+    var tok = Number(this.host.token()) | 0, chosen = null, i;
+    for (i = 0; i < this.seen.length; i++) if (tok && DevSlots.tokenOf(this.seen[i]) === tok) chosen = this.seen[i];
+    this.allSeen = this.allSeen.concat(this.seen); this.seen = [];
+    if (chosen) this.load(chosen);
+    else {
+        if (!this.picked) this.factory();                                       // a new device: the factory slots; a second init keeps the slots
+        for (i = this.allSeen.length - 1; i >= 0; i--)                         // unmatched: kept pending
+            if (DevSlots.tokenOf(this.allSeen[i]) > 0) { this.pending = this.allSeen[i]; break; }
+    }
+    this.picked = true;
+    this.ready = true;
+    this.armed = false;
+    this.ui();
+};
+// Slots Token changed under the device (undo / redo, hot-swap, the token arriving after the blob)
+DevSlots.prototype.tokenChanged = function (tok) {
+    if (this.saving || !this.ready) return;
+    tok = Number(tok) | 0;
+    if (this.pending && DevSlots.tokenOf(this.pending) === tok) { this.load(this.pending); this.pending = null; return; }
+    for (var i = this.allSeen.length - 1; i >= 0; i--)
+        if (DevSlots.tokenOf(this.allSeen[i]) === tok) { this.load(this.allSeen[i]); return; }
+    this.save();                                         // keep what we have under a fresh token (as Virazón)
+};
+DevSlots.prototype.load = function (a) {
+    if (Number(a[0]) !== DEV_SLOT_FMT) return false;
+    var ns = Number(a[3]) | 0, N = Number(a[4]) | 0, ids = a.slice(5, 5 + N), q = 5 + N, i, j, k;
+    for (i = 0; i < ns; i++) {
+        var flag = Number(a[q++]), v = {};
+        for (j = 0; j < N; j++) {
+            var x = Number(a[q++]), nm = this.byId[Number(ids[j]) | 0];
+            if (nm && x == x) v[nm] = x;
+        }
+        for (k = 0; k < this.names.length; k++) if (v[this.names[k]] === undefined) v[this.names[k]] = this.dflt(this.names[k]);
+        if (i < DEV_SLOT_N) { this.slots[i] = flag ? v : null; this.fname[i] = (flag >= 2 && DEV_FACTORY[flag - 2]) ? flag - 2 : -1; }
+    }
+    for (i = ns; i < DEV_SLOT_N; i++) { this.slots[i] = null; this.fname[i] = -1; }
+    this.ui();
+    return true;
+};
+// the current slot from the restored Pattern parameter at load (no recall over the restored knobs)
+DevSlots.prototype.setCurrent = function (n) { this.cur = devSlotClamp(n | 0, 0, DEV_SLOT_N - 1); this.ui(); };
+
+var DevSlotsLib = {
+    DevSlots: DevSlots, N: DEV_SLOT_N, FMT: DEV_SLOT_FMT, VER: DEV_SLOT_VER, EVERY: DEV_SLOT_EVERY,
+    IDS: DEV_SLOT_IDS, MIN_GLIDE: DEV_SLOT_MIN_GLIDE, tokenOf: DevSlots.tokenOf, missingIds: DevSlots.missingIds
+};
+if (typeof module !== "undefined") module.exports = DevSlotsLib;
+// ---- end src/ren_slots.js ----
+
+// ---- parameters ----
+var DEFAULTS = {"mode":[0,2],"rate":[1,2],"dx":[12,2],"dy":[8,2],"ckind":[1,2],"root":[0,2],"smode":[0,2],"nmove":[0,2],"bon":[1,2],"boct":[0,2],"arate":[7,2],"aord":[0,2],"strum":[30,1],"sdir":[0,2],"cbars":[4,1],"out":[1,2],"gate":[20,2],"retrig":[0,2],"vel":[100,1],"swing":[50,1],"regen":[0,2],"low":[60,1],"fold":[1,2],"oct":[0,1],"inv":[0,1],"bvel":[100,1],"eu1l":[0,1],"eu1f":[1,1],"eu1o":[0,1],"eu2l":[8,1],"eu2f":[3,1],"eu2o":[0,1],"eu3l":[5,1],"eu3f":[2,1],"eu3o":[0,1],"eu4l":[0,1],"eu4f":[1,1],"eu4o":[0,1],"eu5l":[0,1],"eu5f":[1,1],"eu5o":[0,1],"eu6l":[0,1],"eu6f":[1,1],"eu6o":[0,1],"plro":[0,2],"nsho":[0,2],"ramt":[30,1],"pat":[1,1],"chon":[0,2],"chev":[3,2],"chdir":[0,2],"chfrom":[1,1],"chto":[8,1],"chmorph":[0,1],"rmode":[1,2],"c1":[0,2],"c2":[0,2],"c3":[0,2],"c4":[0,2],"c5":[0,2],"c6":[0,2],"c7":[0,2],"c8":[0,2],"c9":[0,2],"c10":[0,2],"c11":[0,2],"c12":[0,2],"c13":[0,2],"c14":[0,2],"c15":[0,2],"c16":[0,2],"c17":[0,2],"c18":[0,2],"c19":[0,2],"c20":[0,2],"c21":[0,2],"c22":[0,2],"c23":[0,2],"c24":[0,2],"c25":[0,2]};
+var RND = {"dx":{"c":[1,2,3,4,5,6,7,8,9,10,12,14,16,20]},"dy":{"c":[1,2,3,4,5,6,7,8,9,10,12,14,16,20]},"eu1l":{"c":[0,0,3,4,5,6,7,8,12,16]},"eu1f":[1,5],"eu1o":[0,7],"eu2l":{"c":[0,0,3,4,5,6,7,8,12,16]},"eu2f":[1,5],"eu2o":[0,7],"eu3l":{"c":[0,0,3,4,5,6,7,8,12,16]},"eu3f":[1,5],"eu3o":[0,7],"eu4l":{"c":[0,0,3,4,5,6,7,8,12,16]},"eu4f":[1,5],"eu4o":[0,7],"eu5l":{"c":[0,0,3,4,5,6,7,8,12,16]},"eu5f":[1,5],"eu5o":[0,7],"eu6l":{"c":[0,0,3,4,5,6,7,8,12,16]},"eu6f":[1,5],"eu6o":[0,7]};
+var HIDDEN = [];
+var CHAIN_OPT = {chon: "on", chev: "every", chdir: "dir", chfrom: "from", chto: "to", chmorph: "morph"};
+function differs(a, b) {
+    if (a === b) return false;
+    if (a === undefined || b === undefined) return true;
+    return Math.abs(Number(a) - Number(b)) > 1e-4;
+}
+function p(name, val) {
+    var old = P[name];
+    P[name] = val;
+    if (!booted) return;                                // the instantiation burst: init reads every control itself
+    if (name === "slottok") { if (!flushing && differs(old, val)) slots.tokenChanged(val); return; }
+    if (name === "storebtn") { if (!flushing) slots.arm(+val ? 1 : 0); return; }
+    if (name === "pat") { patParam(val); return; }
+    if (CHAIN_OPT.hasOwnProperty(name)) { slots.setOpt(CHAIN_OPT[name], val, T); return; }
+    if (name === "rmode" || name === "ramt") { winVals(); return; }
+    if (!flushing && differs(old, val) && DEV_SLOT_IDS.hasOwnProperty(name)) slots.edit(name);
+    devApply(name);
+    if (DEV_SLOT_IDS.hasOwnProperty(name)) { vout("wp", name, val); devPads(false); }
+}
+
+var initTask = null;
+function init() {
+    ready = false;
+    booted = true;
+    for (var name in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(name)) continue;
+        var o = this.patcher ? this.patcher.getnamed(name) : null;
+        if (o) { var v = o.getvalueof(); P[name] = (v instanceof Array) ? v[0] : v; }
+    }
+    for (var hi = 0; hi < HIDDEN.length; hi++) {
+        var oh = this.patcher ? this.patcher.getnamed(HIDDEN[hi]) : null;
+        if (oh) { var hv = oh.getvalueof(); P[HIDDEN[hi]] = (hv instanceof Array) ? hv[0] : hv; }
+    }
+    var ot = this.patcher ? this.patcher.getnamed("slottok") : null;
+    if (ot) { var tv = ot.getvalueof(); P.slottok = (tv instanceof Array) ? tv[0] : tv; }
+    devSync();
+    slots.begin();
+    lastStore = -1;
+    for (var ck in CHAIN_OPT) if (CHAIN_OPT.hasOwnProperty(ck)) slots.setOpt(CHAIN_OPT[ck], g(ck, DEFAULTS[ck] ? DEFAULTS[ck][0] : 0), T);
+    if (initTask) initTask.cancel();
+    initTask = new Task(function () {
+        slots.setCurrent((num(g("pat", 1), 1) | 0) - 1);
+        outlet(2, "bang");                              // [pattr presets] answers with its blob (prepend restore)
+        slots.pick();
+        outlet(5, "bang");                              // [pattr edits] answers with the step edits (prepend edits)
+        ready = true;
+        devReady();
+        devView(true);
+        devPads(true);
+        wask();
+    }, this);
+    initTask.schedule(600);
+}
+
+// ---- clock (Live's song position) ----
+function bang() { tick(); }
+bang.immediate = 1;
+var hasPos = false, everMoved = false, songRaw = 0, songRes = 480, bpm = 120, baseT = 0, lastRaw = -1, lastSongT = 0;
+var playSt = -1, playSeen = false, lastMoveMs = 0, clk = {late: 0, worst: 0, jumps: 0, since: 0};
+// 11 Dec 2026 (Jose): the clock line is for dev builds; build.py --release sets 0 (clean Max window, skill §6)
+var CLOCK_POST = 1;
+function pos(v) { hasPos = true; songRaw = +v; }
+pos.immediate = 1;
+function res(v) { if (v > 0) songRes = +v; }
+res.immediate = 1;
+function tempo(v) { if (v > 0) bpm = +v; }
+tempo.immediate = 1;
+// Live's own play state ([transport] outlet 6): the stop is taken from it at once. Without it (or before it
+// arrives) a song position that has not moved for STOP_MS of WALL time means stopped.
+function playst(v) { playSt = (+v) ? 1 : 0; if (playSt) playSeen = true; }
+playst.immediate = 1;
+var STOP_MS = 300, JUMP_T = 120, CATCH_MS = 25;     // 0.2.20 (timing round 8 Dec): CATCH_MS as Virazon
+function tpm() { return bpm * 0.008; }               // ticks (480 per quarter) per ms at the tempo
+
+// Every 5 ms. A locate is a song position that disagrees with the wall clock by more than JUMP_T ticks; anything
+// else is lateness, and devTick catches up (the steps in the gap are played late, none is lost).
+function tick() {
+    var now = nowMs(), dWall = now - lastWall;
+    if (!running) baseT = 0; else baseT += dWall * bpm * 0.008;
+    if (hasPos) {
+        var moved = lastRaw !== -1 && songRaw !== lastRaw;
+        var jumpBack = lastRaw !== -1 && songRaw < lastRaw - 1;
+        lastRaw = songRaw;
+        if (jumpBack) { everMoved = false; lastMoveMs = now; }
+        else if (moved) { everMoved = true; lastMoveMs = now; }
+        var st = playSeen ? playSt : -1;
+        var stopped = st === 0 || !everMoved || (st !== 1 && now - lastMoveMs > STOP_MS) ||
+                      (st === 1 && now - lastMoveMs > 4 * STOP_MS);
+        if (stopped) {
+            if (running) { allOff(); running = false; devStop(); }
+            lastWall = now;
+            return;
+        }
+    }
+    var songT = hasPos ? songRaw * 480 / songRes : baseT;
+    // a start: from CATCH_MS before the song time (Virazon 0.13.0), so a pulse Live's start reached a little late
+    // still plays, at once; a jump (below) is not caught back
+    if (!running) restart(Math.max(0, songT - (hasPos ? CATCH_MS * tpm() : 0)), true);
+    else {
+        var expect = lastSongT + dWall * bpm * 0.008;
+        if (songT < lastSongT - 0.5 || Math.abs(songT - expect) > JUMP_T) { clk.jumps++; restart(songT, false); }
+        else if (dWall > 20) { clk.late++; if (dWall > clk.worst) clk.worst = dWall; }
+    }
+    lastSongT = songT;
+    lastWall = now;
+    T = songT;
+    clockReport(now);
+    slotsTick();
+    if (ready) devTick(T);
+    offsDue(T + lookTicks(), T);                       // after devTick
+}
+tick.immediate = 1;
+function clockReport(now) {
+    if (now - clk.since < 10000) return;
+    if (CLOCK_POST && (clk.late >= 5 || clk.jumps > 0))
+        post(DEVICE_NAME + ": clock — " + clk.late + " late bangs (worst " + Math.round(clk.worst) + " ms), " + clk.jumps + " jumps in the last 10 s\n");
+    clk.late = 0; clk.worst = 0; clk.jumps = 0; clk.since = now;
+}
+function wd() {
+    if (running && nowMs() - lastWall > 1000) { allOff(); running = false; devStop(); }
+}
+function restart(t, start) {
+    allOff();
+    T = t || 0;
+    deferUI = true;
+    try { slots.finish(true); slots.sync(T); } finally { deferUI = false; }
+    running = true;
+    devRestart(T, start);
+}
+
+// ---- slots on this engine ----
+var uiq = {}, uiTask = null, uiDirty = false, deferUI = false, flushing = false, lastStore = -1;
+var pendingStore = -1, storeTask = null;
+// ---- device undo / redo (rule 24): one roll or one init = one step (panel moves are Live's own undo). Undo = "padundo", redo =
+// "padredo" (Push's Undo / Shift + Undo and the window from 0.2.0; messages to the engine until then). A slot recall,
+// the chain and a morph are not undo steps; a new step clears the redo list.
+var undoStack = [], redoStack = [], undoOpen = null, UNDO_MAX = 32;
+function undoBegin() { undoOpen = {p: {}, n: {}, d: []}; }
+function undoNote(name, v) {
+    if (!undoOpen || name === "slottok" || name === "pat") return;
+    if (!undoOpen.p.hasOwnProperty(name)) undoOpen.p[name] = slotHost.get(name);
+    undoOpen.n[name] = v;
+}
+function undoCommit() {
+    var u = undoOpen, k, any = false;
+    undoOpen = null;
+    if (!u) return null;
+    for (k in u.p) if (u.p.hasOwnProperty(k)) { if (differs(u.p[k], u.n[k])) any = true; else delete u.p[k]; }
+    if (!any) return null;
+    var e = {p: u.p, n: u.n};
+    undoPush(e);
+    return e;
+}
+function undoPush(u) {
+    undoStack.push(u);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack = [];
+    if (booted) outlet(1, "wu", undoStack.length, 0);   // the window's undo / redo buttons
+}
+function undoApply(u, back) {
+    var k, src = back ? u.p : u.n;
+    slots.finish(false);
+    ovKeep++;                                           // the step edits come back with the Seed
+    try { for (k in src) if (src.hasOwnProperty(k)) slotHost.set(k, src[k], false); } finally { ovKeep--; }
+    devView(true); devPads(true);
+}
+function padundo() {
+    if (!ready) return;
+    var u = undoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": undo — nothing to undo\n"); return; }
+    undoApply(u, true);
+    redoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": undo — " + undoStack.length + " left\n");
+}
+function padredo() {
+    if (!ready) return;
+    var u = redoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": redo — nothing to redo\n"); return; }
+    undoApply(u, false);
+    undoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": redo — " + redoStack.length + " left\n");
+}
+function ctl(name, v) {
+    undoNote(name, v);
+    var o = (ME && ME.patcher) ? ME.patcher.getnamed(name) : null;
+    if (!o) return;
+    var fl = name === "slottok" || (DEFAULTS[name] ? DEFAULTS[name][1] === 0 : false);
+    var f0 = flushing;
+    flushing = true;
+    try { o.message(fl ? "float" : "int", v); } finally { flushing = f0; }
+}
+function schedUI() {
+    if (!uiTask) uiTask = new Task(flushUI, ME);
+    uiTask.schedule(0);
+}
+function flushUI() {
+    var q = uiq;
+    uiq = {};
+    for (var k in q) if (q.hasOwnProperty(k)) ctl(k, q[k]);
+    if (uiDirty) { uiDirty = false; slotsUI(); }
+}
+function slotsUI() {
+    if (!booted) return;
+    if (deferUI) { uiDirty = true; schedUI(); return; }
+    outlet(3, "slots", slots.mask(), slots.cur, slots.armed ? 1 : 0, slots.name(slots.cur) || "-");   // 0.2.5: + the name
+    var a = slots.armed ? 1 : 0;
+    if (a !== lastStore) { lastStore = a; outlet(3, "store", a); }
+    winSlots();                                         // the window's slot row
+    scLeds(false);
+}
+var slotHost = {
+    get: function (name) { var x = P[name]; return (x === undefined || x === null) ? (DEFAULTS[name] ? DEFAULTS[name][0] : 0) : x; },
+    set: function (name, v, clock) {
+        undoNote(name, v);
+        P[name] = v;
+        devApply(name);
+        if (clock || deferUI) { uiq[name] = v; schedUI(); }
+        else { delete uiq[name]; ctl(name, v); }
+    },
+    write: function (b) {
+        if (!booted) return;
+        post(DEVICE_NAME + ": slots written — " + b.length + " values, token " + b[2] + "\n");
+        outlet(2, b);
+    },
+    token: function () { return num(P.slottok, 0); },
+    setToken: function (t) { P.slottok = t; ctl("slottok", t); },
+    pattern: function (n) {
+        P.pat = n + 1;
+        if (deferUI) { uiq.pat = n + 1; schedUI(); } else { delete uiq.pat; ctl("pat", n + 1); }
+    },
+    ui: function () { slotsUI(); },
+    recalled: function (n) { devRecalled(n); }          // Renglones: a recall starts the line at step 1 (STATE Spec)
+};
+var slots = new DevSlots(DEFAULTS, slotHost);
+function slotsTick() {
+    if (!running || !ready) return;
+    deferUI = true;
+    ovKeep++;
+    try { slots.tick(T, true); } finally { deferUI = false; ovKeep--; }
+}
+function patParam(val) {
+    if (!ready || flushing) return;
+    rndOrigin = null;
+    var n = (Math.round(num(val, 1)) | 0) - 1;
+    if (slots.armed) {
+        pendingStore = n;
+        if (!storeTask) storeTask = new Task(function () {
+            if (pendingStore >= 0 && slots.armed) slots.store(pendingStore);
+            pendingStore = -1;
+        }, ME);
+        storeTask.cancel(); storeTask.schedule(150);
+        return;
+    }
+    ovKeep++;
+    try { slots.patternParam(n, T, running); } finally { ovKeep--; }
+}
+// ---- Init all (rule 27): every setting in the slots' list back to its default. The stored slots, Pattern and the
+// chain's own settings stay. One undo step.
+function initall() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var name, n = 0;
+    slots.finish(false);                                // rule 9: first land a running morph on its target
+    undoBegin();
+    for (name in DEV_SLOT_IDS) {
+        if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) continue;
+        if (differs(num(slotHost.get(name), 0), DEFAULTS[name][0])) { slotHost.set(name, DEFAULTS[name][0], false); n++; }
+    }
+    undoCommit();
+    rndOrigin = null;
+    rst();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": init — " + n + " settings back to their defaults (the slots are kept)\n");
+}
+// ---- Random (the family's three modes; which controls and how far: RND). Every draw from the seeded generator ----
+var rndOrigin = null;
+var rseed = ((Date.now() & 0x7fffffff) ^ 0x5bd1e995) >>> 0;
+function rr() { rseed = (rseed * 1664525 + 1013904223) % 4294967296; return rseed / 4294967296; }
+function rndseed(v) { rseed = ((v | 0) >>> 0) || 1; }
+function dice() { roll(null); }
+function roll(only) {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var mode = clamp(gi("rmode", 1), 0, 2), amt = clamp(num(g("ramt", 30), 30), 0, 100) / 100, name;
+    slots.finish(false);                                // rule 9: a roll first lands a running morph on its target
+    undoBegin();
+    if (mode === 1 && !rndOrigin) { rndOrigin = {}; for (name in RND) if (RND.hasOwnProperty(name)) rndOrigin[name] = num(slotHost.get(name), 0); }
+    for (name in RND) {
+        if (!RND.hasOwnProperty(name) || (only && !only.test(name)) || devRndSkip(name)) continue;
+        var spec = RND[name], cur = num(slotHost.get(name), 0), base = mode === 1 ? rndOrigin[name] : cur, v;
+        if (spec.c) {
+            if (mode === 0 || rr() < amt) v = spec.c[Math.floor(rr() * spec.c.length) % spec.c.length];
+            else v = base;
+        } else {
+            if (mode === 0) v = spec[0] + rr() * (spec[1] - spec[0]);
+            else v = clamp(base + (rr() * 2 - 1) * amt * (spec[1] - spec[0]), Math.min(spec[0], base), Math.max(spec[1], base));
+            if (!DEFAULTS[name] || DEFAULTS[name][1] !== 0 || name === "seed") v = Math.round(v);   // Seed: a float parameter (rule 2), a whole number
+        }
+        if (differs(cur, v)) slotHost.set(name, v, false);
+    }
+    devRoll(mode, amt, only);                           // the device's own stored data (Renglones: the cells' moves)
+    undoCommit();
+    devView(true); devPads(true);
+}
+// ---- the floating window (rule 16; ren_win.js): it moves the device's real parameters through here and owns no
+// state. "wset <name> <value> [1]" = one control (every PLAY / VOICE control, Rnd Mode, Rnd Amount, store); a click =
+// one undo step, and the moves of one drag (the trailing 1) join the step their drag began. "wask" = send every value
+// ("wall k v k v ..."), then "wv" and "ws". The device answers each change with "wp <name> <value>".
+var wDrag = null;
+function wset(name, v, cont) {
+    if (!ready) return;
+    name = String(name); v = num(v, 0);
+    if (name === "storebtn") { slots.arm(v ? 1 : 0); slotsUI(); return; }
+    if (name === "rmode" || name === "ramt") { setCtl(name, name === "rmode" ? clamp(Math.round(v), 0, 2) : clamp(Math.round(v), 0, 100)); winVals(); return; }
+    if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) return;
+    if (DEFAULTS[name][1] !== 0) v = Math.round(v);
+    if (!differs(num(slotHost.get(name), 0), v)) return;
+    slots.finish(false);
+    rndOrigin = null;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (+cont && wDrag && wDrag === top && wDrag.w === name) {   // the same drag: the step it began takes the new value
+        ctl(name, v); wDrag.n[name] = v; redoStack = [];
+        return;
+    }
+    undoBegin(); ctl(name, v); wDrag = undoCommit();
+    if (wDrag) wDrag.w = name;
+}
+// "ws <mask> <current> <armed> <8 names>" ("-" = no name; 0.2.5 factory slots)
+function winSlots() { var a = [1, "ws", slots.mask(), slots.cur, slots.armed ? 1 : 0], i; for (i = 0; i < 8; i++) a.push(slots.name(i) || "-"); outlet.apply(ME, a); }
+function wask() {
+    if (!booted) return;
+    var a = ["wall"];
+    for (var k in DEV_SLOT_IDS) if (DEV_SLOT_IDS.hasOwnProperty(k) && DEFAULTS[k]) { a.push(k); a.push(num(slotHost.get(k), 0)); }
+    outlet.apply(ME, [1].concat(a));
+    winVals();
+    winSlots();
+    outlet(1, "wu", undoStack.length, redoStack.length);
+    devView(true);
+}
+function winVals() { if (booted) outlet(1, "wv", clamp(gi("rmode", 1), 0, 2), clamp(num(g("ramt", 30), 30), 0, 100)); }
+function setCtl(name, v) { if (differs(num(g(name, null), -1), v)) { P[name] = v; ctl(name, v); } }
+function rollMode(m) { if (!ready) return; setCtl("rmode", clamp(m | 0, 0, 2)); dice(); }
+
+// ---- Push (rules 23, 27b, 34; the pad layer ren_push_grid.js + the adapter ren_push.js; pads in ren_glue.js) ----
+var padShiftE = 0, padDelE = 0;                         // Shift and Delete as the ENGINE sees them (the glue has its own)
+// Random as a performance tool (rule 27b): Shift + Select. TAP Select = roll again in the mode used last; HOLD it =
+// the pads are the Random page until Select is let go: rows 1-2 new | vary | drift (the mode in use is white; a press
+// rolls), row 4 = the amount in eighths, the last pad of row 8 = undo; the
+// knobs show the "Random" page. A second Select press while it is open (Push dropped the release) closes it without a
+// roll; losing the pads closes it too. Select without Shift stays Push's own.
+var rndHeldE = 0, RND_AMT = [13, 25, 38, 50, 63, 75, 88, 100], RND_PAGE = ["Rnd Mode", "Rnd Amount", "-", "-", "-", "-", "-", "-"];
+var rndT0 = 0, rndTouched = 0, rndAvail = 1, RND_TAP_MS = 350;
+function padrndavail(v) { rndAvail = (v | 0) ? 1 : 0; }
+function padrnd(z) {
+    if (!ready) return;
+    if (z | 0) { if (rndHeldE) { rndEnd(); return; } if (padShiftE && !padDelE) rndOpen(); }   // down again while open: the release was lost
+    else if (rndHeldE) { var tap = !rndTouched && (nowMs() - rndT0) <= RND_TAP_MS; rndEnd(); if (tap) dice(); }
+}
+function rndOpen() {
+    rndHeldE = 1; rndTouched = 0; rndT0 = nowMs();
+    pout.apply(null, ["banks", "Random"].concat(RND_PAGE));
+    devPads(true);
+}
+function rndEnd() {
+    if (!rndHeldE) return;
+    rndHeldE = 0;
+    pout("banksoff");
+    devPads(true);
+}
+// init armed (rule 27b): Shift + Delete held = every pad white, any pad = init all
+function armedE() { return !!(padShiftE && padDelE && !rndHeldE); }
+// Mirror (rule 34): what a press does on the layer shown, one word per pad ("labs") and one text per row ("rows"),
+// rebuilt only when the layer changes (labKey), never per repaint. "mode 1" = the random page or init armed: the
+// adapter sends every press at once (no tap / hold split).
+var labKeyLast = "", labLast = "", padModeE = -1;
+function padMeta(force) {
+    var lk = (armedE() ? 1 : 0) + "," + rndHeldE + "," + padShiftE + "," + padDelE + "," + devLabKey();
+    if (force || lk !== labKeyLast) {
+        labKeyLast = lk;
+        pout(["rows"].concat(armedE() ? ["Shift_+_Delete_held:_any_pad_=_init_(every_setting_back_to_its_default._the_slots_stay)", "-", "-", "-", "-", "-", "-", "-"] : (rndHeldE ? rndRows() : devPadRows())));
+        var lw = armedE() ? fill64("init") : (rndHeldE ? rndWords() : devPadWords()), s = lw.join(" ");
+        if (force || s !== labLast) { labLast = s; pout(["labs"].concat(lw)); }
+    }
+    var md = (rndHeldE || armedE()) ? 1 : 0;
+    if (force || md !== padModeE) { padModeE = md; pout("mode", md); }
+}
+function fill64(w) { var a = []; for (var i = 0; i < 64; i++) a.push(w); return a; }
+function rndWords() {
+    var w = fill64("-"), r, i;
+    for (r = 0; r < 2; r++) for (i = 0; i < 8; i++) w[r * 8 + i] = i <= 1 ? "new" : ((i === 3 || i === 4) ? "vary" : (i >= 6 ? "drift" : "-"));
+    for (i = 0; i < 8; i++) w[24 + i] = RND_AMT[i] + "%";
+    w[63] = "undo";
+    return w;
+}
+function rndRows() {
+    return ["Roll_everything:_NEW_(pads_1-2)_VARY_(pads_4-5)_DRIFT_(pads_7-8)", "The_same_as_row_1._White_=_the_kind_a_tap_of_Select_uses",
+            "-", "Amount:_how_much_a_roll_changes_(1/8_to_8/8)", "-", "-", "-", "Pad_8_=_undo_the_last_roll"];
+}
+function rndPads() {
+    var lv = [], i, m = clamp(gi("rmode", 1), 0, 2), a = clamp(num(g("ramt", 30), 30), 0, 100);
+    for (i = 0; i < 64; i++) lv.push(0);
+    for (i = 0; i < 3; i++) lv[i * 3] = lv[i * 3 + 1] = lv[8 + i * 3] = lv[9 + i * 3] = (m === i) ? 4 : 3;
+    for (i = 0; i < 8; i++) lv[24 + i] = a >= RND_AMT[i] - 6 ? 3 : 1;
+    lv[63] = undoStack.length ? 5 : 0;
+    pout(["cells"].concat(lv));
+}
+function rndPad(col, row) {
+    rndTouched = 1;
+    if (row < 2) { if (col % 3 < 2) rollMode((col / 3) | 0); }
+    else if (row === 3) setCtl("ramt", RND_AMT[col]);
+    else if (row === 7 && col === 7) padundo();
+    devPads(true);
+}
+function edsync() { if (ready) { devPads(true); scLeds(true); devPick(true); } }
+// the 8 scene buttons = the slots (rule 23: slots on Push). Tap = recall, hold = store (the adapter blinks it white).
+var scLast = "";
+function scLeds(force) {
+    if (!ready) return;
+    var m = slots.mask(), a = [], i, s;
+    for (i = 0; i < 8; i++) a.push(!(m & (1 << i)) ? 0 : (i === slots.cur ? 4 : 3));
+    s = a.join("");
+    if (!force && s === scLast) return;
+    scLast = s;
+    pout(["scled"].concat(a));
+}
+function padscene(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; ovKeep++; try { slots.recall(n, T, running, false); } finally { ovKeep--; } scLeds(true); }
+function padscenehold(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; slots.store(n); scLeds(true); }
+function pad(col, row, z) { if (!ready) return; if (rndHeldE) { if (z | 0) rndPad(col | 0, row | 0); return; } if (armedE()) { if (z) initall(); return; } slots.finish(false); undoBegin(); try { devPad(col | 0, row | 0, z | 0); } finally { undoCommit(); } devPads(true); }
+function padhold(col, row) { if (ready && !rndHeldE) devPadHold(col | 0, row | 0); }
+function padup(col, row) { if (ready) devPadUp(col | 0, row | 0); }
+function padshift(z) { padShiftE = z ? 1 : 0; if (ready) { devShift(z | 0); devPads(true); } }
+function paddel(z) { padDelE = z ? 1 : 0; if (ready) { devDel(z | 0); devPads(true); } }
+function padlost() { padShiftE = 0; padDelE = 0; rndHeldE = 0; if (ready) { devShift(0); devDel(0); devPads(true); } }   // the pads were let go
+function slot(n) {
+    if (!ready) return;
+    rndOrigin = null;                                   // vary works around the slot stored / recalled last
+    ovKeep++;
+    try { slots.click(num(n, -1) | 0, T, running); } finally { ovKeep--; }
+}
+function restore() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length <= 1) return;                          // an empty pattr answers a single 0: never stored into
+    post(DEVICE_NAME + ": slots restored — " + a.length + " values, token " + a[2] + "\n");
+    slots.restore(a);
+}
+
+// ---- MIDI: every note the device plays is in `held` (key ch * 128 + pitch -> off time) until its note-off is handed
+// to the patch; then in `offs` (key -> song time of that note-off) until the song has passed it ----
+var held = {}, offs = {};
+function midi(a, b, c) { if (printing) return; outlet(0, a); outlet(0, b); outlet(0, c); }
+// rule 32 (Abrego 1.0.11 / Umbral 0.4.18): the device works LOOK_MS ahead of the song and hands every note-on and
+// note-off to the patch with its song time; the patch asks [transport] where the song is, waits in [pipe], plays.
+var LOOK_MS = 80;
+// 0.2.6 Print (ren_glue.js printclip): while printing, the notes are collected (song ticks), nothing is sent; printKey =
+// the note each pitch holds in the collection (its end moves when the device ends it, as `held` does when playing)
+var printing = false, printed = [], printKey = {};
+function lookTicks() { return printing ? 0 : LOOK_MS * bpm * 0.008; }
+function sched(at, status, pitch, vel) { if (printing) return; outlet(6, Math.round(at * 10000) / 10000, status, pitch, vel); }
+function noteOn(ch, pitch, vel, offT, atT) {
+    if (!ready || (!enabled && !printing)) return;      // a device that is off still prints
+    ch = clamp(ch | 0, 0, 15); pitch = clamp(pitch | 0, 0, 127); vel = clamp(Math.round(vel), 1, 127);
+    if (atT === undefined) atT = T;
+    var key = ch * 128 + pitch;
+    if (printing) {                                     // the same bookkeeping as below, into the collection
+        if (held.hasOwnProperty(key) && printKey[key]) printKey[key].off = Math.min(held[key], atT);
+        var r = {t: atT, p: pitch, v: vel, off: Math.max(offT, atT + 1)};
+        printed.push(r); printKey[key] = r; held[key] = r.off;
+        return;
+    }
+    if (held.hasOwnProperty(key)) noteOff(key, atT);    // the same note still on (two voices): its note-off first
+    sched(atT, 0x90 + ch, pitch, vel);
+    held[key] = Math.max(offT, atT + 1);
+}
+function noteOff(key, at) {
+    if (!held.hasOwnProperty(key)) return;
+    if (at === undefined) at = held[key];
+    delete held[key];
+    if (printing) { if (printKey[key]) printKey[key].off = Math.min(printKey[key].off, at); return; }   // 0.2.6: ended where it is ended
+    sched(at, 0x80 + Math.floor(key / 128), key % 128, 0);
+    offs[key] = Math.max(offs[key] || -1e9, at);
+}
+function offsDue(TL, songT) {
+    for (var k in held) if (held.hasOwnProperty(k) && TL - 1 >= held[k]) noteOff(+k);
+    for (var o in offs) if (offs.hasOwnProperty(o) && offs[o] < songT - 1) delete offs[o];
+}
+// stop / jump / off / delete: drop what waits in the [pipe], and end NOW every note that may be sounding
+function allOff() {
+    var k, ks = {}, any = false;
+    for (k in held) if (held.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    for (k in offs) if (offs.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    if (any && booted) outlet(6, "clear");
+    held = {}; offs = {};
+    for (k in ks) if (ks.hasOwnProperty(k)) midi(0x80 + Math.floor(k / 128), k % 128, 0);
+}
+function panic() {
+    if (!ready) return;
+    allOff();
+    for (var c = 0; c < 16; c++) midi(0xB0 + c, 123, 0);
+}
+var enabled = true;
+function active(on) {
+    enabled = !!(+on);
+    if (!enabled) allOff();
+}
+
+// ---- the device (src/ren_glue.js, pasted in here by build.py) ----
+// ---- begin src/ren_glue.js ----
+// ren_glue.js - Renglones in the engine frame (STATE Spec "Grid mode" / "Play mode" / "Output" / "Push").
+// One PULSE per Rate step on the song's grid (a bar = 1920 ticks, 4/4), every second pulse late by Swing. Every clock
+// tick the pulses due up to the look-ahead horizon are taken in time order (rule 32): in Grid mode the playhead moves
+// by (dx, dy) and a cell entered applies its move (ren_core.js renPulse); then the hand / MIDI moves that wait are
+// applied; then the chord plays if it changed (or every pulse with Retrigger on), its notes sent to the scheduler with
+// their exact song time, the old chord's note-offs first.
+// Reset (playhead to cell 1,1, the start chord, mutations cleared): transport start, Reset Every, restart, Init, a
+// slot recall. The first pulse after a reset plays the start chord (cell 1,1's transpose and inversion, not its move).
+var BAR = 1920;
+var RATE_T = [1920, 960, 640, 480, 320, 240, 160, 120, 80, 60];   // device.py RATES: 1/1 .. 1/32
+var REGEN_BARS = [0, 1, 2, 4, 8, 16];                    // device.py REGEN
+var EDITS_FMT = 7602;
+var VEC_U = [];                                          // dx / dy menu index -> units (REN_VEC)
+(function () { for (var i = 0; i < REN_VEC.length; i++) VEC_U.push(REN_VEC[i]); })();
+var cells = renCellsFrom(null);                          // the stored cells now (code 0 = factory)
+var codes = [];                                          // their codes as stored (0 = factory)
+(function () { for (var i = 0; i < REN_NC; i++) codes.push(0); })();
+var walk = renGridNew(renStart(0, 0));
+var fresh = true;                                        // the next pulse is the first after a reset
+var hq = [];                                             // hand / MIDI moves waiting for the next pulse
+var frozen = 0;                                          // Push "hold": the playhead stops (engine state, not saved)
+var nk = 0, cnt = 0, doneH = 0, rq = false;              // next pulse on the grid; pulses since a reset; horizon
+var playing = [], lastKey = "", lastMove = 0, resetMark = 0, blink = 0;
+var vq = [], ovKeep = 0;                                 // view events waiting for their song time
+var rng2 = {s: 4242};                                    // Clear Grid / Random cells: the device's seeded generator
+
+function rateT() { return RATE_T[clamp(gi("rate", 1), 0, RATE_T.length - 1)]; }
+function regenT() { return REGEN_BARS[clamp(gi("regen", 0), 0, REGEN_BARS.length - 1)] * BAR; }
+function startChord() { return renStart(clamp(gi("root", 0), 0, 11), clamp(gi("smode", 0), 0, 1)); }
+function vecU(name, d) { return VEC_U[clamp(gi(name, d), 0, VEC_U.length - 1)]; }
+function gridMode() { return clamp(gi("mode", 0), 0, 2) === 0; }
+function euMode() { return clamp(gi("mode", 0), 0, 2) === 2; }        // 0.2.0: Mode = Grid, Play, Euclid (appended)
+var EU_V = ["eu1", "eu2", "eu3", "eu4", "eu5", "eu6"];                   // P L R N S H: <v>l Length, <v>f Fill, <v>o Offset
+function euSet() { var a = []; for (var i = 0; i < 6; i++) a.push([gi(EU_V[i] + "l", 0), gi(EU_V[i] + "f", 0), gi(EU_V[i] + "o", 0)]); return a; }
+var euStep = 0, euFired = 0;                                             // the Euclid step counter (0 = the pulse after the start chord)
+function notesAsMoves() { var n = clamp(gi("nmove", 0), 0, 2); return n === 1 || (n === 0 && clamp(gi("mode", 0), 0, 2) === 1); }
+function stepTime(k, U, c) { var sw = swingAmt(); return k * U + ((c & 1) && sw > 0.5 ? (2 * sw - 1) * U : 0); }
+function stepFrom(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U < t - 1e-6) k++; return k; }
+function stepAfter(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U <= t + 1e-6) k++; return k; }
+function seedRng(v) { rng2.s = ((v | 0) >>> 0) || 1; }
+
+// ---- the cells: stored codes c1..c25 (slots, [pattr edits], undo) ----
+function cName(i) { return "c" + (i + 1); }
+function cellsSync() { for (var i = 0; i < REN_NC; i++) { codes[i] = Math.round(num(g(cName(i), 0), 0)); P[cName(i)] = codes[i]; cells[i] = renCellDecode(codes[i], i); } }
+function cellSet(i, c) {                                 // through the slots' host: undo, saved with the Set, in the slots
+    var code = renCellEncode(c), fac = renCellDecode(0, i);
+    if (codes[i] === 0 && renCellEncode(fac) === code) return;   // still the factory cell
+    if (code === codes[i]) return;
+    slotHost.set(cName(i), code, false);
+}
+function cellWith(i, k, v) { var c = renCellCopy(cells[i]); c[k] = v; return renCell(c.m, c.t, c.v, c.u); }
+// ---- the cells' own store ([pattr edits], rule 11 shape): written on an edit after a short wait, never at load ----
+var editsTask = null, editsLast = "", editsIn = false;
+function editsSave() {
+    if (!ready || editsIn) return;
+    if (!editsTask) editsTask = new Task(function () {
+        var a = [EDITS_FMT];
+        for (var i = 0; i < REN_NC; i++) a.push(codes[i]);
+        var s = a.join(" ");
+        if (s === editsLast) return;
+        editsLast = s;
+        outlet(5, a);
+    }, ME);
+    editsTask.cancel(); editsTask.schedule(120);
+}
+// [pattr edits] answers (at load, after an undo of Live's, or the echo of our own write)
+function edits() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length < REN_NC + 1 || (a[0] | 0) !== EDITS_FMT) return;     // an empty pattr answers a single 0
+    var s = a.slice(0, REN_NC + 1).join(" ");
+    if (s === editsLast && ready) return;                // our own write coming back
+    editsLast = s;
+    editsIn = true;
+    try { for (var i = 0; i < REN_NC; i++) { P[cName(i)] = Math.round(num(a[i + 1], 0)); } cellsSync(); }
+    finally { editsIn = false; }
+    if (ready) { devView(true); devPads(true); }
+}
+
+function devSync() { cellsSync(); renGridReset(walk, startChord()); fresh = true; }
+function devApply(name) {
+    if (/^c\d+$/.test(name)) { cellsSync(); editsSave(); devView(false); return; }
+    if (name === "root" || name === "smode") walk.start = startChord();
+    if (name === "rate" && running) nk = stepAfter(doneH, rateT());   // the new grid takes over after what is handed
+    if (name === "arate" && running && ak >= 0) ak = stepAfter(doneH, arpT());
+    devView(false);
+}
+function devRndSkip(name) { return false; }
+// Random on the cells (STATE Parameters: "moves in the cells"): new = every cell's move drawn anew; vary = from the
+// cells as they were at the first vary, each cell with a chance of Amount; drift = from the cells now, the same.
+var rndCells = null, rndCellsFor = null;             // vary's base: the cells when the frame's vary origin was taken
+function devRoll(mode, amt, only) {
+    if (only && !only.test("cells")) return;
+    if (mode === 1 && (!rndCells || rndCellsFor !== rndOrigin)) { rndCells = cells.map(renCellCopy); rndCellsFor = rndOrigin; }
+    var base = mode === 1 ? rndCells : cells;
+    for (var i = 0; i < REN_NC; i++) {
+        var c = renCellCopy(base[i]);
+        if (mode === 0 || rr() < amt) c.m = Math.floor(rr() * 7) % 7;
+        cellSet(i, c);
+    }
+}
+// Clear Grid: the 25 cells as Clear Kind says, one undo step
+function cleargrid() {
+    if (!ready) return;
+    slots.finish(false);
+    seedRng(Math.floor(rr() * 4294967296));
+    var a = renClear(clamp(gi("ckind", 1), 0, 2), rng2);
+    undoBegin();
+    for (var i = 0; i < REN_NC; i++) cellSet(i, a[i]);
+    undoCommit();
+    rndOrigin = null; rndCells = null;
+    devView(true); devPads(true);
+}
+
+// ---- moves by hand (pads, window) and by MIDI (P5): land on the next pulse while the transport runs; at once (view
+// only, nothing sounds) while it is stopped ----
+function handMove(m) {
+    m = m | 0;
+    if (m < 1 || m > 7) return;
+    if (running) hq.push(m);
+    else { renHand(walk, m); lastMove = m; devView(true); }
+}
+function wmove(m) { if (ready) handMove(m); }
+var mi3 = [], miRun = 0, thru = {};
+// [midiin] bytes. Notes As Moves on: note-ons fire moves by pitch class and nothing of the note passes; else the
+// bytes pass through (a note passed through keeps passing until its note-off, so nothing hangs on a switch)
+function mi(b) {
+    b = b | 0;
+    if (b >= 0xF8) { return; }                           // realtime: not passed (Live does not route it here)
+    if (b & 0x80) { miRun = b; mi3 = [b]; if (b >= 0xF0) { midi1(b); miRun = 0; } return; }
+    if (!miRun) return;
+    if (!mi3.length) mi3 = [miRun];
+    mi3.push(b);
+    var st = mi3[0] & 0xF0, need = (st === 0xC0 || st === 0xD0) ? 2 : 3;
+    if (mi3.length < need) return;
+    var m = mi3; mi3 = [];
+    if (st === 0x90 || st === 0x80) {
+        var key = (m[0] & 15) * 128 + m[1], on = st === 0x90 && m[2] > 0;
+        if (thru[key] && !on) { delete thru[key]; passOut(m); return; }
+        if (ready && notesAsMoves()) { if (on) { var mv = renNoteMove(m[1]); if (mv > 0) handMove(mv); } return; }
+        if (on) thru[key] = 1;
+        passOut(m);
+        return;
+    }
+    passOut(m);
+}
+function midi1(b) { outlet(0, b); }
+function passOut(m) { for (var i = 0; i < m.length; i++) outlet(0, m[i]); }
+
+// ---- one pulse k at song time t ----
+function resetWalk() { renGridReset(walk, startChord()); fresh = true; cnt = 0; resetMark = 1; euStep = 0; arpI = 0; arpR.s = 1013; }
+function curCell() { return gridMode() ? renEff(walk, cells, walk.cell) : renCell(0, 0, 0, 0); }
+function render() {
+    var c = curCell(), sh = 12 * clamp(gi("oct", 0), -3, 3) + c.t;
+    var notes = renRender(walk.chord, clamp(gi("inv", 0), -3, 3) + c.v, clamp(gi("low", 60), 0, 127), sh, gi("fold", 1));
+    // Output (0.2.1: Arp, Strum appended): Chord, Chord + Bass, Bass, Arp, Strum. Arp and Strum = the chord only (no bass)
+    var out = outMode(), bass = ((out === 1 || out === 2) && gi("bon", 1)) ? renBass(notes, renRootPc(walk.chord), gi("boct", 0) ? -2 : -1) : -1;
+    return {notes: (out === 2 || out === 3) ? [] : notes, bass: bass, all: notes};
+}
+function outMode() { return clamp(gi("out", 1), 0, 4); }
+// ---- 0.2.1 Arp (Output 3): the chord's notes one at a time on their own grid (Arp Rate), Up / Down / Up-Down /
+// Random (the device's seeded generator, reseeded at every reset so a walk replays). The chord is the one sounding at
+// that time: arp steps and pulses are taken in time order (devTick), a pulse first when they fall together.
+var ARP_UD = [0, 1, 2, 1], ak = -1, arpI = 0, arpR = {s: 1013};
+function arpT() { return RATE_T[clamp(gi("arate", 7), 0, RATE_T.length - 1)]; }
+function doArp(k, t) {
+    var r = render(), n = r.all, o = clamp(gi("aord", 0), 0, 3), U = arpT(), tNext = stepTime(k + 1, U, k + 1), gt = clamp(gi("gate", 20), 0, 20);
+    var idx = o === 0 ? arpI % 3 : (o === 1 ? 2 - arpI % 3 : (o === 2 ? ARP_UD[arpI % 4] : Math.floor(renU(arpR) * 3) % 3));
+    var off = gt >= 20 ? tNext : t + Math.max(1, (gt + 1) * 5 / 100 * (tNext - t));
+    noteOn(0, n[idx], clamp(gi("vel", 100), 1, 127), off, t);
+    arpI++;
+}
+// 0.2.1 Strum (Output 4): each chord starts its notes Strum ms apart, low to high (Up) or high to low (Down); the
+// spread never reaches the next pulse, so the old chord's note-offs stay before every new note-on
+function strumTicks(t, tNext) { return Math.min(clamp(num(g("strum", 30), 30), 0, 200) * bpm * 0.008, 0.45 * (tNext - t)); }
+function doPulse(k, t) {
+    var U = rateT(), R = regenT();
+    if (R > 0 && (k * U) % R === 0 && k * U > 0) resetWalk();
+    if (rq) { resetWalk(); rq = false; }
+    var moved = false;
+    if (fresh) fresh = false;
+    else if (gridMode() && !frozen) {
+        if (renPulse(walk, vecU("dx", 12), vecU("dy", 8), cells)) { moved = true; lastMove = curCell().m; }
+    } else if (euMode() && !frozen) {
+        // Euclid (0.2.0): every move whose rhythm hits on this step fires, PLR Order then NSH Order
+        var em = renEuMoves(euSet(), euStep, gi("plro", 0), gi("nsho", 0));
+        euFired = 0;
+        for (var ei = 0; ei < em.length; ei++) { renHand(walk, em[ei]); lastMove = em[ei]; moved = true; euFired |= 1 << (em[ei] - 1); }
+        euStep++;
+    }
+    while (hq.length) { var hm = hq.shift(); renHand(walk, hm); lastMove = hm; moved = true; }
+    blink = cnt & 1;
+    var r = render(), key = r.notes.join(",") + "|" + r.bass, tNext = stepTime(k + 1, U, cnt + 1);
+    var retrig = gi("retrig", 0) ? true : false, gt = clamp(gi("gate", 20), 0, 20);
+    if (key !== lastKey || retrig || resetMark) {
+        var i, off = gt >= 20 ? (retrig ? tNext : 1e12) : t + Math.max(1, (gt + 1) * 5 / 100 * (tNext - t));
+        for (i = 0; i < playing.length; i++) noteOff(playing[i], t);   // the old chord's note-offs first
+        playing = [];
+        var vel = clamp(gi("vel", 100), 1, 127), bv = clamp(gi("bvel", 100), 1, 127);
+        if (r.bass >= 0) { noteOn(0, r.bass, bv, off, t); playing.push(r.bass); }
+        var sd = outMode() === 4 ? strumTicks(t, tNext) : 0, dn = gi("sdir", 0) ? 1 : 0;
+        for (i = 0; i < r.notes.length; i++) { var j = dn ? r.notes.length - 1 - i : i; noteOn(0, r.notes[j], vel, off, t + i * sd); playing.push(r.notes[j]); }
+        lastKey = key;
+    }
+    vq.push([t, walk.cell, walk.x, walk.y, renRootPc(walk.chord), walk.chord.maj, r.all[0], r.all[1], r.all[2], r.bass, moved ? lastMove : 0, resetMark,
+             euMode() ? euStep - 1 : -1, euMode() ? euFired : 0]);
+    euFired = 0;
+    resetMark = 0;
+    cnt++;
+}
+function devTick(T) {
+    var H = T + lookTicks(), U = rateT(), guard = 0, AU = arpT();
+    if (outMode() !== 3) ak = -1;
+    else if (ak < 0) ak = stepAfter(doneH, AU);          // Arp switched on: from the next arp step not handed over
+    for (;;) {
+        var t = stepTime(nk, U, cnt), ta = ak >= 0 ? stepTime(ak, AU, ak) : 1e15;
+        if (Math.min(t, ta) > H || guard++ > 4096) break;
+        if (t <= ta) { doPulse(nk, t); nk++; }
+        else { doArp(ak, ta); ak++; }
+    }
+    doneH = Math.max(doneH, H);
+    var ev = null;                                       // a pulse is handed over up to 80 ms early: the view waits for its time
+    while (vq.length && vq[0][0] <= T) ev = vq.shift();
+    if (ev) { vNow = ev; devView(false); vout.apply(null, ["gp"].concat(ev.slice(1, 12))); vout("es", ev[12], ev[13]); devPads(false); }   // devView: a mutation shows
+}
+var vNow = null;
+
+// ---- PRINT (0.2.6, rule 35; Jose 5 Dec 12:30 R4, chat's reading 12:40: ONE clip of what Output sends, no Voice) ----
+// What prints = what plays from a transport start: the device runs OFFLINE from song time 0 for Clip Bars through the
+// same path as playing (devRestart + devTick, look-ahead 0: the same walk, cells, mutations, Euclid rhythms, Reset
+// Every, Output (chord / chord + bass / bass / arp / strum), Gate, Retrigger, velocities, swing), the notes are collected
+// instead of sent, and everything is put back afterwards (the walk, its mutations, the counters, the arp, the held
+// notes): printing changes nothing you hear. Incoming MIDI is not in it (an offline render has none: STATE Blocked
+// Q13). The clip goes into the first empty clip slot of this track (a new scene when none is free), named "Renglones n
+// bars". The LiveAPI work runs from one Task; each object made for it is pointed away afterwards (rule 23 C); jobs
+// queue, so two prints both land. The result is said on the GRID page, in the window and in the Max window.
+var printQ = [], printTask = null, pstat = "";
+function printBars() { return clamp(gi("cbars", 4), 1, 32); }
+function pSay(s) { pstat = s; if (booted) outlet(1, "pst", s); post(DEVICE_NAME + ": print - " + s + "\n"); }
+function renPrintRender(bars) {
+    var end = bars * BAR, out = [], i;
+    var keep = {walk: JSON.parse(JSON.stringify(walk)), fresh: fresh, hq: hq.slice(), nk: nk, cnt: cnt, doneH: doneH, rq: rq,
+                playing: playing.slice(), lastKey: lastKey, lastMove: lastMove, resetMark: resetMark, blink: blink, vq: vq.slice(),
+                vNow: vNow, euStep: euStep, euFired: euFired, ak: ak, arpI: arpI, arpS: arpR.s, held: held, offs: offs, T: T};
+    printing = true; printed = []; printKey = {}; held = {}; offs = {};
+    try {
+        T = 0; devRestart(0, true);
+        for (var t = 0; t < end; t += 5) { T = t; devTick(t); }
+        for (var k in held) if (held.hasOwnProperty(k) && printKey[k]) printKey[k].off = Math.min(printKey[k].off, held[k]);   // still held at the end
+        out = printed;
+    } finally {
+        printing = false; printed = []; printKey = {};
+        walk = keep.walk; fresh = keep.fresh; hq = keep.hq; nk = keep.nk; cnt = keep.cnt; doneH = keep.doneH; rq = keep.rq;
+        playing = keep.playing; lastKey = keep.lastKey; lastMove = keep.lastMove; resetMark = keep.resetMark; blink = keep.blink;
+        vq = keep.vq; vNow = keep.vNow; euStep = keep.euStep; euFired = keep.euFired; ak = keep.ak; arpI = keep.arpI; arpR.s = keep.arpS;
+        held = keep.held; offs = keep.offs; T = keep.T;
+    }
+    var res = [], last = {};
+    for (i = 0; i < out.length; i++) if (out[i].t >= 0 && out[i].t < end) res.push({t: out[i].t, p: out[i].p, v: out[i].v, d: Math.max(1, Math.min(out[i].off, end) - out[i].t)});
+    res.sort(function (a, b) { return a.t - b.t || a.p - b.p; });
+    var fin = [];
+    for (i = 0; i < res.length; i++) {
+        var e = res[i], pv = last[e.p];
+        if (pv && pv.t === e.t) continue;
+        if (pv && pv.t + pv.d > e.t) pv.d = Math.max(1, e.t - pv.t);   // a pitch never overlaps itself in a clip
+        last[e.p] = e; fin.push(e);
+    }
+    return fin;
+}
+function printclip() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var bars = printBars(), notes = renPrintRender(bars);
+    if (!notes.length) { pSay("nothing to print"); return; }
+    printQ.push({bars: bars, beats: bars * 4, notes: notes});
+    if (!printTask) printTask = new Task(printRun, ME);
+    printTask.cancel(); printTask.schedule(0);
+}
+function printRun() { var q = printQ; printQ = []; for (var i = 0; i < q.length; i++) printOne(q[i]); }
+function pf(x) { return (Math.round(x * 10000) / 10000).toFixed(4); }
+function printOne(j) {
+    var made = [], res = "print failed";
+    function api(p) { var a = new LiveAPI(p); made.push(a); return a; }
+    try {
+        var me = api("this_device"), full = String(me.unquotedpath || me.path).replace(/"/g, ""), path = full.split(" ").slice(0, 3).join(" ");
+        if (!/^live_set tracks \d+ devices \d+$/.test(full)) throw new Error("not on a track of its own (in a rack?): " + full);   // rule 35
+        var tr = api(path), n = tr.getcount("clip_slots"), slot = -1, i, s;
+        for (i = 0; i < n; i++) { s = api(path + " clip_slots " + i); if (!(+s.get("has_clip"))) { slot = i; break; } }
+        if (slot < 0) { api("live_set").call("create_scene", -1); slot = n; }
+        s = api(path + " clip_slots " + slot);
+        s.call("create_clip", j.beats);
+        var c = api(path + " clip_slots " + slot + " clip");
+        if (parseInt(c.id, 10)) {
+            c.set("name", DEVICE_NAME + " " + j.bars + (j.bars === 1 ? " bar" : " bars"));
+            // 11 Dec 2026 (Jose, release pass: Live printed "set_notes is deprecated since Live 11.0" on Print): Live 11+'s
+            // add_new_notes with a dictionary (as Bora 0.5.25, seen in Live); the old calls only if it throws (an older Live).
+            var nArr = [], nAdded = false;
+            for (i = 0; i < j.notes.length; i++) nArr.push({pitch: j.notes[i].p, start_time: +pf(j.notes[i].t / 480), duration: +pf(j.notes[i].d / 480), velocity: j.notes[i].v, mute: 0});
+            try { if (nArr.length) c.call("add_new_notes", {notes: nArr}); nAdded = true; } catch (eN) {}
+            if (!nAdded) {
+                c.call("set_notes"); c.call("notes", j.notes.length);
+                for (i = 0; i < j.notes.length; i++) c.call("note", j.notes[i].p, pf(j.notes[i].t / 480), pf(j.notes[i].d / 480), j.notes[i].v, 0);
+                c.call("done");
+            }
+            res = j.notes.length + " notes > slot " + (slot + 1);
+        } else res = "print failed: no clip made (a MIDI track?)";
+    } catch (e) { post(DEVICE_NAME + ": print failed: " + e + "\n"); }
+    for (var k = 0; k < made.length; k++) { try { made[k].path = "live_set"; } catch (e2) {} }
+    pSay(res);
+}
+
+// a start or a locate at song time T: a reset, the first pulse plays the start chord. 0.2.20: a start arrives here
+// already CATCH_MS (25 ms) before the song time (ren_engine.js tick, as Virazon), so no extra catch here: a pulse at T
+// or later plays, on a start and on a jump alike (was: start = 12 ticks before T).
+function devRestart(T, start) {
+    var from = T - 0.5;
+    doneH = from; nk = stepFrom(from, rateT()); ak = outMode() === 3 ? stepFrom(from, arpT()) : -1; rq = false; hq = []; vq = []; vNow = null; playing = []; lastKey = "";
+    resetWalk();
+    devView(true);
+}
+function devStop() { hq = []; vq = []; vNow = null; playing = []; lastKey = ""; devView(true); devPads(true); }
+// restart (button, Push), a slot recall, init: a reset on the next pulse
+function rst() { if (!ready) return; if (running) rq = true; else { resetWalk(); devView(true); devPads(true); } }
+function devRecalled() { rst(); }
+function devReady() {}
+
+// ---- the view and the window ----
+// "cg <25 effective codes> <mutated mask>" when the cells change; "vec <dx units> <dy units> <mode> <frozen>";
+// "gp <cell> <x> <y> <root pc> <major> <3 notes> <bass | -1> <move 0-7 | 0> <reset 0/1>" per pulse (at its time) and on
+// a change while stopped. The STAFF page (0.2.0) reads "gp" too: the move letter and the reset mark are for it.
+var viewLast = "";
+function effCodes() {
+    var a = [], mask = 0;
+    for (var i = 0; i < REN_NC; i++) { var e = renEff(walk, cells, i); a.push(renCellEncode(e)); if (walk.mut[i]) mask |= (1 << i); }
+    return {codes: a, mask: mask};
+}
+function devView(force) {
+    if (printing) return;                               // 0.2.6: no view while printing (nor its cache)
+    var e = effCodes(), cg = ["cg"].concat(e.codes, [e.mask]), vc = ["vec", vecU("dx", 12), vecU("dy", 8), clamp(gi("mode", 0), 0, 2), frozen];
+    var s = cg.join(" ") + "|" + vc.join(" ");
+    var eu = ["eu"], es = euSet(), k;                                     // 0.2.0 EUCLID page: "eu <6 x len fill off> <plr> <nsh> <mode>"
+    for (k = 0; k < 6; k++) eu.push(es[k][0], es[k][1], es[k][2]);
+    eu.push(gi("plro", 0), gi("nsho", 0), clamp(gi("mode", 0), 0, 2));
+    s += "|" + eu.join(" ");
+    if (force || s !== viewLast) { viewLast = s; vout.apply(null, cg); vout.apply(null, vc); vout.apply(null, eu); }
+    if (force || !running) {
+        var r = render();
+        vout("gp", walk.cell, walk.x, walk.y, renRootPc(walk.chord), walk.chord.maj, r.all[0], r.all[1], r.all[2], r.bass, lastMove, 0);
+    }
+}
+// the window's cell edits (ren_win.js): "wcell <cell> <m|t|v|u> <value> [1]"; one undo step per gesture (the moves of
+// one drag, the trailing 1, join the step their drag began)
+function wcell(i, kind, v, cont) {
+    if (!ready) return;
+    i = i | 0; kind = String(kind);
+    if (i < 0 || i >= REN_NC || !/^[mtvu]$/.test(kind)) return;
+    var name = cName(i), top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    function act() { cellSet(i, cellWith(i, kind, +v)); }
+    if (+cont && wDrag && wDrag === top && wDrag.w === name) {
+        undoOpen = null; act(); wDrag.n[name] = codes[i]; redoStack = [];
+    } else {
+        slots.finish(false); rndOrigin = null; rndCells = null;
+        undoBegin(); act(); wDrag = undoCommit();
+        if (wDrag) wDrag.w = name;
+    }
+    devView(false); devPads(false);
+}
+function whold() { if (ready) { frozen = frozen ? 0 : 1; devView(true); devPads(true); } }
+
+// ---- Push pad page (STATE "Push (P6; rule 23 table)"). Rows 1-8 from the top, pads 1-8 from the left.
+// Rows 1-5 pads 1-5 = the grid (a colour per move, empty dim, the playhead white, a mutating cell blinks on the
+// pulses). Tap = next move; hold = rows 6-8 edit that cell (row 6 move, row 7 transpose -12 -7 -5 0 +5 +7 +12,
+// row 8 pads 1-7 inversion -3..+3, pad 8 mutate cycle); Delete + cell = empty.
+// Rows 1-5 pads 6-8 = hand moves: P L R / N S H / reset, restart, hold / dx-, dx+, dy- / dy+.
+// Rows 6-8 with no cell held: row 6 Output, row 7 Inversion -3..+3, row 8 pad 1 rnd grid, pad 2 clear, pad 8 undo.
+// Shift: row 6 dx, row 7 dy (8 coarse values each), row 8 Rate (8 values). One pad action = one undo step.
+var L_DIM = 1, L_MID = 2, L_FULL = 3, L_WHITE = 4, L_GREY = 5, L_ACC = 6;
+function moveLv(m) { return m >= 1 && m <= 7 ? 6 + m : L_DIM; }
+var COARSE = ["0", "1/4", "1/2", "3/4", "1", "1 1/2", "2", "3"], RATE8 = [0, 1, 3, 4, 5, 6, 7, 9];
+var MOVE_W = ["none", "P", "L", "R", "N", "S", "H", "reset"], OUT_W = ["chord", "chord+bass", "bass", "arp", "strum"];
+var HAND = [[1, 2, 3], [4, 5, 6], [7, -1, -2], [-3, -4, -5], [-6, 0, 0]];   // >0 move, -1 restart, -2 hold, -3..-6 dx- dx+ dy- dy+
+var HAND_W = {"-1": "restart", "-2": "hold", "-3": "dx-", "-4": "dx+", "-5": "dy-", "-6": "dy+"};
+var shiftHeld = 0, delHeld = 0, heldCell = -1, lastPadKey = "", keepSent = false;
+var VEC_NAMES = renVecNames();
+function coarseIdx(c) { return VEC_NAMES.indexOf(COARSE[c]); }
+function fill64n(v) { var a = []; for (var i = 0; i < 64; i++) a.push(v); return a; }
+function devPads(force) {
+    if (printing) return;
+    padMeta(force);
+    if (!keepSent) { keepSent = true; pout("keeprows", 5, 6, 7); }   // presses on rows 6-8 while a cell is held do not end the hold
+    if (armedE()) { lastPadKey = ""; pout(["cells"].concat(fill64n(4))); return; }   // init armed: every pad white
+    if (rndHeldE) { lastPadKey = ""; rndPads(); return; }
+    var lv = fill64n(0), i, c, r;
+    for (i = 0; i < REN_NC; i++) {
+        var e = renEff(walk, cells, i), at = (i % 5) + 8 * Math.floor(i / 5);
+        lv[at] = moveLv(e.m);
+        if (e.u && running && blink) lv[at] = L_MID;
+        if (gridMode() && i === (running && vNow ? vNow[1] : walk.cell) && (running || !fresh)) lv[at] = L_WHITE;   // the cell sounding
+    }
+    if (heldCell >= 0) lv[(heldCell % 5) + 8 * Math.floor(heldCell / 5)] = L_WHITE;
+    for (r = 0; r < 5; r++) for (c = 0; c < 3; c++) {
+        var h = HAND[r][c], p = r * 8 + 5 + c;
+        lv[p] = h > 0 ? moveLv(h) : (h === -1 ? L_FULL : (h === -2 ? (frozen ? L_WHITE : L_DIM) : (h < -2 ? L_MID : 0)));
+    }
+    if (heldCell >= 0) {
+        var cl = cells[heldCell];
+        for (c = 0; c < 8; c++) lv[40 + c] = cl.m === c ? (c ? moveLv(c) : L_WHITE) : L_DIM;
+        for (c = 0; c < 7; c++) lv[48 + c] = cl.t === REN_TRANS[c] ? L_ACC : L_DIM;
+        for (c = 0; c < 7; c++) lv[56 + c] = cl.v === c - 3 ? L_ACC : L_DIM;
+        lv[63] = cl.u ? L_WHITE : L_DIM;
+    } else if (shiftHeld) {
+        var dx = gi("dx", 12), dy = gi("dy", 8), rt = gi("rate", 1);
+        for (c = 0; c < 8; c++) { lv[40 + c] = coarseIdx(c) === dx ? L_FULL : L_DIM; lv[48 + c] = coarseIdx(c) === dy ? L_FULL : L_DIM; lv[56 + c] = RATE8[c] === rt ? L_FULL : L_DIM; }
+    } else {
+        var o = outMode(), iv = clamp(gi("inv", 0), -3, 3);
+        for (c = 0; c < 5; c++) lv[40 + c] = o === c ? L_FULL : L_DIM;
+        for (c = 0; c < 7; c++) lv[48 + c] = iv === c - 3 ? L_ACC : L_DIM;
+        lv[56] = L_FULL; lv[57] = L_FULL;
+        lv[63] = undoStack.length ? L_GREY : 0;
+    }
+    var key = lv.join(",");
+    if (!force && key === lastPadKey) return;
+    lastPadKey = key;
+    pout(["cells"].concat(lv));
+    ocLeds();
+}
+var ocLast = "";
+function ocLeds() { var o = clamp(gi("oct", 0), -3, 3), s = (o < 3 ? 1 : 0) + " " + (o > -3 ? 1 : 0); if (s !== ocLast) { ocLast = s; pout("ocled", o < 3 ? 1 : 0, o > -3 ? 1 : 0); } }
+// 0.2.0 the Euclid knob page shows ONE move's rhythm (rule 23 few pages): Shift + a hand-move pad (P L R N S H) picks it
+var euPick = 0, euPickSent = -1, EU_L = ["P", "L", "R", "N", "S", "H"];
+function devPick(force) {
+    if (!force && euPick === euPickSent) return;
+    euPickSent = euPick;
+    var m = EU_L[euPick];
+    pout("pick", "Euclid", "Euclid " + m, m + " Length", m + " Fill", m + " Offset", "PLR Order", "NSH Order", "-", "-", "-");
+}
+function vecStep(name, d) { var v = clamp(gi(name, 0) + d, 0, VEC_U.length - 1); if (v !== gi(name, 0)) ctl(name, v); }
+function devPad(col, row, z) {
+    var i;
+    if (row < 5 && col < 5) {
+        i = row * 5 + col;
+        if (delHeld) { cellSet(i, renCell(0, 0, 0, 0)); return; }
+        cellSet(i, cellWith(i, "m", (cells[i].m + 1) % 8));
+        return;
+    }
+    if (row < 5) {
+        var h = HAND[row][col - 5];
+        if (shiftHeld && h >= 1 && h <= 6) { euPick = h - 1; devPick(false); return; }   // 0.2.0: Shift + P..H = the Euclid page shows it
+        if (h > 0) handMove(h);
+        else if (h === -1) rst();
+        else if (h === -2) { frozen = frozen ? 0 : 1; devView(true); }
+        else if (h === -3) vecStep("dx", -1);
+        else if (h === -4) vecStep("dx", 1);
+        else if (h === -5) vecStep("dy", -1);
+        else if (h === -6) vecStep("dy", 1);
+        return;
+    }
+    if (heldCell >= 0) {
+        i = heldCell;
+        if (row === 5) cellSet(i, cellWith(i, "m", col));
+        else if (row === 6 && col < 7) cellSet(i, cellWith(i, "t", REN_TRANS[col]));
+        else if (row === 7 && col < 7) cellSet(i, cellWith(i, "v", col - 3));
+        else if (row === 7 && col === 7) cellSet(i, cellWith(i, "u", (cells[i].u + 1) % 8));
+        return;
+    }
+    if (shiftHeld) {
+        if (row === 5) ctl("dx", coarseIdx(col));
+        else if (row === 6) ctl("dy", coarseIdx(col));
+        else if (row === 7) ctl("rate", RATE8[col]);
+        return;
+    }
+    if (row === 5 && col < 5) ctl("out", col);
+    else if (row === 6 && col < 7) ctl("inv", col - 3);
+    else if (row === 7) {
+        if (col === 0) { undoOpen = null; roll(/^cells$/); }
+        else if (col === 1) { undoOpen = null; cleargrid(); }
+        else if (col === 7) { undoOpen = null; padundo(); }
+    }
+}
+function devPadHold(col, row) {
+    if (row >= 5 || col >= 5) return;
+    heldCell = row * 5 + col;
+    devPads(true);
+}
+function devPadUp(col, row) { if (heldCell >= 0) { heldCell = -1; devPads(true); } }
+function padoct(d) {
+    if (!ready) return;
+    var o = clamp(gi("oct", 0) + ((+d) > 0 ? 1 : -1), -3, 3);
+    if (o === gi("oct", 0)) return;
+    undoBegin(); ctl("oct", o); undoCommit();
+    devPads(true);
+}
+function devShift(z) { shiftHeld = z ? 1 : 0; }
+function devDel(z) { delHeld = z ? 1 : 0; }
+function devLabKey() { return shiftHeld + "," + delHeld + "," + (heldCell >= 0 ? 1 : 0); }
+function devPadWords() {
+    var w = fill64n("-"), c, r;
+    // 0.2.14 (pack look finish P2): the 25 grid pads all said the same word, so the word is in the row's text and each
+    // pad shows its own cell number 1-25 (Delete held too: the row says "emptied")
+    for (c = 0; c < REN_NC; c++) w[(c % 5) + 8 * Math.floor(c / 5)] = String(c + 1);
+    for (r = 0; r < 5; r++) for (c = 0; c < 3; c++) { var h = HAND[r][c]; if (h) w[r * 8 + 5 + c] = h > 0 ? MOVE_W[h] : HAND_W[String(h)]; }
+    if (heldCell >= 0) {
+        for (c = 0; c < 8; c++) w[40 + c] = MOVE_W[c];
+        for (c = 0; c < 7; c++) w[48 + c] = (REN_TRANS[c] > 0 ? "+" : "") + REN_TRANS[c] + "_st";
+        for (c = 0; c < 7; c++) w[56 + c] = "inv_" + (c - 3);
+        w[63] = "mutate";
+    } else if (shiftHeld) {
+        for (c = 0; c < 8; c++) { w[40 + c] = "dx_" + COARSE[c].replace(" ", "_"); w[48 + c] = "dy_" + COARSE[c].replace(" ", "_"); w[56 + c] = RATE_NAMES_R[RATE8[c]]; }
+    } else {
+        for (c = 0; c < 5; c++) w[40 + c] = OUT_W[c];
+        for (c = 0; c < 7; c++) w[48 + c] = "inv_" + (c - 3);
+        w[56] = "rnd_grid"; w[57] = "clear"; w[63] = "undo";
+    }
+    return w;
+}
+var RATE_NAMES_R = ["1/1", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
+function devPadRows() {
+    var r = [];
+    // 0.2.14 (P2): the pads carry the cell numbers, the row's text carries the word and which cells they are
+    var g0 = delHeld ? "Delete_+_a_cell_(pads_1-5,_cells_%a-%b):_cell_emptied" : "Pads_1-5_=_grid_row_%_(cells_%a-%b):_tap_=_next_move,_hold_=_edit_the_cell_(rows_6-8)._";
+    var hands = ["Pads_6-8:_P_L_R", "Pads_6-8:_N_S_H", "Pads_6-8:_reset,_restart,_hold", "Pads_6-8:_dx-_dx+_dy-", "Pad_6:_dy+"];
+    for (var i = 0; i < 5; i++) r.push(g0.replace("%a", String(i * 5 + 1)).replace("%b", String(i * 5 + 5)).replace("%", String(i + 1)) + (delHeld ? "" : hands[i]));
+    if (heldCell >= 0) {
+        var n = "Cell_" + (Math.floor(heldCell / 5) + 1) + "," + (heldCell % 5 + 1);
+        r.push(n + ":_move_(none_P_L_R_N_S_H_reset)"); r.push(n + ":_transpose_-12_-7_-5_0_+5_+7_+12");
+        r.push(n + ":_inversion_-3..+3,_pad_8_mutate_(cycle)");
+    } else if (shiftHeld) {
+        r.push("dx:_0_1/4_1/2_3/4_1_1.5_2_3_cells"); r.push("dy:_0_1/4_1/2_3/4_1_1.5_2_3_cells"); r.push("Rate_(lit_=_now)");
+    } else {
+        r.push("Output:_chord_/_chord+bass_/_bass_/_arp_/_strum"); r.push("Inversion_-3..+3"); r.push("Pad_1_rnd_grid,_2_clear,_8_undo");
+    }
+    return r;
+}
+// ---- end src/ren_glue.js ----
+
+function notifydeleted() {
+    var chs = {};
+    for (var k in held) if (held.hasOwnProperty(k)) chs[Math.floor(k / 128)] = 1;
+    try { allOff(); for (var c in chs) midi(0xB0 + (+c), 123, 0); } catch (e) {}
+    if (initTask) { initTask.cancel(); try { initTask.freepeer(); } catch (e) {} initTask = null; }
+    if (uiTask) { uiTask.cancel(); try { uiTask.freepeer(); } catch (e) {} uiTask = null; }
+    if (storeTask) { storeTask.cancel(); try { storeTask.freepeer(); } catch (e) {} storeTask = null; }
+    if (printTask) { printTask.cancel(); try { printTask.freepeer(); } catch (e) {} printTask = null; }
+}
+function anything() {}
+</script><script id='src_tonnetz' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// ren_tonnetz.js (jsui) - Renglones TONNETZ page (0.2.2, STATE Spec "Views": "the triangular lattice of chords around
+// the current one, the current triangle lit, the last 8 chords as a fading trail; view only").
+// The lattice: a note at every point, a fifth to the right, a major third up-right, a minor third up-left; every
+// up-pointing triangle is a major chord, every down-pointing one a minor chord, and the moves P L R are the flips
+// across the triangle's three sides. The current chord's triangle is lit in the accent with its three notes, the last
+// 8 chords trail behind it, fading, joined by a line through their centres; the view keeps the current chord centred.
+// Each new chord is placed on the copy of its triangle nearest the last one, so the trail is the walk as it went.
+// in : gp <cell> <x> <y> <root pc> <major> <n1> <n2> <n3> <bass> <move> <reset> | vis <0|1>
+// Draws only when the chord changes; while the page is hidden only for a recording Mirror (6 Dec 2026). Display only.
+autowatch = 0;
+inlets = 1;
+outlets = 2; // 0 unused, 1 the version reply
+var BUILD_VERSION = "0.2.24"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("ren_tonnetz.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Renglones folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(1, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+var ACC = [0.66, 0.52, 0.90], WHITE = [0.92, 0.93, 0.95], DIMT = [0.56, 0.57, 0.60], LINE = [0.27, 0.28, 0.30];
+var TXT = [0.84, 0.86, 0.88], DARK = [0.08, 0.08, 0.09];
+var NOTE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+var TRAIL = 8, H3 = 0.8660254;
+// 0.2.12 (pack layout fix, Jose 6 Dec 20:38: "TONNETZ gets its page title like every page; C min must not sit on the
+// lattice note E"): the top band of the box (TOP: 18 of 165 px) holds no lattice; the page title (a comment) and the
+// chord's name stand in it, side by side. The lattice is drawn in [0, W] x [TOP, H].
+var TOP = 0, TOP_PX = 18, NAME_X = 52;
+var trail = [], shownOn = 1, dirty = false;              // trail[0] = the oldest; each {r, maj, i, j}
+function pc(i, j) { return (((7 * i + 4 * j) % 12) + 12) % 12; }
+// the triangle's three points and its centre, in lattice units (x right, y up)
+function tri(t) {
+    var p = t.maj ? [[t.i, t.j], [t.i + 1, t.j], [t.i, t.j + 1]] : [[t.i, t.j], [t.i + 1, t.j], [t.i + 1, t.j - 1]];
+    var cx = 0, cy = 0, k;
+    for (k = 0; k < 3; k++) { cx += (p[k][0] + p[k][1] / 2) / 3; cy += p[k][1] * H3 / 3; }
+    return {p: p, cx: cx, cy: cy};
+}
+// the copy of chord (r, maj) whose centre is nearest (x, y)
+function place(r, maj, x, y) {
+    var best = null, bd = 1e9, i, j;
+    for (j = -12; j <= 12; j++) for (i = -12; i <= 12; i++) {
+        if (pc(i, j) !== r) continue;
+        var c = tri({i: i, j: j, maj: maj}), d = (c.cx - x) * (c.cx - x) + (c.cy - y) * (c.cy - y);
+        if (d < bd - 1e-9) { bd = d; best = {r: r, maj: maj, i: i, j: j}; }
+    }
+    return best;
+}
+function gp(cell, x, y, root, maj, n1, n2, n3, bass, move, reset) {
+    var r = ((root | 0) % 12 + 12) % 12, m = (maj | 0) ? 1 : 0, last = trail.length ? trail[trail.length - 1] : null;
+    if (+reset) { trail = []; last = null; }
+    if (last && last.r === r && last.maj === m) return;
+    var c = last ? tri(last) : {cx: 0, cy: 0}, t = place(r, m, c.cx, c.cy);
+    trail.push(t);
+    if (trail.length > TRAIL) trail.shift();
+    redraw();
+}
+function redraw() { if (shownOn || (typeof VM_ON !== "undefined" && VM_ON)) VMG.redraw(); if (!shownOn) dirty = true; }   // 6 Dec 2026 (Parhelio 0.2.50): record while hidden; VM_ON = the recorder's flag (vm_rewrite), absent un-rewritten
+function vis(x) { shownOn = x ? 1 : 0; if (shownOn && dirty) { dirty = false; VMG.redraw(); } }
+function bang() {}
+function anything() {}
+function col(c, a) { VMG.set_source_rgba(c[0], c[1], c[2], a); }
+function size() { var w = 292, h = 165; try { var s = VM_sz(); if (s && s[0] > 0) { w = s[0]; h = s[1]; } } catch (e) {} return [w, h]; }
+function text(s, x, y, f) { VMG.select_font_face("Ableton Sans Medium"); VMG.set_font_size(f); VMG.move_to(x, y); VMG.text_path(String(s)); VMG.fill(); }
+// 6 Dec 2026 (Parhelio 0.2.50, Jose 19:35): everything is drawn INSIDE the box [0, W] x [0, H]. The device crops what
+// is drawn past its edge; a replayed recording cannot, and Parhelio refuses a picture drawn more than 25 % outside its
+// box. So lines are clipped to the box, triangles and the note dots that cross the edge are clipped as polygons (the
+// same picture inside the box), and a note name is drawn only when it starts inside the box.
+function clipSeg(x0, y0, x1, y1, W, H) {         // a line clipped to the box; null = nothing inside
+    var dx = x1 - x0, dy = y1 - y0, t0 = 0, t1 = 1, p = [-dx, dx, -dy, dy], q = [x0, W - x0, y0 - TOP, H - y0], k, r;
+    for (k = 0; k < 4; k++) {
+        if (p[k] === 0) { if (q[k] < 0) return null; continue; }
+        r = q[k] / p[k];
+        if (p[k] < 0) { if (r > t1) return null; if (r > t0) t0 = r; }
+        else { if (r < t0) return null; if (r < t1) t1 = r; }
+    }
+    return [x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy];
+}
+function clipPoly(pts, W, H) {                   // a polygon clipped to the box (each side in turn)
+    var sides = [[0, 0, 1], [0, W, -1], [1, TOP, 1], [1, H, -1]], out = pts, k, i, a, b, ia, ib, t, res;
+    for (k = 0; k < 4 && out.length; k++) {
+        var ax = sides[k][0], lim = sides[k][1], sg = sides[k][2];
+        res = [];
+        for (i = 0; i < out.length; i++) {
+            a = out[i]; b = out[(i + 1) % out.length];
+            ia = (a[ax] - lim) * sg >= 0; ib = (b[ax] - lim) * sg >= 0;
+            if (ia) res.push(a);
+            if (ia !== ib) {
+                t = (lim - a[ax]) / (b[ax] - a[ax]);
+                res.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]);
+            }
+        }
+        out = res;
+    }
+    return out;
+}
+function poly(pts) {                             // the outline of a polygon, closed as the triangles were
+    if (pts.length < 3) return false;
+    VMG.move_to(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) VMG.line_to(pts[i][0], pts[i][1]);
+    VMG.line_to(pts[0][0], pts[0][1]);
+    return true;
+}
+function line(x0, y0, x1, y1, W, H) {            // one stroked line, the part inside the box
+    var c = clipSeg(x0, y0, x1, y1, W, H);
+    if (!c) return;
+    VMG.move_to(c[0], c[1]); VMG.line_to(c[2], c[3]); VMG.stroke();
+}
+function dot(x, y, w, h, W, H) {                 // an ellipse; one crossing the edge as a clipped 48-gon
+    if (x >= 0 && y >= 0 && x + w <= W && y + h <= H) { if (y >= TOP) { VMG.ellipse(x, y, w, h); VMG.fill(); return; } }
+    var pts = [], n = 48, k, a;
+    for (k = 0; k < n; k++) { a = 2 * Math.PI * k / n; pts.push([x + w / 2 + Math.cos(a) * w / 2, y + h / 2 + Math.sin(a) * h / 2]); }
+    if (poly(clipPoly(pts, W, H))) VMG.fill();
+}
+function vm_paint0() {
+    var z = size(), W = z[0], H = z[1], E = Math.max(8, Math.min(W / 7.5, H / 4.2)), i, j, k, S = H / 165;
+    TOP = TOP_PX * S;
+    var cur = trail.length ? trail[trail.length - 1] : {r: 0, maj: 1, i: 0, j: 0}, C = tri(cur);
+    function SX(x, y) { return W / 2 + (x - C.cx) * E; }
+    function SY(y) { return H / 2 - (y - C.cy) * E; }
+    function PX(p) { return SX(p[0] + p[1] / 2); }
+    function PY(p) { return SY(p[1] * H3); }
+    function path(p) { return poly(clipPoly([[PX(p[0]), PY(p[0])], [PX(p[1]), PY(p[1])], [PX(p[2]), PY(p[2])]], W, H)); }
+    var jr = Math.ceil(H / (2 * E * H3)) + 1, ir = Math.ceil(W / (2 * E)) + jr + 2;
+    var j0 = Math.round(C.cy / H3), i0 = Math.round(C.cx - j0 / 2);
+    // the lattice: three sides from every point
+    VMG.set_line_width(1);
+    col(LINE, 1);
+    for (j = j0 - jr; j <= j0 + jr; j++) for (i = i0 - ir; i <= i0 + ir; i++) {
+        var a = [i, j], b = [[i + 1, j], [i, j + 1], [i + 1, j - 1]];
+        if (PX(a) < -E || PX(a) > W + E || PY(a) < -E || PY(a) > H + E) continue;
+        for (k = 0; k < 3; k++) line(PX(a), PY(a), PX(b[k]), PY(b[k]), W, H);
+    }
+    // the trail: older chords fading, joined through their centres
+    for (k = 0; k < trail.length - 1; k++) {
+        var age = trail.length - 1 - k, t = tri(trail[k]);
+        col(ACC, 0.42 * (1 - age / (TRAIL + 1))); if (path(t.p)) VMG.fill();
+    }
+    if (trail.length > 1) {
+        col(ACC, 0.7); VMG.set_line_width(Math.max(1, E / 18));
+        for (k = 0; k < trail.length - 1; k++) {
+            var u = tri(trail[k]), v = tri(trail[k + 1]);
+            line(SX(u.cx), SY(u.cy), SX(v.cx), SY(v.cy), W, H);
+        }
+        VMG.set_line_width(1);
+    }
+    // the chord now
+    col(ACC, 0.95); if (path(C.p)) VMG.fill();
+    // the notes at the points
+    var fs = Math.max(6, Math.min(11, E * 0.3));
+    for (j = j0 - jr; j <= j0 + jr; j++) for (i = i0 - ir; i <= i0 + ir; i++) {
+        var q = [i, j], x = PX(q), y = PY(q);
+        if (x < -2 || x > W + 2 || y < -2 || y > H + 2) continue;
+        var on = false;
+        for (k = 0; k < 3; k++) if (C.p[k][0] === i && C.p[k][1] === j) on = true;
+        col(on ? WHITE : DARK, 1); dot(x - fs * 0.9, y - fs * 0.75, fs * 1.8, fs * 1.5, W, H);
+        var nm = NOTE[pc(i, j)], tx = x - nm.length * fs * 0.29, ty = y + fs * 0.36;
+        if (tx < 0 || tx > W || ty < 0 || ty > H) continue;   // a name starting outside the box: not drawn (the device cut it)
+        if (ty - fs * 0.8 < TOP) continue;                      // 0.2.12: nor one reaching into the title band
+        col(on ? DARK : DIMT, 1); text(nm, tx, ty, fs);
+    }
+    // the chord's name: in the title band, right of the page title (0.2.12; was top left, over the lattice)
+    col(ACC, 1); text(NOTE[cur.r] + (cur.maj ? " maj" : " min"), NAME_X * S, 11 * S, Math.max(6, 9.5 * S));
+}
+
+
+// ---- vm shim (Mirror device views, family code vm_rewrite.py): records this box's drawing for Mirror ----
+var VM_ON = 0, VM_DEV = 0, VM_NAME = "", VM_OPS = null, VM_LAST = "", VM_DRAW = 1, VM_T = null, VM_PEND = 0, VM_MS = 40,
+    VM_SZC = null, VM_TM = {}, VM_FS = 10, VM_FB = 0, VM_CAP = {butt: 0, round: 1, square: 2}, VM_JOIN = {miter: 0, round: 1, bevel: 2};
+function VM_r(a) { if (VM_OPS) for (var i = 0; i < a.length; i++) VM_OPS.push(typeof a[i] === "number" ? Math.round(a[i] * 1000) / 1000 : a[i]); }
+var VMG = {
+    redraw: function () { if (!VM_DRAW) return; mgraphics.redraw(); if (VM_ON) VM_soon(); },   // a repaint asked for = a recording soon (none from inside a recording)
+    set_source_rgba: function (r, g, b, a) {
+        if (r && r.length) { a = r[3]; b = r[2]; g = r[1]; r = r[0]; }   // a colour given as one array
+        VM_r([1, r, g, b, a === undefined ? 1 : a]); if (VM_DRAW) mgraphics.set_source_rgba(r, g, b, a === undefined ? 1 : a);
+    },
+    set_source_rgb: function (r, g, b) { VM_r([1, r, g, b, 1]); if (VM_DRAW) mgraphics.set_source_rgb(r, g, b); },
+    set_line_width: function (w) { VM_r([2, w]); if (VM_DRAW) mgraphics.set_line_width(w); },
+    move_to: function (x, y) { VM_r([3, x, y]); if (VM_DRAW) mgraphics.move_to(x, y); },
+    line_to: function (x, y) { VM_r([4, x, y]); if (VM_DRAW) mgraphics.line_to(x, y); },
+    curve_to: function (a, b, c, d, e, f) { VM_r([5, a, b, c, d, e, f]); if (VM_DRAW) mgraphics.curve_to(a, b, c, d, e, f); },
+    rectangle: function (x, y, w, h) { VM_r([6, x, y, w, h]); if (VM_DRAW) mgraphics.rectangle(x, y, w, h); },
+    rectangle_rounded: function (x, y, w, h, rx, ry) { VM_r([7, x, y, w, h, rx, ry === undefined ? rx : ry]); if (VM_DRAW) mgraphics.rectangle_rounded(x, y, w, h, rx, ry === undefined ? rx : ry); },
+    ellipse: function (x, y, w, h) { VM_r([8, x, y, w, h]); if (VM_DRAW) mgraphics.ellipse(x, y, w, h); },
+    arc: function (x, y, r, a0, a1) { VM_r([9, x, y, r, a0, a1]); if (VM_DRAW) mgraphics.arc(x, y, r, a0, a1); },
+    fill: function () { VM_r([10]); if (VM_DRAW) mgraphics.fill(); },
+    stroke: function () { VM_r([11]); if (VM_DRAW) mgraphics.stroke(); },
+    fill_preserve: function () { VM_r([19]); if (VM_DRAW) mgraphics.fill_preserve(); },
+    stroke_preserve: function () { VM_r([20]); if (VM_DRAW) mgraphics.stroke_preserve(); },
+    set_font_size: function (s) { VM_FS = Number(s) || VM_FS; VM_r([12, s]); if (VM_DRAW) mgraphics.set_font_size(s); },
+    select_font_face: function (f) { VM_FB = /bold/i.test(String(f)) ? 1 : 0; VM_r([13, VM_FB]); if (VM_DRAW) mgraphics.select_font_face(f); },
+    text_measure: function (t) {                // recorder 3: outside Max's paint text_measure fails: the width measured on screen, else a guess
+        var k = VM_FS + "|" + VM_FB + "|" + t, r;
+        if (VM_DRAW) { r = mgraphics.text_measure(t); if (r && r.length) VM_TM[k] = [r[0], r[1]]; return r; }
+        return VM_TM[k] || [String(t).length * VM_FS * (VM_FB ? 0.6 : 0.55), VM_FS];
+    },
+    text_path: function (t) { VM_r([14, String(t)]); if (VM_DRAW) mgraphics.text_path(t); },
+    show_text: function (t) { VM_r([14, String(t), 10]); if (VM_DRAW) mgraphics.show_text(t); },   // recorded as text_path + fill: the same picture
+    scale: function (x, y) { VM_r([15, x, y]); if (VM_DRAW) mgraphics.scale(x, y); },
+    translate: function (x, y) { VM_r([16, x, y]); if (VM_DRAW) mgraphics.translate(x, y); },
+    set_line_cap: function (c) { VM_r([17, VM_CAP[c] || 0]); if (VM_DRAW) mgraphics.set_line_cap(c); },
+    set_line_join: function (j) { VM_r([18, VM_JOIN[j] || 0]); if (VM_DRAW) mgraphics.set_line_join(j); }
+};
+function VM_sz() {                              // recorder 3: mgraphics.size, kept from Max's own paint for the recording (outside it Max reports none)
+    var s = null;
+    if (VM_DRAW) { try { s = mgraphics.size; } catch (e) {} if (s && s[0] > 0) { VM_SZC = [s[0], s[1]]; return s; } }
+    if (VM_SZC) return [VM_SZC[0], VM_SZC[1]];   // recorder 3.1 (Bora chat 3 Dec): Max reporting no size (a mouse message to a display never drawn) = the kept size
+    return VM_DRAW ? s : [0, 0];
+}
+function VM_size() { var s = VM_sz(); return (s && s[0] > 0) ? [s[0], s[1]] : [0, 0]; }
+function vmon(on, dev, name, w, h) {             // the adapter: a Mirror shows this box (on 1, the device's id, the box's varname, its size from the layout table) or not
+    VM_ON = Number(on) ? 1 : 0; if (dev !== undefined) VM_DEV = dev | 0; if (name !== undefined) VM_NAME = String(name); VM_LAST = "";
+    if (!VM_SZC && Number(w) > 0 && Number(h) > 0) VM_SZC = [Number(w), Number(h)];   // recorder 3: a display never painted yet has a size
+    if (VM_ON) VM_soon(); else if (VM_T) { VM_T.cancel(); VM_PEND = 0; }
+}
+function VM_soon() {                             // at most one recording every VM_MS; the last change always gets one
+    if (VM_PEND) return;
+    if (!VM_T) VM_T = new Task(VM_rec, this);
+    VM_PEND = 1; VM_T.schedule(VM_MS);
+}
+function VM_rec() {                              // paint() once more, recorded and not drawn (visible on the device or not)
+    VM_PEND = 0;
+    if (!VM_ON) return;
+    var ops = [], z, key;
+    VM_OPS = ops; VM_DRAW = 0;
+    z = VM_size();                               // recorder 3: from the on-screen paint / the adapter (Max reports none here)
+    try { vm_paint0(); } catch (e) { VM_OPS = null; VM_DRAW = 1; return; } finally { VM_OPS = null; VM_DRAW = 1; }
+    key = z.join(",") + ":" + ops.join(",");
+    if (key === VM_LAST || !VM_DEV || !VM_NAME || !(z[0] > 0 && z[1] > 0)) return;   // the name comes from the adapter (a script may have its own "box"); no size = nothing sent
+    VM_LAST = key;
+    messnamed("thopa_vpush_srf", ["dvp", VM_DEV, VM_NAME, z[0], z[1]].concat(ops));
+}
+function vmouse(ev, x, y, shift) {               // Mirror's mouse on this box (x, y 0-1): this script's own handlers
+    var z = VM_size(), px = Number(x) * z[0], py = Number(y) * z[1], sh = Number(shift) ? 1 : 0, e = String(ev);
+    if (e === "c" && typeof onclick === "function") onclick(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "d" && typeof ondrag === "function") ondrag(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "u" && typeof ondrag === "function") ondrag(px, py, 0, 0, sh, 0, 0, 0);
+    else if (e === "k" && typeof ondblclick === "function") ondblclick(px, py, 1, 0, sh, 0, 0, 0);
+}
+function paint() { VM_sz(); vm_paint0(); }     // on screen: exactly as before (the size kept for the recording, recorder 3)
+function notifydeleted() {                       // family rule 7: no Task fires after the device is gone
+    VM_ON = 0; if (VM_T) { try { VM_T.cancel(); VM_T.freepeer(); } catch (e) {} VM_T = null; }
+    if (typeof vm_nd0 === "function") vm_nd0();
+}
+// ---- end vm shim ----
+</script><script id='src_view' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// ren_view.js (jsui) - Renglones GRID view (STATE Spec "Views"). The 5 x 5 cells, each with its move letter
+// (P L R N S H, R0 = reset, nothing = no move), a tick for a transpose (top, up / down) and an inversion (bottom),
+// a dot in the corner when the cell mutates (filled when it has mutated since the reset); the playhead as an exact dot
+// inside its cell, the vector (dx, dy) as an arrow from it. The readout: the chord playing now, big ("A min"), its notes
+// and bass, then the last chords, fading. 0.2.19: two boxes of this script, one per role (see layout()).
+// in : cg <25 codes> <mutated mask> | vec <dx units> <dy units> <mode 0 grid / 1 play> <frozen> |
+//      gp <cell> <x> <y> <root pc> <major> <n1> <n2> <n3> <bass | -1> <move> <reset> | vis <0|1>
+// Draws only on a change, and nothing while the page is hidden (rule 5). Display only: no clicks.
+autowatch = 0;
+inlets = 1;
+outlets = 2; // 0 unused, 1 the version reply
+var BUILD_VERSION = "0.2.24"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("ren_view.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Renglones folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(1, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+var ACC = [0.66, 0.52, 0.90], WHITE = [0.92, 0.93, 0.95], DIMT = [0.56, 0.57, 0.60], LINE = [0.27, 0.28, 0.30];
+var CELL = [0.19, 0.20, 0.22], TXT = [0.84, 0.86, 0.88];
+var MV = ["", "P", "L", "R", "N", "S", "H", "R0"];
+var NOTE = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+var U = 840, G = 5;
+var CODES = [], MUT = 0, DX = 840, DY = 420, MODE = 0, FROZEN = 0, PX = 0, PY = 0, CUR = 0;
+var ROOT = 0, MAJ = 1, NOTES = [48, 52, 55], BASS = -1, HIST = [], shownOn = 1, dirty = false;
+(function () { for (var i = 0; i < 25; i++) CODES.push(0); })();
+function redraw() { if (shownOn || (typeof VM_ON !== "undefined" && VM_ON)) VMG.redraw(); if (!shownOn) dirty = true; }   // 6 Dec 2026 (Parhelio 0.2.50): record while hidden; VM_ON = the recorder's flag (vm_rewrite), absent un-rewritten
+function cg() { var a = arrayfromargs(arguments); for (var i = 0; i < 25; i++) CODES[i] = a[i] | 0; MUT = a[25] | 0; redraw(); }
+function vec(dx, dy, mode, fr) { DX = +dx || 0; DY = +dy || 0; MODE = mode | 0; FROZEN = fr | 0; redraw(); }
+function gp(cell, x, y, root, maj, n1, n2, n3, bass, move, reset) {
+    CUR = cell | 0; PX = +x || 0; PY = +y || 0;
+    var name = NOTE[((root | 0) % 12 + 12) % 12] + ((maj | 0) ? " maj" : " min");
+    if (+reset) HIST = [];
+    if (!HIST.length || HIST[HIST.length - 1] !== name) { HIST.push(name); if (HIST.length > NHIST + 1) HIST.shift(); }   // the chord now + NHIST recents
+    ROOT = root | 0; MAJ = maj | 0; NOTES = [n1 | 0, n2 | 0, n3 | 0]; BASS = +bass;
+    redraw();
+}
+function vis(x) { shownOn = x ? 1 : 0; if (shownOn && dirty) { dirty = false; VMG.redraw(); } }
+function bang() {}
+function anything() {}
+function col(c, a) { VMG.set_source_rgba(c[0], c[1], c[2], a); }
+function size() { var w = 372, h = 71; try { var s = VM_sz(); if (s && s[0] > 0) { w = s[0]; h = s[1]; } } catch (e) {} return [w, h]; }
+// a cell code (ren_core.js renCellEncode): code - 1 = move | zig(transpose) << 3 | zig(inversion) << 8 | mutate << 11
+function zag(z) { return (z & 1) ? -(z + 1) / 2 : z / 2; }
+function dec(c) { var x = Math.max(0, (c | 0) - 1); return {m: x & 7, t: zag((x >> 3) & 31), v: zag((x >> 8) & 7), u: (x >> 11) & 7}; }
+function nn(p) { return p < 0 ? "-" : NOTE[p % 12] + (Math.floor(p / 12) - 2); }
+function text(s, x, y, f) { VMG.select_font_face("Ableton Sans Medium"); VMG.set_font_size(f); VMG.move_to(x, y); VMG.text_path(String(s)); VMG.fill(); }
+// 0.2.19 (Jose 8 Dec 18:49 / 18:52: "too much empty space around them"; replaces the 0.2.16-0.2.18 centring / cube
+// centre / lift): two boxes of this script on the GRID page, told apart by their jsarguments role:
+//   "grid": ONLY the 5 x 5 grid, as large as the box allows with PAD px round it (156 x 156 box: 30 px cells, 150 px),
+//           centred in the box; marks, letters, playhead and vector scale with the cell (K = cs / 13 from 20 px cells up)
+//   "read": ONLY the readout (chord name, its notes + bass, the last THREE chords), left-aligned at x 0, on fixed
+//           baselines (a longer text is set smaller by fitSize, never moved), so it stands still while playing
+//   none:   both in one box, the grid at the left (the render tests' single-box use)
+// LAY = this paint's layout (tests read it, never typed numbers).
+var ROLE = (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, i;
+    for (i = 1; i < a.length; i++) if (String(a[i]) === "grid" || String(a[i]) === "read") return String(a[i]); return ""; })();
+var GAP = 12, HSTEP = 52, NHIST = 3, EDGE = 3, ASC = 0.8, DESC = 0.2, PAD = 3;
+var FNAME = 15, FNOTES = 9, FHIST = 9, B0 = 13, DNOTES = 12, DHIST = 22;   // sizes; the name's baseline, notes / recents below it
+var LAY = {gx: 0.5, gy: 0.5, cs: 13, k: 1, tx: 0, right: 0, base: [0, 0, 0], bottom: 0};
+function tw(s, f) {                                         // text width at size f; -1 when nothing can be measured
+    VMG.select_font_face("Ableton Sans Medium"); VMG.set_font_size(f);
+    var r = null; try { r = VMG.text_measure(String(s)); } catch (e) {}
+    return (r && r[0] > 0) ? r[0] : -1;
+}
+function fitSize(s, f, room) {                              // f, or the largest size (0.5 pt steps, >= 5) whose width fits room
+    var w = tw(s, f);
+    while (w > room && f > 5) { f -= 0.5; w = tw(s, f); }
+    return f;
+}
+function layout(W, H) {
+    var cs = 0, side = 0, gx = 0, gy = 0, tx = 0;
+    if (ROLE !== "read") {
+        cs = ROLE === "grid" ? Math.floor((Math.min(W, H) - 2 * PAD) / G) : Math.floor((H - 1) / G);
+        side = G * cs;
+        gx = ROLE === "grid" ? (W - side) / 2 : 0.5;
+        gy = (H - side) / 2;
+        tx = gx + side + GAP;
+    }
+    LAY = {gx: gx, gy: gy, cs: cs, k: cs >= 20 ? cs / 13 : 1, tx: tx, right: W - EDGE, base: [B0, B0 + DNOTES, B0 + DHIST],
+           bottom: B0 + DHIST + DESC * FHIST};
+    return LAY;
+}
+function vm_paint0() {
+    var z = size(), L = layout(z[0], z[1]);
+    if (ROLE !== "read") paintGrid(L);
+    if (ROLE !== "grid") paintRead(L);
+}
+function paintGrid(L) {
+    var cs = L.cs, gx = L.gx, gy = L.gy, k = L.k, i;
+    VMG.set_line_width(k > 1 ? 1.5 : 1);
+    for (i = 0; i < 25; i++) {
+        var c = dec(CODES[i]), x = gx + (i % G) * cs, y = gy + Math.floor(i / G) * cs, cur = MODE === 0 && i === CUR;
+        col(c.m ? CELL : [0.13, 0.135, 0.145], 1); VMG.rectangle(x + 0.5, y + 0.5, cs - 1, cs - 1); VMG.fill();
+        if (cur) { col(ACC, 0.9); VMG.rectangle(x + 0.5, y + 0.5, cs - 1, cs - 1); VMG.stroke(); }
+        if (c.m) { col(c.m === 7 ? DIMT : TXT, 1); text(MV[c.m], x + cs / 2 - (c.m === 7 ? 5 : 3) * k, y + cs / 2 + 3.5 * k, 9 * k); }
+        if (c.t) { col(ACC, 1); VMG.move_to(x + 2 * k, y + (c.t > 0 ? 4 : 2) * k); VMG.line_to(x + 4 * k, y + (c.t > 0 ? 2 : 4) * k); VMG.line_to(x + 6 * k, y + (c.t > 0 ? 4 : 2) * k); VMG.stroke(); }
+        if (c.v) { col(WHITE, 0.8); VMG.rectangle(x + 2 * k, y + cs - 3 * k, Math.min(cs - 4, 2 * Math.abs(c.v)) * k, k); VMG.fill(); }
+        if (c.u) { col(ACC, 1); VMG.ellipse(x + cs - 5 * k, y + 2 * k, 3 * k, 3 * k); if ((MUT >> i) & 1) VMG.fill(); else VMG.stroke(); }
+    }
+    col(LINE, 1); VMG.rectangle(gx, gy, G * cs, G * cs); VMG.stroke();
+    if (MODE === 0) {                                      // the playhead, exact, and the vector
+        var px = gx + PX / U * cs, py = gy + PY / U * cs, ex = px + DX / U * cs, ey = py + DY / U * cs;
+        col(WHITE, 0.95); VMG.ellipse(px - 2 * k, py - 2 * k, 4 * k, 4 * k); VMG.fill();
+        if (DX || DY) {
+            var len = Math.sqrt((ex - px) * (ex - px) + (ey - py) * (ey - py)), ux = (ex - px) / len, uy = (ey - py) / len;
+            col(FROZEN ? DIMT : ACC, 0.9); VMG.move_to(px, py); VMG.line_to(ex, ey); VMG.stroke();
+            VMG.move_to(ex, ey); VMG.line_to(ex - (4 * ux + 2.5 * uy) * k, ey - (4 * uy - 2.5 * ux) * k);
+            VMG.line_to(ex - (4 * ux - 2.5 * uy) * k, ey - (4 * uy + 2.5 * ux) * k); VMG.line_to(ex, ey); VMG.fill();   // no close_path: not in the Mirror recorder
+        }
+    }
+}
+function paintRead(L) {
+    var tx = L.tx, room = L.right - tx, s, i;               // the chord now, its notes, the last chords
+    s = NOTE[(ROOT % 12 + 12) % 12] + (MAJ ? " maj" : " min");
+    col(ACC, 1); text(s, tx, L.base[0], fitSize(s, FNAME, room));
+    s = nn(NOTES[0]) + "  " + nn(NOTES[1]) + "  " + nn(NOTES[2]) + (BASS >= 0 ? "   bass " + nn(BASS) : "");
+    col(TXT, 1); text(s, tx, L.base[1], fitSize(s, FNOTES, room));
+    // 0.2.12 (pack layout fix D2, Jose 6 Dec 20:38): the mode word ("grid", top right) is gone: the Mode menu says it;
+    // a held grid still shows as the dimmed vector arrow
+    var hx = tx;                                            // 0.2.17: the last THREE chords (Jose 12:12), newest first
+    for (i = HIST.length - 2; i >= 0 && i >= HIST.length - 1 - NHIST; i--) {
+        col(DIMT, 1 - (HIST.length - 2 - i) * 0.2); text(HIST[i], hx, L.base[2], fitSize(HIST[i], FHIST, L.right - hx)); hx += HSTEP;
+    }
+}
+
+
+// ---- vm shim (Mirror device views, family code vm_rewrite.py): records this box's drawing for Mirror ----
+var VM_ON = 0, VM_DEV = 0, VM_NAME = "", VM_OPS = null, VM_LAST = "", VM_DRAW = 1, VM_T = null, VM_PEND = 0, VM_MS = 40,
+    VM_SZC = null, VM_TM = {}, VM_FS = 10, VM_FB = 0, VM_CAP = {butt: 0, round: 1, square: 2}, VM_JOIN = {miter: 0, round: 1, bevel: 2};
+function VM_r(a) { if (VM_OPS) for (var i = 0; i < a.length; i++) VM_OPS.push(typeof a[i] === "number" ? Math.round(a[i] * 1000) / 1000 : a[i]); }
+var VMG = {
+    redraw: function () { if (!VM_DRAW) return; mgraphics.redraw(); if (VM_ON) VM_soon(); },   // a repaint asked for = a recording soon (none from inside a recording)
+    set_source_rgba: function (r, g, b, a) {
+        if (r && r.length) { a = r[3]; b = r[2]; g = r[1]; r = r[0]; }   // a colour given as one array
+        VM_r([1, r, g, b, a === undefined ? 1 : a]); if (VM_DRAW) mgraphics.set_source_rgba(r, g, b, a === undefined ? 1 : a);
+    },
+    set_source_rgb: function (r, g, b) { VM_r([1, r, g, b, 1]); if (VM_DRAW) mgraphics.set_source_rgb(r, g, b); },
+    set_line_width: function (w) { VM_r([2, w]); if (VM_DRAW) mgraphics.set_line_width(w); },
+    move_to: function (x, y) { VM_r([3, x, y]); if (VM_DRAW) mgraphics.move_to(x, y); },
+    line_to: function (x, y) { VM_r([4, x, y]); if (VM_DRAW) mgraphics.line_to(x, y); },
+    curve_to: function (a, b, c, d, e, f) { VM_r([5, a, b, c, d, e, f]); if (VM_DRAW) mgraphics.curve_to(a, b, c, d, e, f); },
+    rectangle: function (x, y, w, h) { VM_r([6, x, y, w, h]); if (VM_DRAW) mgraphics.rectangle(x, y, w, h); },
+    rectangle_rounded: function (x, y, w, h, rx, ry) { VM_r([7, x, y, w, h, rx, ry === undefined ? rx : ry]); if (VM_DRAW) mgraphics.rectangle_rounded(x, y, w, h, rx, ry === undefined ? rx : ry); },
+    ellipse: function (x, y, w, h) { VM_r([8, x, y, w, h]); if (VM_DRAW) mgraphics.ellipse(x, y, w, h); },
+    arc: function (x, y, r, a0, a1) { VM_r([9, x, y, r, a0, a1]); if (VM_DRAW) mgraphics.arc(x, y, r, a0, a1); },
+    fill: function () { VM_r([10]); if (VM_DRAW) mgraphics.fill(); },
+    stroke: function () { VM_r([11]); if (VM_DRAW) mgraphics.stroke(); },
+    fill_preserve: function () { VM_r([19]); if (VM_DRAW) mgraphics.fill_preserve(); },
+    stroke_preserve: function () { VM_r([20]); if (VM_DRAW) mgraphics.stroke_preserve(); },
+    set_font_size: function (s) { VM_FS = Number(s) || VM_FS; VM_r([12, s]); if (VM_DRAW) mgraphics.set_font_size(s); },
+    select_font_face: function (f) { VM_FB = /bold/i.test(String(f)) ? 1 : 0; VM_r([13, VM_FB]); if (VM_DRAW) mgraphics.select_font_face(f); },
+    text_measure: function (t) {                // recorder 3: outside Max's paint text_measure fails: the width measured on screen, else a guess
+        var k = VM_FS + "|" + VM_FB + "|" + t, r;
+        if (VM_DRAW) { r = mgraphics.text_measure(t); if (r && r.length) VM_TM[k] = [r[0], r[1]]; return r; }
+        return VM_TM[k] || [String(t).length * VM_FS * (VM_FB ? 0.6 : 0.55), VM_FS];
+    },
+    text_path: function (t) { VM_r([14, String(t)]); if (VM_DRAW) mgraphics.text_path(t); },
+    show_text: function (t) { VM_r([14, String(t), 10]); if (VM_DRAW) mgraphics.show_text(t); },   // recorded as text_path + fill: the same picture
+    scale: function (x, y) { VM_r([15, x, y]); if (VM_DRAW) mgraphics.scale(x, y); },
+    translate: function (x, y) { VM_r([16, x, y]); if (VM_DRAW) mgraphics.translate(x, y); },
+    set_line_cap: function (c) { VM_r([17, VM_CAP[c] || 0]); if (VM_DRAW) mgraphics.set_line_cap(c); },
+    set_line_join: function (j) { VM_r([18, VM_JOIN[j] || 0]); if (VM_DRAW) mgraphics.set_line_join(j); }
+};
+function VM_sz() {                              // recorder 3: mgraphics.size, kept from Max's own paint for the recording (outside it Max reports none)
+    var s = null;
+    if (VM_DRAW) { try { s = mgraphics.size; } catch (e) {} if (s && s[0] > 0) { VM_SZC = [s[0], s[1]]; return s; } }
+    if (VM_SZC) return [VM_SZC[0], VM_SZC[1]];   // recorder 3.1 (Bora chat 3 Dec): Max reporting no size (a mouse message to a display never drawn) = the kept size
+    return VM_DRAW ? s : [0, 0];
+}
+function VM_size() { var s = VM_sz(); return (s && s[0] > 0) ? [s[0], s[1]] : [0, 0]; }
+function vmon(on, dev, name, w, h) {             // the adapter: a Mirror shows this box (on 1, the device's id, the box's varname, its size from the layout table) or not
+    VM_ON = Number(on) ? 1 : 0; if (dev !== undefined) VM_DEV = dev | 0; if (name !== undefined) VM_NAME = String(name); VM_LAST = "";
+    if (!VM_SZC && Number(w) > 0 && Number(h) > 0) VM_SZC = [Number(w), Number(h)];   // recorder 3: a display never painted yet has a size
+    if (VM_ON) VM_soon(); else if (VM_T) { VM_T.cancel(); VM_PEND = 0; }
+}
+function VM_soon() {                             // at most one recording every VM_MS; the last change always gets one
+    if (VM_PEND) return;
+    if (!VM_T) VM_T = new Task(VM_rec, this);
+    VM_PEND = 1; VM_T.schedule(VM_MS);
+}
+function VM_rec() {                              // paint() once more, recorded and not drawn (visible on the device or not)
+    VM_PEND = 0;
+    if (!VM_ON) return;
+    var ops = [], z, key;
+    VM_OPS = ops; VM_DRAW = 0;
+    z = VM_size();                               // recorder 3: from the on-screen paint / the adapter (Max reports none here)
+    try { vm_paint0(); } catch (e) { VM_OPS = null; VM_DRAW = 1; return; } finally { VM_OPS = null; VM_DRAW = 1; }
+    key = z.join(",") + ":" + ops.join(",");
+    if (key === VM_LAST || !VM_DEV || !VM_NAME || !(z[0] > 0 && z[1] > 0)) return;   // the name comes from the adapter (a script may have its own "box"); no size = nothing sent
+    VM_LAST = key;
+    messnamed("thopa_vpush_srf", ["dvp", VM_DEV, VM_NAME, z[0], z[1]].concat(ops));
+}
+function vmouse(ev, x, y, shift) {               // Mirror's mouse on this box (x, y 0-1): this script's own handlers
+    var z = VM_size(), px = Number(x) * z[0], py = Number(y) * z[1], sh = Number(shift) ? 1 : 0, e = String(ev);
+    if (e === "c" && typeof onclick === "function") onclick(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "d" && typeof ondrag === "function") ondrag(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "u" && typeof ondrag === "function") ondrag(px, py, 0, 0, sh, 0, 0, 0);
+    else if (e === "k" && typeof ondblclick === "function") ondblclick(px, py, 1, 0, sh, 0, 0, 0);
+}
+function paint() { VM_sz(); vm_paint0(); }     // on screen: exactly as before (the size kept for the recording, recorder 3)
+function notifydeleted() {                       // family rule 7: no Task fires after the device is gone
+    VM_ON = 0; if (VM_T) { try { VM_T.cancel(); VM_T.freepeer(); } catch (e) {} VM_T = null; }
+    if (typeof vm_nd0 === "function") vm_nd0();
+}
+// ---- end vm shim ----
+</script><script id='src_euview' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// ren_euview.js (jsui) - Renglones EUCLID view (0.2.0, STATE Spec "Views": "six rows (P L R N S H) of rhythm dots with
+// the playhead"). One row per move, 18 px apart (the strip's row grid, beside each row's Length / Fill / Offset): the
+// move's letter, then a dot per step of its rhythm (a hit filled, a rest a small ring), the step playing now framed in
+// white, and the moves that fired on it drawn bright for that pulse. A row with Length 0 is greyed out as "off".
+// in : eu <6 x len fill off> <plr order> <nsh order> <mode> | es <step | -1> <fired mask> | vis <0|1>
+// Draws only on a change, and nothing while the page is hidden (rule 5). Display only: no clicks.
+autowatch = 0;
+inlets = 1;
+outlets = 2; // 0 unused, 1 the version reply
+var BUILD_VERSION = "0.2.24"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("ren_euview.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Renglones folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(1, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+var ACC = [0.66, 0.52, 0.90], ACC_DARK = [0.26, 0.20, 0.36], WHITE = [0.92, 0.93, 0.95], DIMT = [0.56, 0.57, 0.60];
+var CELL = [0.19, 0.20, 0.22], TXT = [0.84, 0.86, 0.88];
+var LET = ["P", "L", "R", "N", "S", "H"];
+var EU = [[0, 1, 0], [8, 3, 0], [5, 2, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]], MODE = 0, STEP = -1, FIRED = 0;
+var shownOn = 1, dirty = false;
+function redraw() { if (shownOn || (typeof VM_ON !== "undefined" && VM_ON)) VMG.redraw(); if (!shownOn) dirty = true; }   // 6 Dec 2026 (Parhelio 0.2.50): record while hidden; VM_ON = the recorder's flag (vm_rewrite), absent un-rewritten
+function eu() {
+    var a = arrayfromargs(arguments), i;
+    for (i = 0; i < 6; i++) EU[i] = [a[3 * i] | 0, a[3 * i + 1] | 0, a[3 * i + 2] | 0];
+    MODE = a[20] | 0;
+    if (MODE !== 2) { STEP = -1; FIRED = 0; }
+    redraw();
+}
+function es(step, fired) { STEP = +step; FIRED = fired | 0; redraw(); }
+function vis(x) { shownOn = x ? 1 : 0; if (shownOn && dirty) { dirty = false; VMG.redraw(); } }
+function bang() {}
+function anything() {}
+function col(c, a) { VMG.set_source_rgba(c[0], c[1], c[2], a); }
+function size() { var w = 132, h = 105; try { var s = VM_sz(); if (s && s[0] > 0) { w = s[0]; h = s[1]; } } catch (e) {} return [w, h]; }
+function text(s, x, y, f) { VMG.select_font_face("Ableton Sans Medium"); VMG.set_font_size(f); VMG.move_to(x, y); VMG.text_path(String(s)); VMG.fill(); }
+// the same rhythm as ren_core.js renEuHit (hits spread evenly, the first on step 0, Offset turns it later)
+function hit(len, fill, off, step) {
+    if (len < 1) return 0;
+    fill = Math.min(fill, len);
+    if (fill < 1) return 0;
+    var s = ((step - (off % 16)) % len + len) % len;
+    return (s * fill) % len < fill ? 1 : 0;
+}
+function vm_paint0() {
+    var z = size(), W = z[0], H = z[1], rh = H / 6, lx = 1, dx0 = 12, i, k;
+    var pitch = Math.max(2, (W - dx0 - 1) / 16), r = Math.max(1, Math.min(rh * 0.28, pitch * 0.36));
+    for (i = 0; i < 6; i++) {
+        var e = EU[i], len = Math.max(0, Math.min(16, e[0])), cy = i * rh + rh / 2, on = MODE === 2;
+        var fired = on && ((FIRED >> i) & 1);
+        col(fired ? WHITE : (len ? (on ? ACC : TXT) : DIMT), 1);
+        text(LET[i], lx, cy + 3.5, 9);
+        if (!len) { col(DIMT, 0.6); text("off", dx0 + 2, cy + 3, 8); continue; }
+        var cur = on && STEP >= 0 ? STEP % len : -1;
+        for (k = 0; k < len; k++) {
+            var cx = dx0 + pitch * k + pitch / 2, h = hit(len, e[1], e[2], k);
+            if (h) { col(fired && k === cur ? WHITE : (on ? ACC : ACC_DARK), 1); VMG.ellipse(cx - r, cy - r, 2 * r, 2 * r); VMG.fill(); }
+            else { col(CELL, 1); VMG.ellipse(cx - r * 0.55, cy - r * 0.55, 1.1 * r, 1.1 * r); VMG.fill(); }
+            if (k === cur) { col(WHITE, 0.9); VMG.set_line_width(1); VMG.rectangle(cx - pitch / 2 + 0.5, cy - rh / 2 + 1, pitch - 1, rh - 2); VMG.stroke(); }
+        }
+    }
+}
+
+
+// ---- vm shim (Mirror device views, family code vm_rewrite.py): records this box's drawing for Mirror ----
+var VM_ON = 0, VM_DEV = 0, VM_NAME = "", VM_OPS = null, VM_LAST = "", VM_DRAW = 1, VM_T = null, VM_PEND = 0, VM_MS = 40,
+    VM_SZC = null, VM_TM = {}, VM_FS = 10, VM_FB = 0, VM_CAP = {butt: 0, round: 1, square: 2}, VM_JOIN = {miter: 0, round: 1, bevel: 2};
+function VM_r(a) { if (VM_OPS) for (var i = 0; i < a.length; i++) VM_OPS.push(typeof a[i] === "number" ? Math.round(a[i] * 1000) / 1000 : a[i]); }
+var VMG = {
+    redraw: function () { if (!VM_DRAW) return; mgraphics.redraw(); if (VM_ON) VM_soon(); },   // a repaint asked for = a recording soon (none from inside a recording)
+    set_source_rgba: function (r, g, b, a) {
+        if (r && r.length) { a = r[3]; b = r[2]; g = r[1]; r = r[0]; }   // a colour given as one array
+        VM_r([1, r, g, b, a === undefined ? 1 : a]); if (VM_DRAW) mgraphics.set_source_rgba(r, g, b, a === undefined ? 1 : a);
+    },
+    set_source_rgb: function (r, g, b) { VM_r([1, r, g, b, 1]); if (VM_DRAW) mgraphics.set_source_rgb(r, g, b); },
+    set_line_width: function (w) { VM_r([2, w]); if (VM_DRAW) mgraphics.set_line_width(w); },
+    move_to: function (x, y) { VM_r([3, x, y]); if (VM_DRAW) mgraphics.move_to(x, y); },
+    line_to: function (x, y) { VM_r([4, x, y]); if (VM_DRAW) mgraphics.line_to(x, y); },
+    curve_to: function (a, b, c, d, e, f) { VM_r([5, a, b, c, d, e, f]); if (VM_DRAW) mgraphics.curve_to(a, b, c, d, e, f); },
+    rectangle: function (x, y, w, h) { VM_r([6, x, y, w, h]); if (VM_DRAW) mgraphics.rectangle(x, y, w, h); },
+    rectangle_rounded: function (x, y, w, h, rx, ry) { VM_r([7, x, y, w, h, rx, ry === undefined ? rx : ry]); if (VM_DRAW) mgraphics.rectangle_rounded(x, y, w, h, rx, ry === undefined ? rx : ry); },
+    ellipse: function (x, y, w, h) { VM_r([8, x, y, w, h]); if (VM_DRAW) mgraphics.ellipse(x, y, w, h); },
+    arc: function (x, y, r, a0, a1) { VM_r([9, x, y, r, a0, a1]); if (VM_DRAW) mgraphics.arc(x, y, r, a0, a1); },
+    fill: function () { VM_r([10]); if (VM_DRAW) mgraphics.fill(); },
+    stroke: function () { VM_r([11]); if (VM_DRAW) mgraphics.stroke(); },
+    fill_preserve: function () { VM_r([19]); if (VM_DRAW) mgraphics.fill_preserve(); },
+    stroke_preserve: function () { VM_r([20]); if (VM_DRAW) mgraphics.stroke_preserve(); },
+    set_font_size: function (s) { VM_FS = Number(s) || VM_FS; VM_r([12, s]); if (VM_DRAW) mgraphics.set_font_size(s); },
+    select_font_face: function (f) { VM_FB = /bold/i.test(String(f)) ? 1 : 0; VM_r([13, VM_FB]); if (VM_DRAW) mgraphics.select_font_face(f); },
+    text_measure: function (t) {                // recorder 3: outside Max's paint text_measure fails: the width measured on screen, else a guess
+        var k = VM_FS + "|" + VM_FB + "|" + t, r;
+        if (VM_DRAW) { r = mgraphics.text_measure(t); if (r && r.length) VM_TM[k] = [r[0], r[1]]; return r; }
+        return VM_TM[k] || [String(t).length * VM_FS * (VM_FB ? 0.6 : 0.55), VM_FS];
+    },
+    text_path: function (t) { VM_r([14, String(t)]); if (VM_DRAW) mgraphics.text_path(t); },
+    show_text: function (t) { VM_r([14, String(t), 10]); if (VM_DRAW) mgraphics.show_text(t); },   // recorded as text_path + fill: the same picture
+    scale: function (x, y) { VM_r([15, x, y]); if (VM_DRAW) mgraphics.scale(x, y); },
+    translate: function (x, y) { VM_r([16, x, y]); if (VM_DRAW) mgraphics.translate(x, y); },
+    set_line_cap: function (c) { VM_r([17, VM_CAP[c] || 0]); if (VM_DRAW) mgraphics.set_line_cap(c); },
+    set_line_join: function (j) { VM_r([18, VM_JOIN[j] || 0]); if (VM_DRAW) mgraphics.set_line_join(j); }
+};
+function VM_sz() {                              // recorder 3: mgraphics.size, kept from Max's own paint for the recording (outside it Max reports none)
+    var s = null;
+    if (VM_DRAW) { try { s = mgraphics.size; } catch (e) {} if (s && s[0] > 0) { VM_SZC = [s[0], s[1]]; return s; } }
+    if (VM_SZC) return [VM_SZC[0], VM_SZC[1]];   // recorder 3.1 (Bora chat 3 Dec): Max reporting no size (a mouse message to a display never drawn) = the kept size
+    return VM_DRAW ? s : [0, 0];
+}
+function VM_size() { var s = VM_sz(); return (s && s[0] > 0) ? [s[0], s[1]] : [0, 0]; }
+function vmon(on, dev, name, w, h) {             // the adapter: a Mirror shows this box (on 1, the device's id, the box's varname, its size from the layout table) or not
+    VM_ON = Number(on) ? 1 : 0; if (dev !== undefined) VM_DEV = dev | 0; if (name !== undefined) VM_NAME = String(name); VM_LAST = "";
+    if (!VM_SZC && Number(w) > 0 && Number(h) > 0) VM_SZC = [Number(w), Number(h)];   // recorder 3: a display never painted yet has a size
+    if (VM_ON) VM_soon(); else if (VM_T) { VM_T.cancel(); VM_PEND = 0; }
+}
+function VM_soon() {                             // at most one recording every VM_MS; the last change always gets one
+    if (VM_PEND) return;
+    if (!VM_T) VM_T = new Task(VM_rec, this);
+    VM_PEND = 1; VM_T.schedule(VM_MS);
+}
+function VM_rec() {                              // paint() once more, recorded and not drawn (visible on the device or not)
+    VM_PEND = 0;
+    if (!VM_ON) return;
+    var ops = [], z, key;
+    VM_OPS = ops; VM_DRAW = 0;
+    z = VM_size();                               // recorder 3: from the on-screen paint / the adapter (Max reports none here)
+    try { vm_paint0(); } catch (e) { VM_OPS = null; VM_DRAW = 1; return; } finally { VM_OPS = null; VM_DRAW = 1; }
+    key = z.join(",") + ":" + ops.join(",");
+    if (key === VM_LAST || !VM_DEV || !VM_NAME || !(z[0] > 0 && z[1] > 0)) return;   // the name comes from the adapter (a script may have its own "box"); no size = nothing sent
+    VM_LAST = key;
+    messnamed("thopa_vpush_srf", ["dvp", VM_DEV, VM_NAME, z[0], z[1]].concat(ops));
+}
+function vmouse(ev, x, y, shift) {               // Mirror's mouse on this box (x, y 0-1): this script's own handlers
+    var z = VM_size(), px = Number(x) * z[0], py = Number(y) * z[1], sh = Number(shift) ? 1 : 0, e = String(ev);
+    if (e === "c" && typeof onclick === "function") onclick(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "d" && typeof ondrag === "function") ondrag(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "u" && typeof ondrag === "function") ondrag(px, py, 0, 0, sh, 0, 0, 0);
+    else if (e === "k" && typeof ondblclick === "function") ondblclick(px, py, 1, 0, sh, 0, 0, 0);
+}
+function paint() { VM_sz(); vm_paint0(); }     // on screen: exactly as before (the size kept for the recording, recorder 3)
+function notifydeleted() {                       // family rule 7: no Task fires after the device is gone
+    VM_ON = 0; if (VM_T) { try { VM_T.cancel(); VM_T.freepeer(); } catch (e) {} VM_T = null; }
+    if (typeof vm_nd0 === "function") vm_nd0();
+}
+// ---- end vm shim ----
+</script>
+<script id='core'>
+function CoreMake(ENGINE_SRC, VERSION, env) {
+  var Core = {log: [], playing: false, bpm: 100, songT: 0, hooks: {
+    note: function () {}, clear: function () {}, midi: function () {}, view: function () {}, pads: function () {}, slotview: function () {}}};
+  var E = null, t0 = 0, songAt0 = 0, midiSt = 0, midiD = [];
+  function TaskStub(fn, self) {
+    var id = null;
+    this.schedule = function (ms) { if (id !== null) env.clearTimeout(id); id = env.setTimeout(function () { id = null; fn.call(self); }, ms || 0); };
+    this.cancel = function () { if (id !== null) env.clearTimeout(id); id = null; };
+    this.freepeer = this.cancel; this.repeat = function () {};
+  }
+  function route(n, a) {
+    if (n === 6) {
+      if (a[0] === 'clear') Core.hooks.clear();
+      else { Core.log.push([a[0], a[1], a[2], a[3]]); Core.hooks.note(a[0], a[1], a[2], a[3]); }
+    } else if (n === 0) {
+      var b = a[0];
+      if (b >= 0x80) { midiSt = b; midiD = []; return; }
+      midiD.push(b);
+      if (midiD.length === 2) { Core.hooks.midi(midiSt, midiD[0], midiD[1]); midiD = []; }
+    } else if (n === 1) Core.hooks.view(a);
+    else if (n === 4) Core.hooks.pads(a);
+    else if (n === 3) Core.hooks.slotview(a);
+  }
+  function outletStub(n) {
+    var a = Array.prototype.slice.call(arguments, 1);
+    if (a.length === 1 && Array.isArray(a[0])) a = a[0];
+    route(n, a);
+  }
+  var ctx = {patcher: {getnamed: function (n) {
+    return {message: function (ty, v) { E.P[n] = v; E.p(n, v); }, getvalueof: function () { return E.P[n]; }};
+  }}};
+  E = (new Function("outlet", "Task", "post", "arrayfromargs", "messagename", "jsarguments",
+    ENGINE_SRC + "\nreturn {" + ["p", "init", "bang", "pos", "tempo", "res", "playst", "wd", "wset", "wmove", "wcell", "whold", "ctl", "initall", "dice", "rollMode", "padundo", "padredo", "pad", "padhold", "padup", "padshift", "paddel", "padrnd", "padoct", "padscene", "padscenehold", "edsync", "slot", "rst", "cleargrid", "rndseed", "wask", "DEFAULTS", "P", "REN_TRANS", "REN_MOVES"].map(function (k) { return k + ":" + k; }).join(",") +
+    ",isReady:function(){return ready;},cellsNow:function(){return cells;}};"))
+    .call(ctx, outletStub, TaskStub, function () {}, function (a) { return Array.prototype.slice.call(a); }, "",
+      ["ren_engine.js", "v" + VERSION]);
+  E.patcher = ctx.patcher;
+  for (var k in E.DEFAULTS) E.p(k, E.DEFAULTS[k][0]);
+  E.init();
+  Core.E = E;
+  Core.timeOf = function (ticks) { return t0 + (ticks - songAt0) / (Core.bpm * 8); };
+  Core.start = function () {
+    if (Core.playing) return;
+    Core.playing = true; t0 = env.now() + 0.05; songAt0 = 0; Core.songT = 0; Core.log = [];
+    E.playst(1); E.tempo(Core.bpm); E.res(480);
+  };
+  Core.step = function () {
+    if (!Core.playing) return;
+    var s = songAt0 + (env.now() - t0) * Core.bpm * 8;
+    if (s < 0) return;
+    Core.songT = s; E.pos(s); E.bang();
+  };
+  Core.stop = function () {
+    if (!Core.playing) return;
+    Core.playing = false; E.playst(0); E.pos(Core.songT); E.bang(); E.bang();
+  };
+  Core.setBpm = function (b) {
+    b = Math.max(40, Math.min(240, +b || 100));
+    if (Core.playing) { songAt0 = Core.songT; t0 = env.now(); }
+    Core.bpm = b; E.tempo(b);
+  };
+  // a tour stop: every setting back to its default (the cells too), then the stop's own
+  Core.apply = function (s) {
+    E.initall();
+    for (var k in s.set) E.ctl(k, s.set[k]);
+    if (s.bpm) Core.setBpm(s.bpm);
+    for (var i = 0; i < s.act.length; i++) {
+      var a = s.act[i];
+      if (a === 'cleargrid') E.cleargrid();
+      else if (a[0] === 'seed') E.rndseed(a[1]);
+      else if (a[0] === 'roll') E.rollMode(a[1]);
+    }
+  };
+  return Core;
+}
+</script><script id='ui'>var VERSION="0.2.24";var META={"mode": {"long": "Mode", "sec": "grid", "init": 0, "mn": 0, "mx": 2, "enum": ["Grid", "Play", "Euclid"]}, "rate": {"long": "Rate", "sec": "grid", "init": 1, "mn": 0, "mx": 9, "enum": ["1/1", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]}, "dx": {"long": "dx", "sec": "grid", "init": 12, "mn": 0, "mx": 43, "enum": ["0", "1/8", "1/7", "1/6", "1/5", "1/4", "1/3", "3/8", "1/2", "5/8", "3/4", "7/8", "1", "1 1/8", "1 1/4", "1 3/8", "1 1/2", "1 5/8", "1 3/4", "1 7/8", "2", "2 1/8", "2 1/4", "2 3/8", "2 1/2", "2 5/8", "2 3/4", "2 7/8", "3", "3 1/8", "3 1/4", "3 3/8", "3 1/2", "3 5/8", "3 3/4", "3 7/8", "4", "4 1/8", "4 1/4", "4 3/8", "4 1/2", "4 5/8", "4 3/4", "4 7/8"]}, "dy": {"long": "dy", "sec": "grid", "init": 8, "mn": 0, "mx": 43, "enum": ["0", "1/8", "1/7", "1/6", "1/5", "1/4", "1/3", "3/8", "1/2", "5/8", "3/4", "7/8", "1", "1 1/8", "1 1/4", "1 3/8", "1 1/2", "1 5/8", "1 3/4", "1 7/8", "2", "2 1/8", "2 1/4", "2 3/8", "2 1/2", "2 5/8", "2 3/4", "2 7/8", "3", "3 1/8", "3 1/4", "3 3/8", "3 1/2", "3 5/8", "3 3/4", "3 7/8", "4", "4 1/8", "4 1/4", "4 3/8", "4 1/2", "4 5/8", "4 3/4", "4 7/8"]}, "ckind": {"long": "Clear Kind", "sec": "grid", "init": 1, "mn": 0, "mx": 2, "enum": ["empty", "random", "random + mutate"]}, "root": {"long": "Root", "sec": "grid", "init": 0, "mn": 0, "mx": 11, "enum": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]}, "smode": {"long": "Start Mode", "sec": "grid", "init": 0, "mn": 0, "mx": 1, "enum": ["major", "minor"]}, "nmove": {"long": "Notes As Moves", "sec": "grid", "init": 0, "mn": 0, "mx": 2, "enum": ["auto", "on", "off"]}, "bon": {"long": "Bass On", "sec": "sound", "init": 1, "mn": 0, "mx": 1, "enum": ["off", "on"]}, "boct": {"long": "Bass Octave", "sec": "sound", "init": 0, "mn": 0, "mx": 1, "enum": ["-1 oct", "-2 oct"]}, "arate": {"long": "Arp Rate", "sec": "sound", "init": 7, "mn": 0, "mx": 9, "enum": ["1/1", "1/2", "1/2T", "1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32"]}, "aord": {"long": "Arp Order", "sec": "sound", "init": 0, "mn": 0, "mx": 3, "enum": ["up", "down", "up-down", "random"]}, "strum": {"long": "Strum", "sec": "sound", "init": 30, "mn": 0, "mx": 200, "unit": 2}, "sdir": {"long": "Strum Dir", "sec": "sound", "init": 0, "mn": 0, "mx": 1, "enum": ["up", "down"]}, "out": {"long": "Output", "sec": "sound", "init": 1, "mn": 0, "mx": 4, "enum": ["Chord", "Chord + Bass", "Bass", "Arp", "Strum"]}, "gate": {"long": "Gate", "sec": "sound", "init": 20, "mn": 0, "mx": 20, "enum": ["5 %", "10 %", "15 %", "20 %", "25 %", "30 %", "35 %", "40 %", "45 %", "50 %", "55 %", "60 %", "65 %", "70 %", "75 %", "80 %", "85 %", "90 %", "95 %", "100 %", "Legato"]}, "retrig": {"long": "Retrigger", "sec": "sound", "init": 0, "mn": 0, "mx": 1, "enum": ["off", "on"]}, "vel": {"long": "Velocity", "sec": "sound", "init": 100, "mn": 1, "mx": 127, "unit": 0}, "swing": {"long": "Swing", "sec": "sound", "init": 50, "mn": 50, "mx": 75, "unit": 5}, "regen": {"long": "Reset Every", "sec": "sound", "init": 0, "mn": 0, "mx": 5, "enum": ["off", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars"]}, "low": {"long": "Low Note", "sec": "sound", "init": 60, "mn": 36, "mx": 84, "unit": 8}, "fold": {"long": "Fold", "sec": "sound", "init": 1, "mn": 0, "mx": 1, "enum": ["off", "on"]}, "oct": {"long": "Octave", "sec": "sound", "init": 0, "mn": -3, "mx": 3, "unit": 9, "units": "%d oct"}, "inv": {"long": "Inversion", "sec": "sound", "init": 0, "mn": -3, "mx": 3, "unit": 9, "units": "inv %d"}, "bvel": {"long": "Bass Velocity", "sec": "sound", "init": 100, "mn": 1, "mx": 127, "unit": 0}, "eu1l": {"long": "P Length", "sec": "euclid", "init": 0, "mn": 0, "mx": 16, "unit": 9, "units": "%d steps"}, "eu1f": {"long": "P Fill", "sec": "euclid", "init": 1, "mn": 0, "mx": 16, "unit": 9, "units": "%d hits"}, "eu1o": {"long": "P Offset", "sec": "euclid", "init": 0, "mn": 0, "mx": 15, "unit": 9, "units": "+%d"}, "eu2l": {"long": "L Length", "sec": "euclid", "init": 8, "mn": 0, "mx": 16, "unit": 9, "units": "%d steps"}, "eu2f": {"long": "L Fill", "sec": "euclid", "init": 3, "mn": 0, "mx": 16, "unit": 9, "units": "%d hits"}, "eu2o": {"long": "L Offset", "sec": "euclid", "init": 0, "mn": 0, "mx": 15, "unit": 9, "units": "+%d"}, "eu3l": {"long": "R Length", "sec": "euclid", "init": 5, "mn": 0, "mx": 16, "unit": 9, "units": "%d steps"}, "eu3f": {"long": "R Fill", "sec": "euclid", "init": 2, "mn": 0, "mx": 16, "unit": 9, "units": "%d hits"}, "eu3o": {"long": "R Offset", "sec": "euclid", "init": 0, "mn": 0, "mx": 15, "unit": 9, "units": "+%d"}, "eu4l": {"long": "N Length", "sec": "euclid", "init": 0, "mn": 0, "mx": 16, "unit": 9, "units": "%d steps"}, "eu4f": {"long": "N Fill", "sec": "euclid", "init": 1, "mn": 0, "mx": 16, "unit": 9, "units": "%d hits"}, "eu4o": {"long": "N Offset", "sec": "euclid", "init": 0, "mn": 0, "mx": 15, "unit": 9, "units": "+%d"}, "eu5l": {"long": "S Length", "sec": "euclid", "init": 0, "mn": 0, "mx": 16, "unit": 9, "units": "%d steps"}, "eu5f": {"long": "S Fill", "sec": "euclid", "init": 1, "mn": 0, "mx": 16, "unit": 9, "units": "%d hits"}, "eu5o": {"long": "S Offset", "sec": "euclid", "init": 0, "mn": 0, "mx": 15, "unit": 9, "units": "+%d"}, "eu6l": {"long": "H Length", "sec": "euclid", "init": 0, "mn": 0, "mx": 16, "unit": 9, "units": "%d steps"}, "eu6f": {"long": "H Fill", "sec": "euclid", "init": 1, "mn": 0, "mx": 16, "unit": 9, "units": "%d hits"}, "eu6o": {"long": "H Offset", "sec": "euclid", "init": 0, "mn": 0, "mx": 15, "unit": 9, "units": "+%d"}, "plro": {"long": "PLR Order", "sec": "euclid", "init": 0, "mn": 0, "mx": 5, "enum": ["P>L>R", "L>R>P", "R>P>L", "P>R>L", "R>L>P", "L>P>R"]}, "nsho": {"long": "NSH Order", "sec": "euclid", "init": 0, "mn": 0, "mx": 5, "enum": ["N>S>H", "S>H>N", "H>N>S", "N>H>S", "H>S>N", "S>N>H"]}};var SECS={"grid": ["mode", "rate", "dx", "dy", "root", "smode", "nmove", "ckind"], "sound": ["out", "gate", "retrig", "vel", "swing", "regen", "low", "fold", "oct", "inv", "bvel", "bon", "boct", "arate", "aord", "strum", "sdir"], "euclid": ["eu1l", "eu1f", "eu1o", "eu2l", "eu2f", "eu2o", "eu3l", "eu3f", "eu3o", "eu4l", "eu4f", "eu4o", "eu5l", "eu5f", "eu5o", "eu6l", "eu6f", "eu6o", "plro", "nsho"]};var INFO={"mode": "Mode (Grid, Play, Euclid): Grid = a playhead walks the 5 x 5 cells and each cell entered applies its move. Play = only moves you fire (Push pads, the window, MIDI notes). Euclid = each move fires on its own rhythm (EUCLID page). Hand moves work in every mode.", "rate": "Rate (1/1 to 1/32, T = triplet): one pulse. On each pulse the playhead moves by dx, dy and the chord plays when it changed (or every pulse with Retrigger on). Hand moves land on the next pulse.", "dx": "dx (0 to 4 7/8 cells): how far the playhead moves right on each pulse, in cells, wrapping at the edge. Small steps stay in a cell for several pulses; a cell applies its move once, when entered.", "dy": "dy (0 to 4 7/8 cells): how far the playhead moves down on each pulse, in cells, wrapping at the edge. With dx it makes the path: the same grid gives another progression with another vector.", "ckind": "Clear Kind (empty, random, random + mutate): what Clear Grid writes: empty cells, a random move in every cell, or random moves that also re-roll themselves each time the playhead leaves them.", "smode": "Start Mode (major, minor): the start chord is Root major or Root minor. Reset goes back to it.", "nmove": "Notes As Moves (auto, on, off): on = incoming MIDI notes fire moves by pitch class (C reset, C# P, D L, D# R, E N, F S, F# H) and are not passed on. off = notes pass through. auto = on in Play mode only.", "bon": "Bass On (off, on): off = no bass note, whatever Output says. On = the bass plays when Output has it.", "boct": "Bass Octave (-1 oct, -2 oct): the bass note is the chord's root, just under the chord (-1) or an octave lower still (-2).", "arate": "Arp Rate (1/1 to 1/32, T = triplet): with Output Arp, one chord note per step of this length. Gate sets how long each lasts (Legato = up to the next).", "aord": "Arp Order (up, down, up-down, random): with Output Arp, the order the chord's notes play in, low to high, high to low, up and back, or drawn by the device's seeded generator (the same each time the walk restarts).", "strum": "Strum (0-200 ms): with Output Strum, the time between one chord note and the next, like a hand across strings. Never longer than the pulse allows.", "sdir": "Strum Dir (up, down): with Output Strum, low note first (up) or high note first (down).", "out": "Output (Chord, Chord + Bass, Bass, Arp, Strum): the three chord notes together, the chord and its root as a bass note below, the bass note alone, the chord's notes one at a time (Arp Rate / Order), or the chord strummed (Strum ms apart). Arp and Strum play the chord without the bass.", "gate": "Gate (5-100 %, Legato): how long the notes last, as a share of the pulse. Legato = held until the next chord (or the next pulse with Retrigger on).", "retrig": "Retrigger (off, on): on = the chord plays again on every pulse. Off = only when it changes.", "vel": "Velocity (1-127): how hard the chord notes play.", "regen": "Reset Every (off, 1-16 bars): on this bar line the playhead goes back to cell 1,1 and the chord to the start chord. off = only a transport start, restart, Init or a slot recall reset.", "low": "Low Note (C1 to C5): the range fold keeps the chord's lowest note between Low Note and 23 semitones above it, by whole octaves, so a long walk never climbs or sinks out of range. Default C3 (MIDI 60).", "fold": "Fold (off, on): on = the range fold (Low Note) holds the walk in range. Off = the chord goes wherever the moves take it, clamped to 0-127.", "oct": "Octave (-3 to +3): moves everything played by octaves, after the range fold.", "inv": "Inversion (-3 to +3): 0 = root position as walked, +1 = the lowest note up an octave, -1 = the highest down an octave. A cell's own inversion is added. +3 / -3 = a whole octave, which the fold takes back.", "bvel": "Bass Velocity (1-127): how hard the bass note plays.", "eu1l": "P Length (0-16 steps): in Euclid mode the P move (parallel) has a rhythm this many Rate pulses long. 0 = the move is off.", "eu1f": "P Fill (0-16 hits): how many times the P move fires in its rhythm, spread as evenly as they go (8 steps, 3 hits = x..x..x.).", "eu1o": "P Offset (0-15 steps): turns the P move's rhythm this many steps later, so moves with the same rhythm fall apart.", "eu2l": "L Length (0-16 steps): in Euclid mode the L move (leading-tone) has a rhythm this many Rate pulses long. 0 = the move is off.", "eu2f": "L Fill (0-16 hits): how many times the L move fires in its rhythm, spread as evenly as they go (8 steps, 3 hits = x..x..x.).", "eu2o": "L Offset (0-15 steps): turns the L move's rhythm this many steps later, so moves with the same rhythm fall apart.", "eu3l": "R Length (0-16 steps): in Euclid mode the R move (relative) has a rhythm this many Rate pulses long. 0 = the move is off.", "eu3f": "R Fill (0-16 hits): how many times the R move fires in its rhythm, spread as evenly as they go (8 steps, 3 hits = x..x..x.).", "eu3o": "R Offset (0-15 steps): turns the R move's rhythm this many steps later, so moves with the same rhythm fall apart.", "eu4l": "N Length (0-16 steps): in Euclid mode the N move (N = R, L, P) has a rhythm this many Rate pulses long. 0 = the move is off.", "eu4f": "N Fill (0-16 hits): how many times the N move fires in its rhythm, spread as evenly as they go (8 steps, 3 hits = x..x..x.).", "eu4o": "N Offset (0-15 steps): turns the N move's rhythm this many steps later, so moves with the same rhythm fall apart.", "eu5l": "S Length (0-16 steps): in Euclid mode the S move (S = L, P, R) has a rhythm this many Rate pulses long. 0 = the move is off.", "eu5f": "S Fill (0-16 hits): how many times the S move fires in its rhythm, spread as evenly as they go (8 steps, 3 hits = x..x..x.).", "eu5o": "S Offset (0-15 steps): turns the S move's rhythm this many steps later, so moves with the same rhythm fall apart.", "eu6l": "H Length (0-16 steps): in Euclid mode the H move (H = L, P, L) has a rhythm this many Rate pulses long. 0 = the move is off.", "eu6f": "H Fill (0-16 hits): how many times the H move fires in its rhythm, spread as evenly as they go (8 steps, 3 hits = x..x..x.).", "eu6o": "H Offset (0-15 steps): turns the H move's rhythm this many steps later, so moves with the same rhythm fall apart.", "plro": "PLR Order (P>L>R ... L>P>R): in Euclid mode, the order P, L and R fire in when their rhythms hit on the same step. A different order gives a different chord.", "nsho": "NSH Order (N>S>H ... S>N>H): in Euclid mode, the order N, S and H fire in when they hit on the same step. They always fire after P, L and R.", "root": "Root (C to B): the start chord's root. The walk starts there and a reset move comes back to it.", "swing": "Swing (50-75 %): 50 = straight. Higher = every second Rate pulse lands later (66 = triplet feel)."};var TOUR=[{"t": "A chord that walks", "say": "Press play. A playhead walks the 5 x 5 grid. Each cell it enters changes the chord by one small move (P, L, R, N, S, H). Everything is at its default and the grid is the factory grid, except Rate 1/4 (default 1/2) so the walk moves sooner.", "listen": "One or two notes stay, the rest move by a semitone or a tone, and a bass note follows the root. On TONNETZ the lit triangle steps to a neighbour; the fading trail is the last 8 chords.", "set": {"rate": 3}, "act": [], "bpm": null}, {"t": "Same grid, another path", "say": "The 25 cells are the same. Only the vector changes: dx 1 1/2, dy 1/4 cells per pulse.", "listen": "A different order of moves, so a different progression. A cell applies its move once, when entered. Try the dx and dy menus yourself.", "set": {"dx": 16, "dy": 5, "rate": 3}, "act": [], "bpm": null}, {"t": "Arp", "say": "Output = Arp: the chord's notes one at a time, Arp Rate 1/16, order up-down. Rate 1/1 = one new chord per whole note.", "listen": "The same chords as before, now spelled out. Gate 60 % makes the notes shorter. Try the other orders.", "set": {"out": 3, "arate": 7, "aord": 2, "rate": 0, "gate": 11}, "act": [], "bpm": null}, {"t": "Strum", "say": "Output = Strum, 120 ms between notes, high note first, Gate = Legato.", "listen": "The chord is struck like a hand across strings. Raise Strum to 200 ms or switch the direction to up.", "set": {"out": 4, "strum": 120, "sdir": 1, "gate": 20, "rate": 1}, "act": [], "bpm": null}, {"t": "Euclid mode", "say": "Mode = Euclid: no grid walk. Each move has its own rhythm: L plays 3 hits in 8 steps, R 2 hits in 5. Pulse = 1/4.", "listen": "The chord changes where a rhythm hits; 8 against 5 drifts apart and meets again every 40 pulses. The EUCLID view shows the steps. When two moves hit together they fire in PLR Order. Give P a Length of 4 to hear a third rhythm.", "set": {"mode": 2, "rate": 3, "out": 0}, "act": [], "bpm": null}, {"t": "Cells that change themselves", "say": "Clear Kind = random + mutate, then Clear Grid: a random move in every cell, and each cell re-rolls itself every time the playhead leaves it.", "listen": "The walk never repeats the same way twice. A dot in a cell's corner marks a mutating cell, filled once it has changed. Restart (or a reset) starts the mutations over. Undo brings the old grid back.", "set": {"ckind": 2, "rate": 3}, "act": [["seed", 3], "cleargrid"], "bpm": null}, {"t": "A slow hymn", "say": "Root F, Output = Chord, Retrigger on, Inversion +1, Low Note 55, Rate 1/1: a struck chord every whole note.", "listen": "Inversion +1 lifts the lowest note an octave. Low Note and Fold keep the whole walk inside two octaves, however far the moves go.", "set": {"root": 5, "out": 0, "retrig": 1, "inv": 1, "low": 55, "rate": 0, "vel": 78}, "act": [], "bpm": null}, {"t": "Random", "say": "Random new: every cell gets a new move, and dx, dy and the Euclid rhythms are redrawn. Root, Output and Mode are never touched.", "listen": "Press new, vary and drift yourself. Vary stays near what you had (Amount = the share of cells), drift walks away in small steps. Undo takes any roll back.", "set": {}, "act": [["seed", 5], ["roll", 0]], "bpm": null}];
+var Core = CoreMake(document.getElementById('engine').textContent, VERSION,
+  {now: function () { return AC ? AC.currentTime : 0; }, setTimeout: function (f, ms) { return setTimeout(f, ms); }, clearTimeout: function (i) { clearTimeout(i); }});
+var E = Core.E;
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+// ---------------- audio: a soft polyphonic pad / pluck ----------------
+var AC = null, master = null, voices = {}, allV = [];
+function audio() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  var comp = AC.createDynamicsCompressor(); comp.connect(AC.destination);
+  master = AC.createGain(); master.gain.value = 0.5; master.connect(comp);
+  var dl = AC.createDelay(1); dl.delayTime.value = 0.33; var fb = AC.createGain(); fb.gain.value = 0.32; var wet = AC.createGain(); wet.gain.value = 0.22;
+  var lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+  master.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(comp);
+}
+function voiceOn(at, n, v) {
+  var bass = n < 52, fr = 440 * Math.pow(2, (n - 69) / 12), vel = v / 127, peak = (bass ? 0.2 : 0.13) * vel;
+  var o1 = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+  o1.type = bass ? 'triangle' : 'sawtooth'; o2.type = bass ? 'sine' : 'triangle';
+  o1.frequency.value = fr; o2.frequency.value = fr; o2.detune.value = 7;
+  f.type = 'lowpass'; f.Q.value = 0.7;
+  f.frequency.setValueAtTime(Math.min(9000, fr * (bass ? 5 : 7) + 500 * vel), at);
+  f.frequency.exponentialRampToValueAtTime(Math.max(300, fr * 2.4), at + 0.4);
+  g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(peak * 0.6, at + 0.5);
+  o1.connect(f); o2.connect(f); f.connect(g); g.connect(master); o1.start(at); o2.start(at);
+  var vo = {o1: o1, o2: o2, g: g, at: at, off: false};
+  o1.onended = function () { var i = allV.indexOf(vo); if (i >= 0) allV.splice(i, 1); try { g.disconnect(); f.disconnect(); } catch (e) {} };
+  (voices[n] = voices[n] || []).push(vo); allV.push(vo);
+}
+function voiceOff(at, n) {
+  var l = voices[n]; if (!l || !l.length) return;
+  var vo = l.shift(); vo.off = true;
+  vo.g.gain.cancelScheduledValues(at); vo.g.gain.setTargetAtTime(0.0001, at, 0.1);
+  vo.o1.stop(at + 1.2); vo.o2.stop(at + 1.2);
+}
+function allOffNow() {
+  if (!AC) return; var now = AC.currentTime;
+  for (var i = 0; i < allV.length; i++) {
+    var vo = allV[i];
+    if (vo.at > now) { vo.g.gain.cancelScheduledValues(0); vo.g.gain.setValueAtTime(0, now); vo.o1.stop(now + 0.02); vo.o2.stop(now + 0.02); }
+    else if (!vo.off) { vo.off = true; vo.g.gain.cancelScheduledValues(now); vo.g.gain.setTargetAtTime(0.0001, now, 0.08); vo.o1.stop(now + 0.8); vo.o2.stop(now + 0.8); }
+  }
+  voices = {};
+}
+Core.hooks.note = function (target, st, pitch, vel) {
+  if (!AC) return;
+  var at = Math.max(AC.currentTime, Core.timeOf(target)), t = st & 0xF0;
+  if (t === 0x90 && vel > 0) voiceOn(at, pitch, vel); else if (t === 0x80 || t === 0x90) voiceOff(at, pitch);
+};
+Core.hooks.clear = allOffNow;
+Core.hooks.midi = function (st, d1, d2) { if (AC && ((st & 0xF0) === 0xB0 && d1 === 123)) allOffNow(); };
+// ---------------- the device's own view scripts, on canvases, through an mgraphics shim ----------------
+var Z = 1.8, JS = [];
+function mkView(srcId, cvId, W, H, args) {
+  var cv = $(cvId), dpr = window.devicePixelRatio || 1, c = cv.getContext('2d');
+  cv.width = Math.round(W * Z * dpr); cv.height = Math.round(H * Z * dpr);
+  cv.style.width = Math.round(W * Z) + 'px'; cv.style.height = Math.round(H * Z) + 'px';
+  var txt = [], cx = 0, cy = 0, font = 10, pend = false;
+  var mg = {size: [W, H], relative_coords: 0, autofill: 0, init: function () {},
+    set_source_rgba: function (r, g, b, a) { var s = 'rgba(' + Math.round(r * 255) + ',' + Math.round(g * 255) + ',' + Math.round(b * 255) + ',' + a + ')'; c.fillStyle = s; c.strokeStyle = s; },
+    set_line_width: function (w) { c.lineWidth = w; },
+    move_to: function (x, y) { cx = x; cy = y; c.moveTo(x, y); }, line_to: function (x, y) { cx = x; cy = y; c.lineTo(x, y); },
+    rectangle: function (x, y, w, h) { c.rect(x, y, w, h); },
+    ellipse: function (x, y, w, h) { c.moveTo(x + w, y + h / 2); c.ellipse(x + w / 2, y + h / 2, Math.abs(w / 2), Math.abs(h / 2), 0, 0, 6.2831853); },
+    stroke: function () { c.stroke(); c.beginPath(); txt = []; },
+    fill: function () { c.fill(); for (var i = 0; i < txt.length; i++) { c.font = txt[i][3] + 'px system-ui,sans-serif'; c.fillText(txt[i][0], txt[i][1], txt[i][2]); } txt = []; c.beginPath(); },
+    select_font_face: function () {}, set_font_size: function (s) { font = s; },
+    text_path: function (s) { txt.push([s, cx, cy, font]); },
+    text_measure: function (s) { c.font = font + 'px system-ui,sans-serif'; var w = c.measureText(String(s)).width; return [w, font]; },
+    redraw: function () { if (pend) return; pend = true; requestAnimationFrame(function () { pend = false; paint(); }); }};
+  var API = (new Function('mgraphics', 'jsarguments', 'arrayfromargs', 'post', 'outlet', 'messagename',
+    document.getElementById(srcId).textContent +
+    '\nreturn {paint: paint, get: function (n) { return eval(n); }, call: function (n, a) { var f; try { f = eval(n); } catch (e) { return; } if (typeof f === "function") f.apply(null, a); }};'))
+    (mg, args, function (a) { return Array.prototype.slice.call(a); }, function () {}, function () {}, '');
+  function paint() {
+    c.setTransform(dpr * Z, 0, 0, dpr * Z, 0, 0); c.fillStyle = '#18191c'; c.fillRect(0, 0, W, H);
+    c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); c.beginPath(); txt = []; c.lineJoin = 'round';
+    API.paint(); c.restore();
+  }
+  var v = {cv: cv, api: API, paint: paint, W: W, H: H}; JS.push(v); paint(); return v;
+}
+var VT = mkView('src_tonnetz', 'cv_ton', 292, 156, ['ren_tonnetz.js', 'v' + VERSION]);
+var VG = mkView('src_view', 'cv_grid', 156, 156, ['ren_view.js', 'grid', 'v' + VERSION]);
+var VR = mkView('src_view', 'cv_read', 152, 38, ['ren_view.js', 'read', 'v' + VERSION]);
+var VE = mkView('src_euview', 'cv_eu', 132, 99, ['ren_euview.js', 'v' + VERSION]);
+var JSMSG = {gp: 1, cg: 1, vec: 1, eu: 1, es: 1};
+// ---------------- the view / window messages from the engine ----------------
+var selCell = -1, undoN = 0, redoN = 0, slotNames = [], slotMask = 0, slotCur = 0, slotArmed = 0;
+Core.hooks.view = function (a) {
+  var n = a[0];
+  if (JSMSG[n]) { for (var i = 0; i < JS.length; i++) JS[i].api.call(n, a.slice(1)); if (n === 'cg') cellInfo(); }
+  else if (n === 'wp') setUI(a[1], a[2]);
+  else if (n === 'wall') { for (var j = 1; j + 1 < a.length; j += 2) setUI(a[j], a[j + 1]); }
+  else if (n === 'ws') { slotMask = a[1]; slotCur = a[2]; slotArmed = a[3]; slotNames = a.slice(4); drawSlots(); }
+  else if (n === 'wu') { undoN = a[1]; redoN = a[2]; $('undo').disabled = !undoN; $('redo').disabled = !redoN; }
+  else if (n === 'wv') { $('rmodes').value = a[1]; $('ramt').value = a[2]; $('ramtv').textContent = a[2] + ' %'; markRmode(a[1]); }
+};
+// ---------------- the song clock ----------------
+var clockId = null;
+function play() {
+  audio(); if (AC.state === 'suspended') AC.resume();
+  if (Core.playing) return;
+  Core.start(); clockId = setInterval(Core.step, 5); $('play').textContent = 'stop';
+}
+function stopp() {
+  if (!Core.playing) return;
+  clearInterval(clockId); Core.stop(); allOffNow(); $('play').textContent = 'play';
+}
+setInterval(function () { E.wd(); }, 100);
+// ---------------- controls (built from device.py's own table) ----------------
+var NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+function fmt(M, v) {
+  v = Math.round(+v);
+  if (M.enum) return M.enum[v] === undefined ? String(v) : M.enum[v];
+  if (M.units) return M.units.replace('%d', v);
+  if (M.unit === 8) return NOTES[((v % 12) + 12) % 12] + (Math.floor(v / 12) - 2);
+  if (M.unit === 5) return v + ' %';
+  if (M.unit === 2) return v + ' ms';
+  return String(v);
+}
+var CTL = {}, dragging = {};
+function mkCtl(name, parent, compact) {
+  var M = META[name], row = el('label', 'ctl'), w;
+  if (!compact) row.appendChild(el('span', 'cl', M.long));
+  if (M.enum) {
+    w = el('select'); M.enum.forEach(function (e, i) { var o = el('option', '', e); o.value = i; w.appendChild(o); });
+    w.onchange = function () { if (Core.E.isReady()) E.wset(name, +w.value, 0); };
+    row.appendChild(w); CTL[name] = {w: w};
+  } else {
+    w = el('input'); w.type = 'range'; w.min = M.mn; w.max = M.mx; w.step = 1;
+    var vs = el('span', 'cv');
+    w.oninput = function () { if (!E.isReady()) return; E.wset(name, +w.value, dragging[name] ? 1 : 0); dragging[name] = 1; vs.textContent = fmt(M, w.value); };
+    w.onchange = function () { dragging[name] = 0; };
+    row.appendChild(w); row.appendChild(vs); CTL[name] = {w: w, vs: vs};
+  }
+  if (INFO[name]) row.title = INFO[name];
+  row.onmouseenter = row.onfocusin = function () { $('info').textContent = INFO[name] || ''; };
+  parent.appendChild(row); return row;
+}
+function setUI(name, v) {
+  var c = CTL[name]; if (!c || document.activeElement === c.w) return;
+  c.w.value = Math.round(+v); if (c.vs) c.vs.textContent = fmt(META[name], v);
+}
+function buildControls() {
+  var P = $('ctls');
+  [['grid', 'GRID'], ['sound', 'SOUND']].forEach(function (s) {
+    var box = el('fieldset'); box.appendChild(el('legend', '', s[1]));
+    SECS[s[0]].forEach(function (n) { mkCtl(n, box); });
+    P.appendChild(box);
+  });
+  var box = el('fieldset'); box.appendChild(el('legend', '', 'EUCLID'));
+  var t = el('div', 'eg'); ['', 'Length', 'Fill', 'Offset'].forEach(function (h) { t.appendChild(el('span', 'eh', h)); });
+  ['P', 'L', 'R', 'N', 'S', 'H'].forEach(function (m, i) {
+    t.appendChild(el('span', 'em', m));
+    ['l', 'f', 'o'].forEach(function (k) { mkCtl('eu' + (i + 1) + k, t, true); });
+  });
+  box.appendChild(t);
+  ['plro', 'nsho'].forEach(function (n) { mkCtl(n, box); });
+  P.appendChild(box);
+}
+// ---------------- Random, init, undo, hand moves ----------------
+function markRmode(m) { ['rn', 'rv', 'rd'].forEach(function (id, i) { $(id).classList.toggle('on', i === +m); }); }
+// ---------------- the cell editor (the device's window does this; here: click a cell of the grid view) ----------------
+function cellInfo() {
+  var ed = $('cedit'); if (selCell < 0) { ed.style.display = 'none'; $('cmark').style.display = 'none'; return; }
+  var c = E.cellsNow()[selCell]; if (!c) return;
+  ed.style.display = ''; $('ctitle').textContent = 'Cell ' + (Math.floor(selCell / 5) + 1) + ',' + (selCell % 5 + 1) + ' (number ' + (selCell + 1) + ')';
+  var mb = $('cmoves').children; for (var i = 0; i < mb.length; i++) mb[i].classList.toggle('on', i === c.m);
+  $('ctrans').value = c.t; $('cinv').value = c.v;
+  $('cmu1').checked = !!(c.u & 1); $('cmu2').checked = !!(c.u & 2); $('cmu4').checked = !!(c.u & 4);
+  var L = VG.api.get('LAY'), m = $('cmark');
+  m.style.display = ''; m.style.left = ((L.gx + (selCell % 5) * L.cs) * Z) + 'px'; m.style.top = ((L.gy + Math.floor(selCell / 5) * L.cs) * Z) + 'px';
+  m.style.width = (L.cs * Z - 2) + 'px'; m.style.height = (L.cs * Z - 2) + 'px';
+}
+function buildCellEditor() {
+  var mv = $('cmoves'); E.REN_MOVES.forEach(function (m, i) { var b = el('button', '', i ? m : 'none'); b.onclick = function () { if (selCell >= 0) E.wcell(selCell, 'm', i); }; mv.appendChild(b); });
+  var t = $('ctrans'); for (var x = -12; x <= 12; x++) { var o = el('option', '', (x > 0 ? '+' : '') + x + ' st'); o.value = x; t.appendChild(o); }
+  var v = $('cinv'); for (x = -3; x <= 3; x++) { o = el('option', '', 'inv ' + (x > 0 ? '+' : '') + x); o.value = x; v.appendChild(o); }
+  t.onchange = function () { if (selCell >= 0) E.wcell(selCell, 't', +t.value); };
+  v.onchange = function () { if (selCell >= 0) E.wcell(selCell, 'v', +v.value); };
+  function mu() { if (selCell >= 0) E.wcell(selCell, 'u', ($('cmu1').checked ? 1 : 0) | ($('cmu2').checked ? 2 : 0) | ($('cmu4').checked ? 4 : 0)); }
+  ['cmu1', 'cmu2', 'cmu4'].forEach(function (id) { $(id).onchange = mu; });
+  var cv = $('cv_grid');
+  cv.addEventListener('click', function (ev) {
+    var r = cv.getBoundingClientRect(), x = (ev.clientX - r.left) / Z, y = (ev.clientY - r.top) / Z, L = VG.api.get('LAY');
+    var cc = Math.floor((x - L.gx) / L.cs), rr = Math.floor((y - L.gy) / L.cs);
+    selCell = (cc >= 0 && cc < 5 && rr >= 0 && rr < 5) ? rr * 5 + cc : -1; cellInfo();
+  });
+}
+// ---------------- slots ----------------
+function drawSlots() {
+  var box = $('slots'); if (!box.children.length) for (var i = 0; i < 8; i++) (function (i) {
+    var b = el('button', 'slot'); b.onclick = function () { E.slot(i); }; box.appendChild(b); })(i);
+  for (var k = 0; k < 8; k++) {
+    var b = box.children[k], has = !!(slotMask & (1 << k));
+    b.textContent = (k + 1) + ' ' + (slotNames[k] && slotNames[k] !== '-' ? slotNames[k] : (has ? '(stored)' : 'empty'));
+    b.classList.toggle('on', has && k === slotCur); b.classList.toggle('empty', !has);
+  }
+  $('store').classList.toggle('on', !!slotArmed);
+}
+// ---------------- the Push pads ----------------
+var LV = ['#1d1e21', '#34373d', '#5d626c', '#a3a9b5', '#ffffff', '#46494f', '#a885e6', '#4fb0ff', '#4fe0b0', '#e8c23d', '#e052c0', '#7d8cf5', '#f28a35', '#f27d7d'];
+var padCells = [], padLabs = [], heldPad = -1, holdOn = false;
+Core.hooks.pads = function (a) {
+  var n = a[0];
+  if (n === 'cells') { padCells = a.slice(1); drawPads(); }
+  else if (n === 'labs') { padLabs = a.slice(1); drawPads(); }
+  else if (n === 'rows') { drawRows(a.slice(1)); }
+  else if (n === 'banks') { $('knobs').textContent = 'Push knobs now: ' + a[1] + ' page (' + a.slice(2).filter(function (x) { return x !== '-'; }).join(', ') + ')'; }
+  else if (n === 'banksoff') { $('knobs').textContent = ''; }
+};
+function drawRows(r) {
+  var box = $('rows'); box.textContent = '';
+  r.forEach(function (t, i) { var d = el('div', 'rw'); d.appendChild(el('b', '', 'row ' + (i + 1))); d.appendChild(document.createTextNode(' ' + (t === '-' ? '' : String(t).replace(/_/g, ' ')))); box.appendChild(d); });
+}
+function padTxt(i) { var w = padLabs[i]; return (w === undefined || w === '-') ? '' : String(w).replace(/_/g, ' '); }
+function drawPads() {
+  var el_ = $('pads');
+  if (!el_.children.length) {
+    for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) (function (r, c) {
+      var b = document.createElement('button'); b.className = 'pad'; b.title = 'row ' + (r + 1) + ', pad ' + (c + 1);
+      var timer = null, did = false;
+      b.onpointerdown = function () { did = false; timer = setTimeout(function () { timer = null; did = true; padHold(c, r); }, 450); };
+      b.onpointerup = function () { if (timer) { clearTimeout(timer); timer = null; padTap(c, r); } };
+      b.onpointerleave = function () { if (timer) { clearTimeout(timer); timer = null; } };
+      el_.appendChild(b);
+    })(r, c);
+  }
+  for (var i = 0; i < 64; i++) {
+    var b = el_.children[i], l = padCells[i] | 0, w = padTxt(i);
+    b.style.background = LV[l] || LV[0]; b.textContent = w; b.style.color = (l >= 3 && l !== 5 && l !== 6) ? '#111' : '#cfd3da';
+  }
+}
+function padHold(c, r) { if (!E.isReady()) return; if (holdOn && heldPad === r * 8 + c) { padRelease(); return; } padRelease(); E.padhold(c, r); holdOn = true; heldPad = r * 8 + c; $('holdnote').textContent = 'Editing the held cell: rows 6-8 now edit it. Long-press it again to leave.'; }
+function padRelease() { if (holdOn) { E.padup(0, 0); holdOn = false; heldPad = -1; $('holdnote').textContent = ''; } }
+function padTap(c, r) {
+  if (!E.isReady()) return;
+  if (holdOn && r < 5) padRelease();            // a press outside rows 6-8 ends the hold, as on Push
+  E.pad(c, r, 1);
+}
+function buildPadTools() {
+  var sh = $('bshift'), de = $('bdel');
+  sh.onclick = function () { var on = !sh.classList.contains('on'); sh.classList.toggle('on', on); E.padshift(on ? 1 : 0); };
+  de.onclick = function () { var on = !de.classList.contains('on'); de.classList.toggle('on', on); E.paddel(on ? 1 : 0); };
+  var t0 = 0;
+  $('bsel').onpointerdown = function () { t0 = Date.now(); E.padrnd(1); };
+  $('bsel').onpointerup = function () { if (Date.now() - t0 < 350) E.padrnd(0); };
+  $('boctm').onclick = function () { E.padoct(-1); }; $('boctp').onclick = function () { E.padoct(1); };
+}
+// ---------------- the tour ----------------
+var stopI = 0, guided = true;
+function tourShow(i) {
+  stopI = Math.max(0, Math.min(TOUR.length - 1, i)); var s = TOUR[stopI];
+  $('tt').textContent = (stopI + 1) + ' / ' + TOUR.length + ' - ' + s.t;
+  $('tx').textContent = s.say; $('tl').textContent = 'Listen for: ' + s.listen;
+  var parts = []; for (var k in s.set) parts.push(META[k].long + ' = ' + fmt(META[k], s.set[k]));
+  $('ts').textContent = parts.length ? 'Sets: ' + parts.join(', ') + '.' : 'Sets: nothing (defaults).';
+  $('tback').disabled = stopI === 0; $('tnext').disabled = stopI === TOUR.length - 1;
+}
+function tourGo(i) { if (!E.isReady()) return; tourShow(i); selCell = -1; cellInfo(); Core.apply(TOUR[stopI]); if (TOUR[stopI].bpm) $('bpm').value = Core.bpm; }
+function setMode(g) { guided = g; $('tour').style.display = g ? '' : 'none'; $('mg').classList.toggle('on', g); $('mf').classList.toggle('on', !g); }
+// ---------------- start ----------------
+function boot() {
+  buildControls(); buildCellEditor(); buildPadTools(); drawPads(); drawSlots(); markRmode(1); tourShow(0); setMode(true);
+  $('play').onclick = function () { Core.playing ? stopp() : play(); };
+  $('bpm').onchange = function () { Core.setBpm($('bpm').value); $('bpm').value = Core.bpm; };
+  $('rn').onclick = function () { E.rollMode(0); }; $('rv').onclick = function () { E.rollMode(1); }; $('rd').onclick = function () { E.rollMode(2); };
+  $('ramt').oninput = function () { E.wset('ramt', +$('ramt').value, 1); $('ramtv').textContent = $('ramt').value + ' %'; };
+  $('init').onclick = function () { E.initall(); };
+  $('undo').onclick = function () { E.padundo(); }; $('redo').onclick = function () { E.padredo(); };
+  ['P', 'L', 'R', 'N', 'S', 'H', 'reset'].forEach(function (m, i) { var b = el('button', 'mv', m); b.onclick = function () { E.wmove(i + 1); }; $('hand').appendChild(b); });
+  $('restart').onclick = function () { E.rst(); }; $('hold').onclick = function () { E.whold(); $('hold').classList.toggle('on'); };
+  $('clear').onclick = function () { E.cleargrid(); };
+  $('store').onclick = function () { E.wset('storebtn', slotArmed ? 0 : 1, 0); };
+  $('tback').onclick = function () { tourGo(stopI - 1); }; $('tnext').onclick = function () { tourGo(stopI + 1); };
+  $('trestart').onclick = function () { tourGo(stopI); };
+  $('mg').onclick = function () { setMode(true); }; $('mf').onclick = function () { setMode(false); };
+  var tries = 0, w = setInterval(function () {
+    if (E.isReady()) { clearInterval(w); E.edsync(); E.wask(); tourGo(0); window.REN_READY = 1; $('play').disabled = false; $('status').textContent = ''; }
+    else if (++tries > 100) { clearInterval(w); $('status').textContent = 'The engine did not become ready.'; }
+  }, 100);
+  setInterval(function () { if (!E.isReady()) return; for (var k in CTL) if (document.activeElement !== CTL[k].w) { var v = E.P[k]; if (v !== undefined && Math.round(+v) !== +CTL[k].w.value) setUI(k, v); } }, 300);
+  $('play').disabled = true; $('status').textContent = 'starting the engine ...';
+}
+window.addEventListener('load', boot);
+window.__REN = {Core: Core, E: E, tourGo: tourGo, TOUR: TOUR, play: play, stop: stopp};
+</script></body></html>

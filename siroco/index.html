@@ -1,0 +1,1998 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta name='color-scheme' content='dark'><meta name='theme-color' content='#131416'><title>Siroco &mdash; Virtual, v0.1.22</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#dfe3e8;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:18px}h1{margin:0;color:#c7db4c;font-size:24px}h2{margin:0 0 8px;font-size:13px;letter-spacing:.08em;color:#c7db4c}
+.v{color:#8b8f96;font-size:13px}.note{color:#8b8f96;font-size:12.5px}footer{margin-top:22px;color:#6f737a;font-size:11px}footer pre{white-space:pre-wrap;font:10.5px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#7d8189;max-height:240px;overflow:auto;background:#181a1d;padding:8px;border-radius:6px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:6px;padding:6px 11px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:#8b8f96}button:disabled{opacity:.38;cursor:default}
+button[aria-pressed=true]{background:#c7db4c;color:#111;border-color:#c7db4c}
+select,input[type=number]{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:4px;padding:3px 5px;font:inherit}
+input[type=number]{width:72px}select{max-width:150px}input:disabled,select:disabled{opacity:.38}
+.card{background:#1a1b1e;border:1px solid #2d3036;border-radius:8px;padding:12px 14px;margin:10px 0}
+.tour{background:#1c1e22;border:1px solid #2d3036;border-left:3px solid #c7db4c;border-radius:8px;padding:10px 14px;margin:10px 0}.tour b{color:#c7db4c}
+.params{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}.params label{display:flex;flex-direction:column;font-size:12px;color:#a6abb2;gap:2px}
+.params label span.u{color:#6c7077;font-size:11px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.hl{outline:1px solid #c7db4c;outline-offset:2px;border-radius:4px}
+canvas{display:block;width:100%;max-width:990px;background:#16171a;border-radius:6px}
+.dice{background:#c7db4c;color:#111;border:0}.dice.vary{background:#a3b53f}.dice.drift{background:#7f8e31;color:#f2f5e0}
+.dice.cur{box-shadow:0 0 0 2px #fff inset}
+#padwrap{display:grid;grid-template-columns:22px repeat(8,46px) minmax(150px,1fr);gap:4px;align-items:center}
+.pn{font-size:11px;color:#8b8f96;text-align:center}.rt{font-size:11px;color:#8b8f96;padding-left:8px;line-height:1.25}
+.pad{width:46px;height:40px;padding:0;border-radius:5px;border:1px solid #101113;background:#1d1e21;color:#d8dbe0;font-size:9px;line-height:1.05;overflow:hidden}
+.pad.lit{color:#101113}.locked{pointer-events:none;opacity:.45}
+.slots{display:flex;flex-wrap:wrap;gap:6px}.slots button{min-width:92px}.slots button.cur{border-color:#c7db4c}.slots button.st{background:#3a3f2a}
+.slots button.arm{outline:2px solid #e8a33d}
+#info{min-height:2.7em;color:#a6abb2;font-size:12.5px;margin-top:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 8px;vertical-align:-1px}
+.synth label{font-size:12px;color:#a6abb2;display:flex;flex-direction:column}.synth input[type=range]{width:96px}
+@media(max-width:760px){#padwrap{grid-template-columns:22px repeat(8,1fr)}.rt{display:none}.pad{width:100%}}
+</style></head><body><main>
+
+<h1>Siroco &mdash; Virtual, v0.1.22</h1>
+<div class='v'>An acid line from a seed. This page runs Siroco's own engine, unchanged; only the clock, the sound and the drawing are the page's. The sound is a small built-in bass synth (not part of the device).</div>
+<div class='bar'><button id='mg' aria-pressed='true'>Guided</button><button id='mf' aria-pressed='false'>Free</button>
+<span class='note' id='modetxt'>Guided: a tour of 8 stops; each stop sets the controls and opens only the ones it talks about.</span></div>
+<div class='tour' id='tour'><b id='tt'></b><div id='tx'></div><div class='bar'><button id='tback'>back</button><button id='tnext'>next</button></div></div>
+<div class='card'><div class='bar' style='margin:0'><button id='play' disabled>play</button>
+<label>tempo <input type='number' id='bpm' min='40' max='240' value='120'> bpm</label>
+<span class='note' id='msg'></span></div>
+<div class='bar synth' id='synth'><span class='note'>Built-in synth:</span>
+<label>wave <select id='s_wave'><option value='sawtooth'>saw</option><option value='square'>square</option></select></label>
+<label>cutoff <input type='range' id='s_cut' min='0' max='100' value='42'></label>
+<label>resonance <input type='range' id='s_res' min='0' max='100' value='62'></label>
+<label>env amount <input type='range' id='s_env' min='0' max='100' value='60'></label>
+<label>decay <input type='range' id='s_dec' min='0' max='100' value='40'></label>
+<label>volume <input type='range' id='s_vol' min='0' max='100' value='50'></label></div></div>
+<div class='card' id='cplay'><h2>PLAY</h2>
+<canvas id='cv' width='990' height='255'></canvas>
+<div class='note' id='legend'>The line's 32 steps: the first Length of them lit, the rest dim. Height = the pitch, a dot above / below = an octave up / down, a filled cell = the step sounds, a bright top bar = an accent, a line to the next cell = a slide, a corner tick = a step you edited (on Push or in the window). The bright frame is the step playing. View only.</div>
+<div class='row'><span class='note'>seed:</span><span id='seedrow' class='params' style='margin:0'></span>
+<button id='bnew' data-key='new' data-info='newbtn'>new</button><button id='brst' data-key='restart' data-info='restartbtn'>restart</button></div>
+<div class='params' id='playrow'></div>
+<div class='row' data-key='rnd'><span class='note'>random:</span>
+<button class='dice' id='rn0' data-info='dice'>new</button><button class='dice vary' id='rn1' data-info='dice'>vary</button><button class='dice drift' id='rn2' data-info='dice'>drift</button>
+<label class='note'>amount <input type='range' id='ramt' min='0' max='100' value='30'> <span id='ramtv'>30</span> %</label>
+<button id='bundo' data-key='undo'>undo</button><button id='bredo' data-key='undo'>redo</button><button id='binit' data-key='init' data-info='initbtn'>init</button></div></div>
+<div class='card' id='csound'><h2>SOUND</h2><div class='params' id='soundrow'></div></div>
+<div class='card' data-key='slots'><h2>SLOTS</h2><div class='row'><button id='bstore' data-info='store'>store</button><span class='slots' id='slots'></span></div>
+<div class='note'>Tap a slot = recall. Store, then a slot = store into it. Hold a slot 0.5 s = store (Push scene button). The first eight are the factory presets.</div></div>
+<div class='card' data-key='pads'><h2>PUSH PADS</h2>
+<div class='row'><button id='bsh' aria-pressed='false'>Shift</button><button id='bdel' aria-pressed='false'>Delete</button>
+<button id='bsel'>Shift + tap Select (roll)</button><button id='brnd' aria-pressed='false'>Random page (Shift + hold Select)</button>
+<button id='boup'>octave +</button><button id='bodn'>octave -</button><button id='bhold' aria-pressed='false'>hold a step</button><button id='brel'>release step</button></div>
+<div id='padwrap'></div>
+<div class='note' id='padnote'>Pads: tap. A step pad held 0.5 s (or with <i>hold a step</i> on) stays held until you tap it again or press <i>release step</i>, so rows 6-8 can edit it. Shift + Delete = every pad white, any pad = init.
+<span class='sw' style='background:#c7db4c'></span>step sounds<span class='sw' style='background:#d7dae0'></span>accent<span class='sw' style='background:#a885e6'></span>slide<span class='sw' style='background:#34373c'></span>past Length (dim)<span class='sw' style='background:#fff'></span>playing</div></div>
+<div id='info'></div>
+<p class='note'>Not in this page: Print (needs Live), the chain, the floating window. Scale = Live follows the Set's scale; with no Set it is chromatic. The page keeps everything in memory only.</p>
+
+<footer><details><summary>Licence notices</summary><pre id='notice'>SIROCO — THIRD-PARTY NOTICE
+
+Siroco keeps a few tuned values (the slide, accent, octave and repeat chances) of the MIT-licensed work below.
+Its licence notice, as the licence asks:
+
+Copyright (c) 2020, Logarhythm
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details></footer>
+</main><script id='engine' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// sir_engine.js - Siroco engine (Max js, ES5). The family frame (forked from Umbral 0.4.27): parameters + load guard
+// (rule 8), the clock from Live's song position with the transport state machine (rule 6), note bookkeeping with
+// note-offs on stop / device off / delete (rule 7), notes scheduled ahead through the patch (rule 32), slots / chain /
+// morph (sir_slots.js pasted at @slots, [pattr presets] + Slots Token), Random, Init, device undo / redo (rule 24),
+// and the device's own part: sir_core.js pasted at @core (pure logic, Node-tested) and sir_glue.js at @device
+// (devSync, devApply, devTick, devRestart, devStop, devView, devPads, devPad...).
+// Driven by [metro 5] + [transport] (song position); [metro 100] -> "wd" (watchdog).
+// Siroco 0.1.0 (forked from Palomas 0.2.0): one line from a seed (sir_core.js), the step edits saved in [pattr edits]
+// (outlet 5) and in the slots. 0.1.7: Print (rule 35, sir_glue.js printclip): the line as one MIDI clip on this track.
+autowatch = 0;
+inlets = 1;
+outlets = 7; // 0 midi bytes NOW -> [midiout] (note-offs at a stop / jump / off, CC 123: never a note-on), 1 the view
+             // jsui and the window, 2 [pattr presets], 3 slot view + store, 4 the Push pad adapter, 5 [pattr
+             // edits] (the step edits, sir_glue.js), 6 the scheduler (rule 32): "<target> <status> <pitch> <vel>" (target = song ticks, 480 per
+             // quarter) / "clear" -> [transport] -> [expr] -> [pipe] -> [midiout]
+var BUILD_VERSION = "0.1.22"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("sir_engine.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Siroco folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(6, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+var DEVICE_NAME = "Siroco";
+
+var P = {};
+var T = 0, running = false, lastWall = 0;
+var ready = false, booted = false;
+var ME = this;
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function num(v, d) { v = +v; return (v != v) ? d : v; }
+function g(name, d) { var x = P[name]; return (x === undefined || x === null) ? d : x; }
+function gi(name, d) { return Math.round(num(g(name, d), d)); }
+function nowMs() { return Date.now(); }
+// Swing (the family's: 50 % = straight .. 75 %)
+function swingAmt() { return clamp(num(g("swing", 50), 50), 50, 75) / 100; }
+function vout() { if (ready && !printing) outlet.apply(ME, [1].concat(Array.prototype.slice.call(arguments))); }   // the view + window
+function pout() { if (ready && !printing) outlet.apply(ME, [4].concat(Array.prototype.slice.call(arguments))); }   // the pads
+
+// ---- the core (src/sir_core.js, pasted in here by build.py) ----
+// ---- begin src/sir_core.js ----
+// sir_core.js - Siroco core (pure ES5, no Max globals; pasted into the engine by build.py, loaded by the Node tests).
+// (c) thopa 2026. All rights reserved.
+// One voice: a seed (0-65535) and a few amounts write a 32-step line. Per step: a scale degree, an octave shift, a
+// gate, an accent and a slide. Same seed + same settings = the same line, always (STATE Spec "Engine").
+// Six independent streams, each started from (Seed, kind): level-gate, level-slide, level-accent, degree, repeat,
+// octave. Every stream gives exactly one draw per step whatever the branch, so changing Spread never moves the gates
+// and changing Density never moves the pitches.
+// Threshold density (STATE P3, mechanism M20): every step has a fixed level 0-100 per kind; a step sounds when its
+// gate level is below Density, so turning Density up only ADDS notes, in a fixed order. Same for Slide % and Accent %.
+var SIR_N = 32;
+var SIR_SCALES = [
+    [0,1,2,3,4,5,6,7,8,9,10,11], [0,2,4,5,7,9,11], [0,2,3,5,7,8,10], [0,2,3,5,7,9,10], [0,1,3,5,7,8,10],
+    [0,2,4,6,7,9,11], [0,2,4,5,7,9,10], [0,2,3,5,7,8,11], [0,2,4,7,9], [0,3,5,7,10], [0,2,4,6,8,10]
+];
+var SIR_BASE = 48;   // Root C, Octave 0 = MIDI 48 (bass register, STATE Spec 6)
+var SIR_K_GATE = 1, SIR_K_SLIDE = 2, SIR_K_ACC = 3, SIR_K_DEG = 4, SIR_K_REP = 5, SIR_K_OCT = 6;
+
+// the device's seeded generator: 32-bit LCG kept under 2^53 without Math.imul (skill section 4)
+function sirRng(s) { return (s * 1664525 + 1013904223) % 4294967296; }
+// one stream: a repeatable mix of the seed and the kind, warmed up so neighbouring seeds part at once
+function SirStream(seed, kind) {
+    var s = ((seed % 65536) * 2654435761 + kind * 374761393 + 668265263) % 4294967296;
+    for (var i = 0; i < 4; i++) s = sirRng(s);
+    this.s = s;
+}
+SirStream.prototype.u = function () { this.s = sirRng(this.s); return (this.s >>> 8) / 16777216; };   // 0 <= u < 1
+function sirInt(x, lo, hi, d) { x = Math.round(+x); if (x != x) x = d; return x < lo ? lo : (x > hi ? hi : x); }
+// how many pitches above degree 0 a line may use (Spread s 0-8, scale length n)
+function sirAvail(s, n) {
+    s = sirInt(s, 0, 8, 6); n = sirInt(n, 1, 12, 7);
+    if (s <= 1) return Math.min(s, n - 1);
+    if (s >= 8) return n - 1;
+    var a = 3 + Math.round((s - 3) * Math.max(n - 3, 4) / 4);
+    return a < 1 ? 1 : (a > n - 1 ? n - 1 : a);
+}
+// the generated line (no overrides): 32 steps of {deg, oct, lg, ls, la, slide, accent}. lg / ls / la = the levels;
+// slide / accent = the raw flags (from the levels and Slide % / Accent %, the lower chance after a slide / accent)
+function sirGen(seed, spread, slidePc, accentPc, n) {
+    var G = new SirStream(seed, SIR_K_GATE), SL = new SirStream(seed, SIR_K_SLIDE), AC = new SirStream(seed, SIR_K_ACC);
+    var DG = new SirStream(seed, SIR_K_DEG), RP = new SirStream(seed, SIR_K_REP), OC = new SirStream(seed, SIR_K_OCT);
+    var s = sirInt(spread, 0, 8, 6), A = sirAvail(s, n), rep = 50 - 6 * s, out = [], i;
+    slidePc = sirInt(slidePc, 0, 100, 18); accentPc = sirInt(accentPc, 0, 100, 16);
+    for (i = 0; i < SIR_N; i++) {
+        var lg = G.u() * 100, ls = SL.u() * 100, la = AC.u() * 100, ud = DG.u(), ur = RP.u(), uo = OC.u();
+        var deg = Math.floor(ud * (A + 1)), oct = uo < 0.2 ? 1 : (uo < 0.4 ? -1 : 0);
+        if (s === 0) oct = 0;                                   // Spread 0 = one pitch (STATE test vectors)
+        if (i > 0 && ur * 100 < rep) { deg = out[i - 1].deg; oct = out[i - 1].oct; }   // repeat: degree AND octave
+        var pS = i > 0 && out[i - 1].slide ? slidePc * 10 / 18 : slidePc;
+        var pA = i > 0 && out[i - 1].accent ? accentPc * 7 / 16 : accentPc;
+        out.push({deg: deg, oct: oct, lg: lg, ls: ls, la: la, slide: ls < pS, accent: la < pA});
+    }
+    return out;
+}
+// overrides (STATE P7): per step null or {g, a, s, d, o} (each undefined = the generated value). g / a / s 0 or 1,
+// d = degree 0-7, o = octave shift -1 / 0 / 1.
+function sirOvEmpty() { var a = []; for (var i = 0; i < SIR_N; i++) a.push(null); return a; }
+function sirOvCount(ov) { var n = 0; for (var i = 0; i < SIR_N; i++) if (ov && ov[i]) n++; return n; }
+// the line as played: generated + Density + overrides. Per step {deg, oct, gate, slide, accent, sound, tie, edited}:
+// gate = by Density or the override; sound = gate, or the step after a sounding slide (the slide's target);
+// tie = this step sounds, slides, and the next step (in the loop of `len` steps) sounds: its note is held into the next.
+function sirLine(gen, density, ov, len) {
+    var d = sirInt(density, 0, 100, 70), L = sirInt(len, 1, SIR_N, 16), out = [], i, o, x;
+    for (i = 0; i < SIR_N; i++) {
+        x = gen[i]; o = ov ? ov[i] : null;
+        var st = {deg: x.deg, oct: x.oct, gate: x.lg < d, slide: x.slide, accent: x.accent, edited: !!o};
+        if (o) {
+            if (o.g !== undefined) st.gate = !!o.g;
+            if (o.a !== undefined) st.accent = !!o.a;
+            if (o.s !== undefined) st.slide = !!o.s;
+            if (o.d !== undefined) st.deg = sirInt(o.d, 0, 7, 0);
+            if (o.o !== undefined) st.oct = sirInt(o.o, -1, 1, 0);
+        }
+        st.sound = st.gate || (i > 0 && out[i - 1].sound && out[i - 1].slide && i < L);
+        out.push(st);
+    }
+    for (i = 0; i < SIR_N; i++) {
+        var nx = i + 1 >= L ? 0 : i + 1;                        // the loop: the last step's next is step 1
+        out[i].tie = !!(out[i].sound && out[i].slide && i < L && out[nx].sound);
+    }
+    return out;
+}
+// scale degree -> MIDI pitch, clamped 0..127 (sc = semitones 0-11; octave -2..+3; shift -1..1; transpose -12..12)
+function sirPitch(deg, sc, root, octave, shift, transpose) {
+    if (!sc || !sc.length) sc = SIR_SCALES[0];
+    var n = sc.length, o = Math.floor(deg / n), k = deg - o * n;
+    var p = SIR_BASE + sirInt(root, 0, 11, 0) + 12 * (sirInt(octave, -2, 3, 0) + (shift | 0) + o) + sc[k] + sirInt(transpose, -12, 12, 0);
+    return p < 0 ? 0 : (p > 127 ? 127 : p);
+}
+// ---- end src/sir_core.js ----
+
+// ---- slots / chain / morph (src/sir_slots.js, pasted in here by build.py) ----
+// ---- begin src/sir_slots.js ----
+// Siroco — slots, chain and morph (pure ES5, no Max globals; pasted into sir_engine.js at build as the core is,
+// and loaded by the Node tests). Behaviour: claude/remolino-plan.md "v0.2 — slots and lanes" / Slots, after
+// Virazón 0.9.9 (this repo's first commit 45e5ee2, its engine's "patterns" / "CHAIN" / "saving with the Set").
+//
+// A DevSlots works on parameter names and values only; the engine (W-017) gives it a host:
+//   host.get(name)            current value of a pattern setting
+//   host.set(name, v, clock)  apply a value (control + engine; clock = 1 when called from the clock: defer UI writes)
+//   host.write(blob)          send the blob (array of numbers) to [pattr presets] "Siroco Slots"
+//   host.token()              the hidden float "Slots Token" now (0 = a new device)
+//   host.setToken(t)          write it
+//   host.pattern(n)           optional: show Pattern = n + 1 (no recall)
+//   host.ui()                 optional: slot view changed (mask(), cur, armed)
+//   host.recalled(n)          optional: slot n was recalled (Siroco: back to step 1)
+//   host.random()             optional: 0 <= x < 1 for the chain's rnd (tests inject a seeded one; else Math.random)
+// defs = the engine's DEFAULTS (name -> [value, kind 0 float / 1 int / 2 enum]).
+//
+// What a slot holds: every setting that has a stable id in DEV_SLOT_IDS (all row and global parameters, and since
+// W-018 the 4 lanes' Source / Shape / Min / Max).
+// Not stored (no id): View Page / View Row, Pattern, Slots Token, the chain's own settings, buttons, lane targets,
+// Run state, counter positions. A setting added later gets a NEW id appended (W-018: lane Source / Shape / Min /
+// Max); ids never change or get reused (rule 10). test/slots.test.js fails while a parameter has no id.
+// Recall changes settings only (host.set); counter positions stay (the engine's set() never moves pos).
+//
+// Persistence (rules 3, 4, 10, as Virazón): the blob is written ONLY by store() and by an undo / hot-swap of the
+// token (tokenChanged without a matching blob: keep what we have under a fresh token, as Virazón). Never at load,
+// recall, chain, morph, edit or automation. Every store draws a new random token (1..999998, never the current
+// one), so no write repeats the last one (the diff guard: nothing rewrites a blob under the same token). Format v1, numbers only, all < 2^24:
+//   DEV_SLOT_FMT, 1, token, NSLOT, N, id1..idN, then per slot: flag (0 empty / 1 stored), v1..vN
+// Load: by id (an unknown id is ignored; a setting whose id the blob lacks gets its default); only the blob whose
+// token equals Slots Token is used; others are kept pending (the token may arrive later, or come back by undo).
+// Before pick() (the load guard) every arriving blob is only collected; pick() chooses; a second load (init) keeps
+// the slots.
+//
+// Chain: Chain On / Every / Dir / From / To on the song position's beat grid (T in ticks, 480 per beat, 4/4);
+// Every = Virazón's list 1 beat, 2 beats, 1, 2, 4, 8 bars (index 0..5, default 2 = 1 bar). Dir fwd / bwd / ping /
+// rnd (rnd never repeats the current slot when there are two or more). Empty slots in From..To are skipped
+// (From > To = swapped). The step happens when T crosses into a new Every interval; sync(T) re-aligns (transport
+// start, song jump, Every changed, Chain On turned on).
+// Morph: Chain Morph 0..100 % of the Every interval (default 0 = jump), only while running and when that is at
+// least DEV_SLOT_MIN_GLIDE ticks. Only values that differ glide. Numbers glide (int params round each step, floats
+// to 0.01); menus (enum), switches and channels change at the start: kind 2 plus DEV_SLOT_JUMP (Channel and the
+// resets sets — an int bitmask, eight toggles). Store / recall / edit cancel a glide by jumping to its target (an
+// edited setting keeps the value the user gave it); a store mid-glide stores the target. The same morph applies to
+// a slot click while playing.
+// Choices where the plan is silent: the Pattern parameter with store armed stores on that slot (the engine may
+// debounce, as Virazón's 150 ms); choosing an empty slot from Pattern puts Pattern back (as Virazón); store while
+// not ready (before the load guard) is ignored.
+
+var DEV_SLOT_N = 8;
+var DEV_SLOT_FMT = 7501;                 // marks a Siroco slots blob
+var DEV_SLOT_VER = 1;
+var DEV_SLOT_EVERY = [480, 960, 1920, 3840, 7680, 15360];   // 1 beat, 2 beats, 1, 2, 4, 8 bars (480 per beat)
+var DEV_SLOT_MIN_GLIDE = 5;              // ticks: a shorter morph is a jump (the engine clock's step)
+var DEV_SLOT_JUMP = /^(seed|lock|ov\d+)$/;
+var DEV_SLOT_IDS = {"seed":1,"lock":2,"len":3,"rate":4,"dens":5,"spread":6,"slide":7,"accent":8,"gate":9,"vel":10,"avel":11,"oct":12,"trans":13,"root":14,"scale":15,"swing":16,"regen":17,"glide":18,"ov1":19,"ov2":20,"ov3":21,"ov4":22,"ov5":23,"ov6":24,"ov7":25,"ov8":26,"ov9":27,"ov10":28,"ov11":29,"ov12":30,"ov13":31,"ov14":32,"ov15":33,"ov16":34,"ov17":35,"ov18":36,"ov19":37,"ov20":38,"ov21":39,"ov22":40,"ov23":41,"ov24":42,"ov25":43,"ov26":44,"ov27":45,"ov28":46,"ov29":47,"ov30":48,"ov31":49,"ov32":50};
+// FACTORY slots (Jose, 5 Dec 2026 12:44, the pack): a new device (token 0: no blob of its own) starts with these
+// 8 named presets in its slots instead of empty ones. Each is [name, {setting: value}] (build.py: device.py FACTORY,
+// every slot setting written out). In the blob a slot's flag says what it is: 0 empty, 1 stored by the user, 2 + k =
+// factory preset k as shipped (its name is shown). A store over a slot makes it the user's (flag 1, no name). Old
+// blobs (flags 0 / 1) load as before; an older device reads any flag above 0 as "stored". Init keeps the slots
+// (rule 27), factory or not.
+var DEV_FACTORY = [["Dune",{"seed":1,"lock":0,"len":16,"rate":3,"dens":70,"spread":6,"slide":18,"accent":16,"gate":50,"vel":90,"avel":127,"oct":0,"trans":0,"root":0,"scale":2,"swing":50,"regen":0,"glide":0}],["Squelch",{"seed":1224,"lock":0,"len":16,"rate":3,"dens":85,"spread":5,"slide":35,"accent":30,"gate":35,"vel":90,"avel":127,"oct":0,"trans":0,"root":0,"scale":4,"swing":50,"regen":0,"glide":0}],["Pulse",{"seed":27,"lock":0,"len":16,"rate":3,"dens":90,"spread":0,"slide":5,"accent":35,"gate":40,"vel":80,"avel":127,"oct":-1,"trans":0,"root":0,"scale":2,"swing":50,"regen":0,"glide":0}],["Dub",{"seed":2577,"lock":0,"len":32,"rate":3,"dens":35,"spread":4,"slide":25,"accent":15,"gate":80,"vel":90,"avel":127,"oct":0,"trans":0,"root":0,"scale":3,"swing":58,"regen":0,"glide":0}],["Triplet",{"seed":451,"lock":0,"len":12,"rate":4,"dens":75,"spread":4,"slide":20,"accent":20,"gate":50,"vel":90,"avel":127,"oct":0,"trans":0,"root":0,"scale":9,"swing":50,"regen":0,"glide":0}],["Shuffle",{"seed":1565,"lock":0,"len":16,"rate":3,"dens":80,"spread":6,"slide":15,"accent":22,"gate":50,"vel":90,"avel":127,"oct":0,"trans":0,"root":0,"scale":6,"swing":66,"regen":0,"glide":0}],["Lead",{"seed":117,"lock":0,"len":8,"rate":3,"dens":75,"spread":8,"slide":20,"accent":18,"gate":30,"vel":90,"avel":127,"oct":1,"trans":0,"root":0,"scale":7,"swing":50,"regen":0,"glide":0}],["Wander",{"seed":141,"lock":0,"len":16,"rate":3,"dens":65,"spread":7,"slide":20,"accent":16,"gate":50,"vel":90,"avel":127,"oct":0,"trans":0,"root":0,"scale":2,"swing":50,"regen":3,"glide":0}]];
+
+function devSlotClamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+
+function DevSlots(defs, host) {
+    this.defs = defs;
+    this.host = host;
+    this.slots = []; this.fname = [];
+    for (var i = 0; i < DEV_SLOT_N; i++) { this.slots.push(null); this.fname.push(-1); }
+    this.cur = 0;
+    this.armed = false;
+    this.ready = false;
+    this.picked = false;
+    this.seen = []; this.allSeen = []; this.pending = null;
+    this.saving = false; this.applying = false;
+    this.lastWritten = "";
+    this.writes = 0;
+    this.morph = null;
+    this.chainIdx = 0; this.pingDir = 1;
+    this.opt = {on: 0, every: 2, dir: 0, from: 1, to: DEV_SLOT_N, morph: 0};
+    var n = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && DEV_SLOT_IDS.hasOwnProperty(k)) n.push(k);
+    n.sort();
+    this.names = n;
+    this.byId = {};
+    for (var j = 0; j < n.length; j++) this.byId[DEV_SLOT_IDS[n[j]]] = n[j];
+}
+
+// parameters in defs that a slot would silently miss (no stable id), minus the given exclusions (regexp)
+DevSlots.missingIds = function (defs, exclude) {
+    var m = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && !DEV_SLOT_IDS.hasOwnProperty(k) && !(exclude && exclude.test(k))) m.push(k);
+    return m.sort();
+};
+
+DevSlots.prototype.kind = function (name) { return this.defs[name] ? this.defs[name][1] : 0; };
+DevSlots.prototype.jumps = function (name) { return this.kind(name) === 2 || DEV_SLOT_JUMP.test(name); };
+DevSlots.prototype.dflt = function (name) { return this.defs[name] ? this.defs[name][0] : 0; };
+DevSlots.prototype.rand = function () { return this.host.random ? this.host.random() : Math.random(); };
+DevSlots.prototype.ui = function () { if (this.host.ui) this.host.ui(); };
+// the factory presets into the slots (a new device)
+DevSlots.prototype.factory = function () {
+    for (var i = 0; i < DEV_SLOT_N; i++) {
+        var f = DEV_FACTORY[i];
+        if (!f) { this.slots[i] = null; this.fname[i] = -1; continue; }
+        var v = {};
+        for (var k = 0; k < this.names.length; k++) { var nm = this.names[k]; v[nm] = f[1].hasOwnProperty(nm) ? Number(f[1][nm]) : this.dflt(nm); }
+        this.slots[i] = v; this.fname[i] = i;
+    }
+};
+// the name of slot i ("" = none: empty, or stored by the user)
+DevSlots.prototype.name = function (i) { var k = this.slots[i] ? this.fname[i] : -1; return (k >= 0 && DEV_FACTORY[k]) ? String(DEV_FACTORY[k][0]) : ""; };
+DevSlots.prototype.mask = function () {
+    var m = 0;
+    for (var i = 0; i < DEV_SLOT_N; i++) if (this.slots[i]) m |= (1 << i);
+    return m;
+};
+DevSlots.prototype.put = function (name, v, clock) {
+    this.applying = true;
+    try { this.host.set(name, v, clock ? 1 : 0); } finally { this.applying = false; }
+};
+
+// ---- chain / morph settings: on, every (index), dir (0 fwd, 1 bwd, 2 ping, 3 rnd), from, to (1..8), morph (%) ----
+DevSlots.prototype.setOpt = function (key, v, T) {
+    if (!this.opt.hasOwnProperty(key)) return;
+    var old = this.opt[key];
+    this.opt[key] = Number(v) || 0;
+    if (key === "every" || (key === "on" && this.opt.on && !old)) this.sync(T || 0);   // the next boundary
+    if (key === "dir") this.pingDir = 1;
+};
+DevSlots.prototype.every = function () {
+    return DEV_SLOT_EVERY[devSlotClamp(Math.round(this.opt.every) | 0, 0, DEV_SLOT_EVERY.length - 1)];
+};
+DevSlots.prototype.sync = function (T) { this.chainIdx = Math.floor((T || 0) / this.every()); };
+
+// ---- snapshot / store / recall ----
+DevSlots.prototype.snapshot = function () {
+    var v = {};
+    for (var i = 0; i < this.names.length; i++) {
+        var k = this.names[i], x = Number(this.host.get(k));
+        v[k] = (x != x) ? this.dflt(k) : x;
+    }
+    return v;
+};
+DevSlots.prototype.arm = function (on) {
+    this.armed = this.ready ? !!on : false;
+    this.ui();
+};
+// a click on slot n (the slot view): store when armed, else recall (empty = ignored)
+DevSlots.prototype.click = function (n, T, running) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    if (this.armed) { this.store(n); return true; }
+    return this.recall(n, T, running, false);
+};
+// the Pattern parameter moved to n + 1 (automation, MIDI map, Push)
+DevSlots.prototype.patternParam = function (n, T, running) {
+    n = (n | 0);
+    if (!this.ready) return false;
+    if (this.armed && n >= 0 && n < DEV_SLOT_N) { this.store(n); return true; }
+    if (n === this.cur) return false;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) {               // empty: Pattern goes back
+        if (this.host.pattern) this.host.pattern(this.cur);
+        return false;
+    }
+    return this.recall(n, T, running, false);
+};
+DevSlots.prototype.store = function (n) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    this.finish(false);                                  // store what the glide is going to: its target
+    this.slots[n] = this.snapshot();
+    this.fname[n] = -1;                                  // the user's now: no factory name
+    this.armed = false;
+    this.cur = n;
+    if (this.host.pattern) this.host.pattern(n);
+    this.save();
+    this.ui();
+    return true;
+};
+// recall slot n. clock = called from the clock (chain): host.set gets clock = 1 (defer UI writes).
+DevSlots.prototype.recall = function (n, T, running, clock) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) { this.ui(); return false; }
+    var dst = this.slots[n], i, k, now;
+    this.cur = n;
+    this.finish(clock);                                  // the previous glide lands first
+    var dur = Math.round(this.every() * devSlotClamp(Number(this.opt.morph) || 0, 0, 100) / 100);
+    var glide = running && dur >= DEV_SLOT_MIN_GLIDE;
+    var m = glide ? {t0: T || 0, dur: dur, from: {}, to: {}, keys: []} : null;
+    for (i = 0; i < this.names.length; i++) {
+        k = this.names[i];
+        if (dst[k] === undefined) continue;
+        now = Number(this.host.get(k));
+        if (now === dst[k]) continue;                    // only what differs
+        if (!glide || this.jumps(k)) this.put(k, dst[k], clock);
+        else { m.from[k] = (now != now) ? dst[k] : now; m.to[k] = dst[k]; m.keys.push(k); }
+    }
+    this.morph = (m && m.keys.length) ? m : null;
+    if (this.host.recalled) this.host.recalled(n);      // Siroco: the line starts at step 1
+    if (this.host.pattern) this.host.pattern(n);
+    this.ui();
+    return true;
+};
+// one step of a running glide at song position T
+DevSlots.prototype.morphTick = function (T, clock) {
+    var m = this.morph;
+    if (!m) return;
+    var f = devSlotClamp(((T || 0) - m.t0) / m.dur, 0, 1), i, k, v;
+    for (i = 0; i < m.keys.length; i++) {
+        k = m.keys[i];
+        if (!m.to.hasOwnProperty(k)) continue;
+        v = m.from[k] + (m.to[k] - m.from[k]) * f;
+        if (f === 1) v = m.to[k];
+        else if (this.kind(k) === 1) v = Math.round(v);
+        else v = Math.round(v * 100) / 100;
+        if (Number(this.host.get(k)) !== v) this.put(k, v, clock);
+    }
+    if (f === 1) this.morph = null;
+};
+// a glide cut short (store, recall, edit, transport restart) lands on its targets
+DevSlots.prototype.finish = function (clock) {
+    var m = this.morph;
+    if (!m) return;
+    this.morph = null;
+    for (var i = 0; i < m.keys.length; i++) {
+        var k = m.keys[i];
+        if (m.to.hasOwnProperty(k) && Number(this.host.get(k)) !== m.to[k]) this.put(k, m.to[k], clock);
+    }
+};
+// a real change of a setting by the user (not our own host.set echo): cancels a glide by jumping to its target,
+// the edited setting keeps the user's value
+DevSlots.prototype.edit = function (name) {
+    if (this.applying || !this.morph) return;
+    delete this.morph.to[name];
+    delete this.morph.from[name];
+    this.finish(false);
+};
+// the clock (every engine tick while running): chain step first, then the glide
+DevSlots.prototype.tick = function (T, running) {
+    this.chainTick(T, running);
+    this.morphTick(T, true);
+};
+
+// ---- chain ----
+DevSlots.prototype.chainList = function () {
+    var a = devSlotClamp((this.opt.from | 0) - 1, 0, DEV_SLOT_N - 1), b = devSlotClamp((this.opt.to | 0) - 1, 0, DEV_SLOT_N - 1);
+    if (b < a) { var t = a; a = b; b = t; }
+    var list = [];
+    for (var i = a; i <= b; i++) if (this.slots[i]) list.push(i);
+    return list;
+};
+DevSlots.prototype.chainPick = function () {
+    var list = this.chainList(), n = list.length;
+    if (!n) return -1;
+    var dir = this.opt.dir | 0, idx = list.indexOf(this.cur);
+    if (n === 1) return list[0];
+    if (dir === 3) {
+        var r;
+        do { r = list[devSlotClamp(Math.floor(this.rand() * n), 0, n - 1)]; } while (r === this.cur);
+        return r;
+    }
+    if (idx < 0) return dir === 1 ? list[n - 1] : list[0];
+    if (dir === 1) return list[(idx - 1 + n) % n];
+    if (dir === 2) {
+        if (idx + this.pingDir >= n || idx + this.pingDir < 0) this.pingDir = -this.pingDir;
+        return list[idx + this.pingDir];
+    }
+    return list[(idx + 1) % n];
+};
+DevSlots.prototype.chainTick = function (T, running) {
+    if (!this.opt.on || !this.ready) return;
+    var idx = Math.floor((T || 0) / this.every());
+    if (idx <= this.chainIdx) return;                    // moves when the song crosses an Every boundary
+    this.chainIdx = idx;
+    var nx = this.chainPick();
+    if (nx >= 0 && nx !== this.cur) this.recall(nx, T, running, true);
+};
+
+// ---- saving with the Set ----
+DevSlots.prototype.blob = function () {
+    var N = this.names.length, out = [DEV_SLOT_FMT, DEV_SLOT_VER, Number(this.host.token()) | 0, DEV_SLOT_N, N], i, j;
+    for (j = 0; j < N; j++) out.push(DEV_SLOT_IDS[this.names[j]]);
+    for (i = 0; i < DEV_SLOT_N; i++) {
+        var sl = this.slots[i];
+        out.push(!sl ? 0 : (this.fname[i] >= 0 ? 2 + this.fname[i] : 1));
+        for (j = 0; j < N; j++) {
+            var nm = this.names[j];
+            out.push(!sl ? 0 : Number(sl[nm] !== undefined ? sl[nm] : this.dflt(nm)));
+        }
+    }
+    return out;
+};
+DevSlots.tokenOf = function (a) { return (a && Number(a[0]) === DEV_SLOT_FMT) ? (Number(a[2]) | 0) : -1; };
+// a deliberate store. The token is the DEVICE's: drawn on its first store and kept (family rule 3: one undo can
+// then never leave the parameter with one token and the pattr with another store's blob).
+DevSlots.prototype.save = function () {
+    var old = Number(this.host.token()) | 0, tok = old;
+    if (!(tok > 0)) tok = 1 + Math.floor(this.rand() * 999998);   // drawn ONCE per device, on its first store, and kept
+    this.saving = true;
+    try {
+        if (tok !== old) this.host.setToken(tok);
+        var b = this.blob();
+        if (b.join(" ") === this.lastWritten) return;            // diff guard: the same blob is never written twice
+        this.host.write(b);
+        this.lastWritten = b.join(" ");
+        this.writes++;
+    } finally { this.saving = false; }
+};
+// a blob from [pattr presets] (restore at load, or a later change of the stored value)
+DevSlots.prototype.restore = function (a) {
+    if (this.saving) return;                             // our own write echoed back
+    a = Array.prototype.slice.call(a);
+    if (!this.ready) { this.seen.push(a); return; }
+    if (DevSlots.tokenOf(a) === (Number(this.host.token()) | 0) && DevSlots.tokenOf(a) > 0) this.load(a);
+    else this.pending = a;
+};
+// a load starts (init): wait for pick(); slots stay as they are
+DevSlots.prototype.begin = function () { this.ready = false; this.armed = false; };
+// the load guard passed: choose the blob whose token matches Slots Token (token 0 = a new device = empty slots)
+DevSlots.prototype.pick = function () {
+    var tok = Number(this.host.token()) | 0, chosen = null, i;
+    for (i = 0; i < this.seen.length; i++) if (tok && DevSlots.tokenOf(this.seen[i]) === tok) chosen = this.seen[i];
+    this.allSeen = this.allSeen.concat(this.seen); this.seen = [];
+    if (chosen) this.load(chosen);
+    else {
+        if (!this.picked) this.factory();                                       // a new device: the factory slots; a second init keeps the slots
+        for (i = this.allSeen.length - 1; i >= 0; i--)                         // unmatched: kept pending
+            if (DevSlots.tokenOf(this.allSeen[i]) > 0) { this.pending = this.allSeen[i]; break; }
+    }
+    this.picked = true;
+    this.ready = true;
+    this.armed = false;
+    this.ui();
+};
+// Slots Token changed under the device (undo / redo, hot-swap, the token arriving after the blob)
+DevSlots.prototype.tokenChanged = function (tok) {
+    if (this.saving || !this.ready) return;
+    tok = Number(tok) | 0;
+    if (this.pending && DevSlots.tokenOf(this.pending) === tok) { this.load(this.pending); this.pending = null; return; }
+    for (var i = this.allSeen.length - 1; i >= 0; i--)
+        if (DevSlots.tokenOf(this.allSeen[i]) === tok) { this.load(this.allSeen[i]); return; }
+    this.save();                                         // keep what we have under a fresh token (as Virazón)
+};
+DevSlots.prototype.load = function (a) {
+    if (Number(a[0]) !== DEV_SLOT_FMT) return false;
+    var ns = Number(a[3]) | 0, N = Number(a[4]) | 0, ids = a.slice(5, 5 + N), q = 5 + N, i, j, k;
+    for (i = 0; i < ns; i++) {
+        var flag = Number(a[q++]), v = {};
+        for (j = 0; j < N; j++) {
+            var x = Number(a[q++]), nm = this.byId[Number(ids[j]) | 0];
+            if (nm && x == x) v[nm] = x;
+        }
+        for (k = 0; k < this.names.length; k++) if (v[this.names[k]] === undefined) v[this.names[k]] = this.dflt(this.names[k]);
+        if (i < DEV_SLOT_N) { this.slots[i] = flag ? v : null; this.fname[i] = (flag >= 2 && DEV_FACTORY[flag - 2]) ? flag - 2 : -1; }
+    }
+    for (i = ns; i < DEV_SLOT_N; i++) { this.slots[i] = null; this.fname[i] = -1; }
+    this.ui();
+    return true;
+};
+// the current slot from the restored Pattern parameter at load (no recall over the restored knobs)
+DevSlots.prototype.setCurrent = function (n) { this.cur = devSlotClamp(n | 0, 0, DEV_SLOT_N - 1); this.ui(); };
+
+var DevSlotsLib = {
+    DevSlots: DevSlots, N: DEV_SLOT_N, FMT: DEV_SLOT_FMT, VER: DEV_SLOT_VER, EVERY: DEV_SLOT_EVERY,
+    IDS: DEV_SLOT_IDS, MIN_GLIDE: DEV_SLOT_MIN_GLIDE, tokenOf: DevSlots.tokenOf, missingIds: DevSlots.missingIds
+};
+if (typeof module !== "undefined") module.exports = DevSlotsLib;
+// ---- end src/sir_slots.js ----
+
+// ---- parameters ----
+var DEFAULTS = {"seed":[1,0],"lock":[0,2],"len":[16,1],"dens":[70,1],"spread":[6,1],"slide":[18,1],"accent":[16,1],"rate":[3,2],"gate":[50,1],"swing":[50,1],"regen":[0,2],"vel":[90,1],"avel":[127,1],"oct":[0,1],"trans":[0,1],"root":[0,2],"scale":[2,2],"glide":[0,2],"cbars":[4,1],"ramt":[30,1],"pat":[1,1],"chon":[0,2],"chev":[3,2],"chdir":[0,2],"chfrom":[1,1],"chto":[8,1],"chmorph":[0,1],"rmode":[1,2],"ov1":[0,2],"ov2":[0,2],"ov3":[0,2],"ov4":[0,2],"ov5":[0,2],"ov6":[0,2],"ov7":[0,2],"ov8":[0,2],"ov9":[0,2],"ov10":[0,2],"ov11":[0,2],"ov12":[0,2],"ov13":[0,2],"ov14":[0,2],"ov15":[0,2],"ov16":[0,2],"ov17":[0,2],"ov18":[0,2],"ov19":[0,2],"ov20":[0,2],"ov21":[0,2],"ov22":[0,2],"ov23":[0,2],"ov24":[0,2],"ov25":[0,2],"ov26":[0,2],"ov27":[0,2],"ov28":[0,2],"ov29":[0,2],"ov30":[0,2],"ov31":[0,2],"ov32":[0,2]};
+var RND = {"seed":[0,65535],"len":{"c":[8,12,16,32]},"dens":[40,95],"spread":[2,8],"slide":[5,35],"accent":[5,35],"gate":[30,80],"vel":[70,105],"avel":[110,127]};
+var HIDDEN = ["seeded"];
+var CHAIN_OPT = {chon: "on", chev: "every", chdir: "dir", chfrom: "from", chto: "to", chmorph: "morph"};
+function differs(a, b) {
+    if (a === b) return false;
+    if (a === undefined || b === undefined) return true;
+    return Math.abs(Number(a) - Number(b)) > 1e-4;
+}
+function p(name, val) {
+    var old = P[name];
+    P[name] = val;
+    if (!booted) return;                                // the instantiation burst: init reads every control itself
+    if (name === "slottok") { if (!flushing && differs(old, val)) slots.tokenChanged(val); return; }
+    if (name === "storebtn") { if (!flushing) slots.arm(+val ? 1 : 0); return; }
+    if (name === "pat") { patParam(val); return; }
+    if (CHAIN_OPT.hasOwnProperty(name)) { slots.setOpt(CHAIN_OPT[name], val, T); return; }
+    if (name === "rmode" || name === "ramt") { winVals(); return; }
+    if (!flushing && differs(old, val) && DEV_SLOT_IDS.hasOwnProperty(name)) slots.edit(name);
+    devApply(name);
+    if (DEV_SLOT_IDS.hasOwnProperty(name)) { vout("wp", name, val); devPads(false); }
+}
+
+var initTask = null;
+function init() {
+    ready = false;
+    booted = true;
+    for (var name in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(name)) continue;
+        var o = this.patcher ? this.patcher.getnamed(name) : null;
+        if (o) { var v = o.getvalueof(); P[name] = (v instanceof Array) ? v[0] : v; }
+    }
+    for (var hi = 0; hi < HIDDEN.length; hi++) {
+        var oh = this.patcher ? this.patcher.getnamed(HIDDEN[hi]) : null;
+        if (oh) { var hv = oh.getvalueof(); P[HIDDEN[hi]] = (hv instanceof Array) ? hv[0] : hv; }
+    }
+    var ot = this.patcher ? this.patcher.getnamed("slottok") : null;
+    if (ot) { var tv = ot.getvalueof(); P.slottok = (tv instanceof Array) ? tv[0] : tv; }
+    devSync();
+    slots.begin();
+    lastStore = -1;
+    for (var ck in CHAIN_OPT) if (CHAIN_OPT.hasOwnProperty(ck)) slots.setOpt(CHAIN_OPT[ck], g(ck, DEFAULTS[ck] ? DEFAULTS[ck][0] : 0), T);
+    if (initTask) initTask.cancel();
+    initTask = new Task(function () {
+        slots.setCurrent((num(g("pat", 1), 1) | 0) - 1);
+        outlet(2, "bang");                              // [pattr presets] answers with its blob (prepend restore)
+        slots.pick();
+        outlet(5, "bang");                              // [pattr edits] answers with the step edits (prepend edits)
+        ready = true;
+        devReady();
+        devView(true);
+        devPads(true);
+        wask();
+    }, this);
+    initTask.schedule(600);
+}
+
+// ---- clock (Live's song position) ----
+function bang() { tick(); }
+bang.immediate = 1;
+var hasPos = false, everMoved = false, songRaw = 0, songRes = 480, bpm = 120, baseT = 0, lastRaw = -1, lastSongT = 0;
+var playSt = -1, playSeen = false, lastMoveMs = 0, clk = {late: 0, worst: 0, jumps: 0, since: 0};
+// 11 Dec 2026 (Jose): the clock line is for dev builds; build.py --release sets 0 (clean Max window, skill §6)
+var CLOCK_POST = 1;
+function pos(v) { hasPos = true; songRaw = +v; }
+pos.immediate = 1;
+function res(v) { if (v > 0) songRes = +v; }
+res.immediate = 1;
+function tempo(v) { if (v > 0) bpm = +v; }
+tempo.immediate = 1;
+// Live's own play state ([transport] outlet 6): the stop is taken from it at once. Without it (or before it
+// arrives) a song position that has not moved for STOP_MS of WALL time means stopped.
+function playst(v) { playSt = (+v) ? 1 : 0; if (playSt) playSeen = true; }
+playst.immediate = 1;
+var STOP_MS = 300, JUMP_T = 120;
+var CATCH_MS = 25;                                      // on a start, also play what began this long ago (Virazon)
+function tpm() { return bpm * 0.008; }                  // ticks (480 per quarter) per ms at the tempo
+
+// Every 5 ms. A locate is a song position that disagrees with the wall clock by more than JUMP_T ticks; anything
+// else is lateness, and devTick catches up (the steps in the gap are played late, none is lost).
+function tick() {
+    var now = nowMs(), dWall = now - lastWall;
+    if (!running) baseT = 0; else baseT += dWall * bpm * 0.008;
+    if (hasPos) {
+        var moved = lastRaw !== -1 && songRaw !== lastRaw;
+        var jumpBack = lastRaw !== -1 && songRaw < lastRaw - 1;
+        lastRaw = songRaw;
+        if (jumpBack) { everMoved = false; lastMoveMs = now; }
+        else if (moved) { everMoved = true; lastMoveMs = now; }
+        var st = playSeen ? playSt : -1;
+        var stopped = st === 0 || !everMoved || (st !== 1 && now - lastMoveMs > STOP_MS) ||
+                      (st === 1 && now - lastMoveMs > 4 * STOP_MS);
+        if (stopped) {
+            if (running) { allOff(); running = false; devStop(); }
+            lastWall = now;
+            return;
+        }
+    }
+    var songT = hasPos ? songRaw * 480 / songRes : baseT;
+    // 0.1.18 (timing round 8 Dec): on a START, also play what began CATCH_MS before the
+    // song position (Live reports a start a few ms late); a jump below is unchanged
+    if (!running) restart(Math.max(0, songT - (hasPos ? CATCH_MS * tpm() : 0)), true);
+    else {
+        var expect = lastSongT + dWall * bpm * 0.008;
+        if (songT < lastSongT - 0.5 || Math.abs(songT - expect) > JUMP_T) { clk.jumps++; restart(songT, false); }
+        else if (dWall > 20) { clk.late++; if (dWall > clk.worst) clk.worst = dWall; }
+    }
+    lastSongT = songT;
+    lastWall = now;
+    T = songT;
+    clockReport(now);
+    slotsTick();
+    if (ready) devTick(T);
+    offsDue(T + lookTicks(), T);                       // after devTick
+}
+tick.immediate = 1;
+function clockReport(now) {
+    if (now - clk.since < 10000) return;
+    if (CLOCK_POST && (clk.late >= 5 || clk.jumps > 0))
+        post(DEVICE_NAME + ": clock — " + clk.late + " late bangs (worst " + Math.round(clk.worst) + " ms), " + clk.jumps + " jumps in the last 10 s\n");
+    clk.late = 0; clk.worst = 0; clk.jumps = 0; clk.since = now;
+}
+function wd() {
+    if (running && nowMs() - lastWall > 1000) { allOff(); running = false; devStop(); }
+}
+function restart(t, start) {
+    allOff();
+    T = t || 0;
+    deferUI = true;
+    try { slots.finish(true); slots.sync(T); } finally { deferUI = false; }
+    running = true;
+    devRestart(T, start);
+}
+
+// ---- slots on this engine ----
+var uiq = {}, uiTask = null, uiDirty = false, deferUI = false, flushing = false, lastStore = -1;
+var pendingStore = -1, storeTask = null;
+// ---- device undo / redo (rule 24): one roll or one init = one step (panel moves are Live's own undo). Undo = "padundo", redo =
+// "padredo" (Push's Undo / Shift + Undo and the window from 0.2.0; messages to the engine until then). A slot recall,
+// the chain and a morph are not undo steps; a new step clears the redo list.
+var undoStack = [], redoStack = [], undoOpen = null, UNDO_MAX = 32;
+function undoBegin() { undoOpen = {p: {}, n: {}, d: []}; }
+function undoNote(name, v) {
+    if (!undoOpen || name === "slottok" || name === "pat") return;
+    if (!undoOpen.p.hasOwnProperty(name)) undoOpen.p[name] = slotHost.get(name);
+    undoOpen.n[name] = v;
+}
+function undoCommit() {
+    var u = undoOpen, k, any = false;
+    undoOpen = null;
+    if (!u) return null;
+    for (k in u.p) if (u.p.hasOwnProperty(k)) { if (differs(u.p[k], u.n[k])) any = true; else delete u.p[k]; }
+    if (!any) return null;
+    var e = {p: u.p, n: u.n};
+    undoPush(e);
+    return e;
+}
+function undoPush(u) {
+    undoStack.push(u);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack = [];
+    if (booted) outlet(1, "wu", undoStack.length, 0);   // the window's undo / redo buttons
+}
+function undoApply(u, back) {
+    var k, src = back ? u.p : u.n;
+    slots.finish(false);
+    ovKeep++;                                           // the step edits come back with the Seed
+    try { for (k in src) if (src.hasOwnProperty(k)) slotHost.set(k, src[k], false); } finally { ovKeep--; }
+    devView(true); devPads(true);
+}
+function padundo() {
+    if (!ready) return;
+    var u = undoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": undo — nothing to undo\n"); return; }
+    undoApply(u, true);
+    redoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": undo — " + undoStack.length + " left\n");
+}
+function padredo() {
+    if (!ready) return;
+    var u = redoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": redo — nothing to redo\n"); return; }
+    undoApply(u, false);
+    undoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": redo — " + redoStack.length + " left\n");
+}
+function ctl(name, v) {
+    undoNote(name, v);
+    var o = (ME && ME.patcher) ? ME.patcher.getnamed(name) : null;
+    if (!o) return;
+    var fl = name === "slottok" || (DEFAULTS[name] ? DEFAULTS[name][1] === 0 : false);
+    var f0 = flushing;
+    flushing = true;
+    try { o.message(fl ? "float" : "int", v); } finally { flushing = f0; }
+}
+function schedUI() {
+    if (!uiTask) uiTask = new Task(flushUI, ME);
+    uiTask.schedule(0);
+}
+function flushUI() {
+    var q = uiq;
+    uiq = {};
+    for (var k in q) if (q.hasOwnProperty(k)) ctl(k, q[k]);
+    if (uiDirty) { uiDirty = false; slotsUI(); }
+}
+function slotsUI() {
+    if (!booted) return;
+    if (deferUI) { uiDirty = true; schedUI(); return; }
+    outlet(3, "slots", slots.mask(), slots.cur, slots.armed ? 1 : 0, slots.name(slots.cur) || "-");   // 0.1.6: + the name
+    var a = slots.armed ? 1 : 0;
+    if (a !== lastStore) { lastStore = a; outlet(3, "store", a); }
+    winSlots();                                         // the window's slot row
+    scLeds(false);
+}
+var slotHost = {
+    get: function (name) { var x = P[name]; return (x === undefined || x === null) ? (DEFAULTS[name] ? DEFAULTS[name][0] : 0) : x; },
+    set: function (name, v, clock) {
+        undoNote(name, v);
+        P[name] = v;
+        devApply(name);
+        if (clock || deferUI) { uiq[name] = v; schedUI(); }
+        else { delete uiq[name]; ctl(name, v); }
+    },
+    write: function (b) {
+        if (!booted) return;
+        post(DEVICE_NAME + ": slots written — " + b.length + " values, token " + b[2] + "\n");
+        outlet(2, b);
+    },
+    token: function () { return num(P.slottok, 0); },
+    setToken: function (t) { P.slottok = t; ctl("slottok", t); },
+    pattern: function (n) {
+        P.pat = n + 1;
+        if (deferUI) { uiq.pat = n + 1; schedUI(); } else { delete uiq.pat; ctl("pat", n + 1); }
+    },
+    ui: function () { slotsUI(); },
+    recalled: function (n) { devRecalled(n); }          // Siroco: a recall starts the line at step 1 (STATE Spec)
+};
+var slots = new DevSlots(DEFAULTS, slotHost);
+function slotsTick() {
+    if (!running || !ready) return;
+    deferUI = true;
+    ovKeep++;
+    try { slots.tick(T, true); } finally { deferUI = false; ovKeep--; }
+}
+function patParam(val) {
+    if (!ready || flushing) return;
+    rndOrigin = null;
+    var n = (Math.round(num(val, 1)) | 0) - 1;
+    if (slots.armed) {
+        pendingStore = n;
+        if (!storeTask) storeTask = new Task(function () {
+            if (pendingStore >= 0 && slots.armed) slots.store(pendingStore);
+            pendingStore = -1;
+        }, ME);
+        storeTask.cancel(); storeTask.schedule(150);
+        return;
+    }
+    ovKeep++;
+    try { slots.patternParam(n, T, running); } finally { ovKeep--; }
+}
+// ---- Init all (rule 27): every setting in the slots' list back to its default. The stored slots, Pattern and the
+// chain's own settings stay. One undo step.
+function initall() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var name, n = 0;
+    slots.finish(false);                                // rule 9: first land a running morph on its target
+    undoBegin();
+    for (name in DEV_SLOT_IDS) {
+        if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) continue;
+        if (differs(num(slotHost.get(name), 0), DEFAULTS[name][0])) { slotHost.set(name, DEFAULTS[name][0], false); n++; }
+    }
+    undoCommit();
+    rndOrigin = null;
+    rst();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": init — " + n + " settings back to their defaults (the slots are kept)\n");
+}
+// ---- Random (the family's three modes; which controls and how far: RND). Every draw from the seeded generator ----
+var rndOrigin = null;
+var rseed = ((Date.now() & 0x7fffffff) ^ 0x5bd1e995) >>> 0;
+function rr() { rseed = (rseed * 1664525 + 1013904223) % 4294967296; return rseed / 4294967296; }
+function rndseed(v) { rseed = ((v | 0) >>> 0) || 1; }
+function dice() { roll(null); }
+function roll(only) {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var mode = clamp(gi("rmode", 1), 0, 2), amt = clamp(num(g("ramt", 30), 30), 0, 100) / 100, name;
+    slots.finish(false);                                // rule 9: a roll first lands a running morph on its target
+    undoBegin();
+    if (mode === 1 && !rndOrigin) { rndOrigin = {}; for (name in RND) if (RND.hasOwnProperty(name)) rndOrigin[name] = num(slotHost.get(name), 0); }
+    for (name in RND) {
+        if (!RND.hasOwnProperty(name) || (only && !only.test(name)) || devRndSkip(name)) continue;
+        var spec = RND[name], cur = num(slotHost.get(name), 0), base = mode === 1 ? rndOrigin[name] : cur, v;
+        if (spec.c) {
+            if (mode === 0 || rr() < amt) v = spec.c[Math.floor(rr() * spec.c.length) % spec.c.length];
+            else v = base;
+        } else {
+            if (mode === 0) v = spec[0] + rr() * (spec[1] - spec[0]);
+            else v = clamp(base + (rr() * 2 - 1) * amt * (spec[1] - spec[0]), Math.min(spec[0], base), Math.max(spec[1], base));
+            if (!DEFAULTS[name] || DEFAULTS[name][1] !== 0 || name === "seed") v = Math.round(v);   // Seed: a float parameter (rule 2), a whole number
+        }
+        if (differs(cur, v)) slotHost.set(name, v, false);
+    }
+    undoCommit();
+    devView(true); devPads(true);
+}
+// ---- the floating window (rule 16; sir_win.js): it moves the device's real parameters through here and owns no
+// state. "wset <name> <value> [1]" = one control (every PLAY / VOICE control, Rnd Mode, Rnd Amount, store); a click =
+// one undo step, and the moves of one drag (the trailing 1) join the step their drag began. "wask" = send every value
+// ("wall k v k v ..."), then "wv" and "ws". The device answers each change with "wp <name> <value>".
+var wDrag = null;
+function wset(name, v, cont) {
+    if (!ready) return;
+    name = String(name); v = num(v, 0);
+    if (name === "storebtn") { slots.arm(v ? 1 : 0); slotsUI(); return; }
+    if (name === "rmode" || name === "ramt") { setCtl(name, name === "rmode" ? clamp(Math.round(v), 0, 2) : clamp(Math.round(v), 0, 100)); winVals(); return; }
+    if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) return;
+    if (DEFAULTS[name][1] !== 0) v = Math.round(v);
+    if (!differs(num(slotHost.get(name), 0), v)) return;
+    slots.finish(false);
+    rndOrigin = null;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (+cont && wDrag && wDrag === top && wDrag.w === name) {   // the same drag: the step it began takes the new value
+        ctl(name, v); wDrag.n[name] = v; redoStack = [];
+        return;
+    }
+    undoBegin(); ctl(name, v); wDrag = undoCommit();
+    if (wDrag) wDrag.w = name;
+}
+function wask() {
+    if (!booted) return;
+    var a = ["wall"];
+    for (var k in DEV_SLOT_IDS) if (DEV_SLOT_IDS.hasOwnProperty(k) && DEFAULTS[k]) { a.push(k); a.push(num(slotHost.get(k), 0)); }
+    outlet.apply(ME, [1].concat(a));
+    winVals();
+    winSlots();
+    outlet(1, "wu", undoStack.length, redoStack.length);
+    devView(true);
+}
+// "ws <mask> <current> <armed> <8 names>" ("-" = no name; 0.1.6 factory slots)
+function winSlots() { var a = [1, "ws", slots.mask(), slots.cur, slots.armed ? 1 : 0], i; for (i = 0; i < 8; i++) a.push(slots.name(i) || "-"); outlet.apply(ME, a); }
+function winVals() { if (booted) outlet(1, "wv", clamp(gi("rmode", 1), 0, 2), clamp(num(g("ramt", 30), 30), 0, 100)); }
+function setCtl(name, v) { if (differs(num(g(name, null), -1), v)) { P[name] = v; ctl(name, v); } }
+function rollMode(m) { if (!ready) return; setCtl("rmode", clamp(m | 0, 0, 2)); dice(); }
+
+// ---- Push (rules 23, 27b, 34; the pad layer sir_push_grid.js + the adapter sir_push.js; pads in sir_glue.js) ----
+var padShiftE = 0, padDelE = 0;                         // Shift and Delete as the ENGINE sees them (the glue has its own)
+// Random as a performance tool (rule 27b): Shift + Select. TAP Select = roll again in the mode used last; HOLD it =
+// the pads are the Random page until Select is let go: rows 1-2 new | vary | drift (the mode in use is white; a press
+// rolls), row 4 = the amount in eighths, the last pad of row 8 = undo; the
+// knobs show the "Random" page. A second Select press while it is open (Push dropped the release) closes it without a
+// roll; losing the pads closes it too. Select without Shift stays Push's own.
+var rndHeldE = 0, RND_AMT = [13, 25, 38, 50, 63, 75, 88, 100], RND_PAGE = ["Rnd Mode", "Rnd Amount", "-", "-", "-", "-", "-", "-"];
+var rndT0 = 0, rndTouched = 0, rndAvail = 1, RND_TAP_MS = 350;
+function padrndavail(v) { rndAvail = (v | 0) ? 1 : 0; }
+function padrnd(z) {
+    if (!ready) return;
+    if (z | 0) { if (rndHeldE) { rndEnd(); return; } if (padShiftE && !padDelE) rndOpen(); }   // down again while open: the release was lost
+    else if (rndHeldE) { var tap = !rndTouched && (nowMs() - rndT0) <= RND_TAP_MS; rndEnd(); if (tap) dice(); }
+}
+function rndOpen() {
+    rndHeldE = 1; rndTouched = 0; rndT0 = nowMs();
+    pout.apply(null, ["banks", "Random"].concat(RND_PAGE));
+    devPads(true);
+}
+function rndEnd() {
+    if (!rndHeldE) return;
+    rndHeldE = 0;
+    pout("banksoff");
+    devPads(true);
+}
+// init armed (rule 27b): Shift + Delete held = every pad white, any pad = init all
+function armedE() { return !!(padShiftE && padDelE && !rndHeldE); }
+// Mirror (rule 34): what a press does on the layer shown, one word per pad ("labs") and one text per row ("rows"),
+// rebuilt only when the layer changes (labKey), never per repaint. "mode 1" = the random page or init armed: the
+// adapter sends every press at once (no tap / hold split).
+var labKeyLast = "", labLast = "", padModeE = -1;
+function padMeta(force) {
+    var lk = (armedE() ? 1 : 0) + "," + rndHeldE + "," + padShiftE + "," + padDelE + "," + devLabKey();
+    if (force || lk !== labKeyLast) {
+        labKeyLast = lk;
+        pout(["rows"].concat(armedE() ? ["Shift_+_Delete_held:_any_pad_=_init_(every_setting_back_to_its_default._the_slots_stay)", "-", "-", "-", "-", "-", "-", "-"] : (rndHeldE ? rndRows() : devPadRows())));
+        var lw = armedE() ? fill64("init") : (rndHeldE ? rndWords() : devPadWords()), s = lw.join(" ");
+        if (force || s !== labLast) { labLast = s; pout(["labs"].concat(lw)); }
+    }
+    var md = (rndHeldE || armedE()) ? 1 : 0;
+    if (force || md !== padModeE) { padModeE = md; pout("mode", md); }
+}
+function fill64(w) { var a = []; for (var i = 0; i < 64; i++) a.push(w); return a; }
+function rndWords() {
+    var w = fill64("-"), r, i;
+    for (r = 0; r < 2; r++) for (i = 0; i < 8; i++) w[r * 8 + i] = i <= 1 ? "new" : ((i === 3 || i === 4) ? "vary" : (i >= 6 ? "drift" : "-"));
+    for (i = 0; i < 8; i++) w[24 + i] = RND_AMT[i] + "%";
+    w[63] = "undo";
+    return w;
+}
+function rndRows() {
+    return ["Roll_everything:_NEW_(pads_1-2)_VARY_(pads_4-5)_DRIFT_(pads_7-8)", "The_same_as_row_1._White_=_the_kind_a_tap_of_Select_uses",
+            "-", "Amount:_how_much_a_roll_changes_(1/8_to_8/8)", "-", "-", "-", "Pad_8_=_undo_the_last_roll"];
+}
+function rndPads() {
+    var lv = [], i, m = clamp(gi("rmode", 1), 0, 2), a = clamp(num(g("ramt", 30), 30), 0, 100);
+    for (i = 0; i < 64; i++) lv.push(0);
+    for (i = 0; i < 3; i++) lv[i * 3] = lv[i * 3 + 1] = lv[8 + i * 3] = lv[9 + i * 3] = (m === i) ? 4 : 3;
+    for (i = 0; i < 8; i++) lv[24 + i] = a >= RND_AMT[i] - 6 ? 3 : 1;
+    lv[63] = undoStack.length ? 5 : 0;
+    pout(["cells"].concat(lv));
+}
+function rndPad(col, row) {
+    rndTouched = 1;
+    if (row < 2) { if (col % 3 < 2) rollMode((col / 3) | 0); }
+    else if (row === 3) setCtl("ramt", RND_AMT[col]);
+    else if (row === 7 && col === 7) padundo();
+    devPads(true);
+}
+function edsync() { if (ready) { devPads(true); scLeds(true); devPick(true); } }
+// the 8 scene buttons = the slots (rule 23: slots on Push). Tap = recall, hold = store (the adapter blinks it white).
+var scLast = "";
+function scLeds(force) {
+    if (!ready) return;
+    var m = slots.mask(), a = [], i, s;
+    for (i = 0; i < 8; i++) a.push(!(m & (1 << i)) ? 0 : (i === slots.cur ? 4 : 3));
+    s = a.join("");
+    if (!force && s === scLast) return;
+    scLast = s;
+    pout(["scled"].concat(a));
+}
+function padscene(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; ovKeep++; try { slots.recall(n, T, running, false); } finally { ovKeep--; } scLeds(true); }
+function padscenehold(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; slots.store(n); scLeds(true); }
+function pad(col, row, z) { if (!ready) return; if (rndHeldE) { if (z | 0) rndPad(col | 0, row | 0); return; } if (armedE()) { if (z) initall(); return; } slots.finish(false); undoBegin(); try { devPad(col | 0, row | 0, z | 0); } finally { undoCommit(); } devPads(true); }
+function padhold(col, row) { if (ready && !rndHeldE) devPadHold(col | 0, row | 0); }
+function padup(col, row) { if (ready) devPadUp(col | 0, row | 0); }
+function padshift(z) { padShiftE = z ? 1 : 0; if (ready) { devShift(z | 0); devPads(true); } }
+function paddel(z) { padDelE = z ? 1 : 0; if (ready) { devDel(z | 0); devPads(true); } }
+function padlost() { padShiftE = 0; padDelE = 0; rndHeldE = 0; if (ready) { devShift(0); devDel(0); devPads(true); } }   // the pads were let go
+function slot(n) {
+    if (!ready) return;
+    rndOrigin = null;                                   // vary works around the slot stored / recalled last
+    ovKeep++;
+    try { slots.click(num(n, -1) | 0, T, running); } finally { ovKeep--; }
+}
+function restore() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length <= 1) return;                          // an empty pattr answers a single 0: never stored into
+    post(DEVICE_NAME + ": slots restored — " + a.length + " values, token " + a[2] + "\n");
+    slots.restore(a);
+}
+
+// ---- MIDI: every note the device plays is in `held` (key ch * 128 + pitch -> off time) until its note-off is handed
+// to the patch; then in `offs` (key -> song time of that note-off) until the song has passed it ----
+var held = {}, offs = {};
+function midi(a, b, c) { if (printing) return; outlet(0, a); outlet(0, b); outlet(0, c); }
+// rule 32 (Abrego 1.0.11 / Umbral 0.4.18): the device works LOOK_MS ahead of the song and hands every note-on and
+// note-off to the patch with its song time; the patch asks [transport] where the song is, waits in [pipe], plays.
+var LOOK_MS = 80;
+// 0.1.7 Print (sir_glue.js printclip): while printing, the notes are collected (song ticks), nothing is sent; printKey =
+// the note each pitch holds in the collection (a slide into the same pitch lengthens it, as `held` does when playing)
+var printing = false, printed = [], printKey = {};   // 0.1.16: the Glide CC is not printed (Jose 7 Dec 17:02)
+function lookTicks() { return printing ? 0 : LOOK_MS * bpm * 0.008; }
+function sched(at, status, pitch, vel) { if (printing) return; outlet(6, Math.round(at * 10000) / 10000, status, pitch, vel); }
+function noteOn(ch, pitch, vel, offT, atT) {
+    if (!ready || (!enabled && !printing)) return;      // a device that is off still prints
+    ch = clamp(ch | 0, 0, 15); pitch = clamp(pitch | 0, 0, 127); vel = clamp(Math.round(vel), 1, 127);
+    if (atT === undefined) atT = T;
+    var key = ch * 128 + pitch;
+    if (printing) {                                     // the same bookkeeping as below, into the collection
+        if (held.hasOwnProperty(key) && printKey[key]) printKey[key].off = Math.min(held[key], atT);
+        var r = {t: atT, p: pitch, v: vel, off: Math.max(offT, atT + 1)};
+        printed.push(r); printKey[key] = r; held[key] = r.off;
+        return;
+    }
+    if (held.hasOwnProperty(key)) noteOff(key, atT);    // the same note still on (two voices): its note-off first
+    sched(atT, 0x90 + ch, pitch, vel);
+    held[key] = Math.max(offT, atT + 1);
+}
+function noteOff(key, at) {
+    if (!held.hasOwnProperty(key)) return;
+    if (at === undefined) at = held[key];
+    delete held[key];
+    sched(at, 0x80 + Math.floor(key / 128), key % 128, 0);
+    offs[key] = Math.max(offs[key] || -1e9, at);
+}
+function offsDue(TL, songT) {
+    for (var k in held) if (held.hasOwnProperty(k) && TL - 1 >= held[k]) noteOff(+k);
+    for (var o in offs) if (offs.hasOwnProperty(o) && offs[o] < songT - 1) delete offs[o];
+}
+// stop / jump / off / delete: drop what waits in the [pipe], and end NOW every note that may be sounding
+function allOff() {
+    var k, ks = {}, any = false;
+    for (k in held) if (held.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    for (k in offs) if (offs.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    if (any && booted) outlet(6, "clear");
+    held = {}; offs = {};
+    for (k in ks) if (ks.hasOwnProperty(k)) midi(0x80 + Math.floor(k / 128), k % 128, 0);
+}
+function panic() {
+    if (!ready) return;
+    allOff();
+    for (var c = 0; c < 16; c++) midi(0xB0 + c, 123, 0);
+}
+var enabled = true;
+function active(on) {
+    enabled = !!(+on);
+    if (!enabled) allOff();
+}
+
+// ---- the device (src/sir_glue.js, pasted in here by build.py) ----
+// ---- begin src/sir_glue.js ----
+// sir_glue.js - Siroco in the engine frame (STATE Spec "Engine" / "Push"). One step per Rate pulse on the song's grid
+// (a bar = 1920 ticks, 4/4), every second step late by Swing. Every clock tick the steps due up to the look-ahead
+// horizon are taken in time order and their notes go to the scheduler with their exact song time (rule 32).
+// The line (sir_core.js) is rebuilt whenever Seed, Spread, Density, Slide, Accent, Length, the scale's length or an
+// edit changes. Back to step 1: transport start, a Regen Every bar line, restart, a slot recall, init.
+// A slid step holds its note until TIE_MS after the next note starts (legato); a slide into the same pitch holds
+// the one note on (no new note-on). Glide CC: 127 just before the slid-into note, 0 when the slide chain ends.
+var BAR = 1920, TIE_MS = 10;
+var RATE_T = [480, 240, 160, 120, 80, 60];               // device.py RATES: 1/4 1/8 1/8T 1/16 1/16T 1/32
+var REGEN_BARS = [0, 1, 2, 4, 8, 16];                    // device.py REGEN
+var EDITS_FMT = 7502;
+var ov = sirOvEmpty();                                   // the step edits now (P7): null or {g, a, s, d, o}
+var genKey = "", gen = null, line = null, lineKey = "", lastSeed = -1;
+var nk = 0;                                              // the next step index on the song's Rate grid
+var lpos = 0, cnt = 0;                                   // the line's step the next grid step plays; steps since a reset
+var doneH = 0, rq = false;                               // horizon handed over; a restart waits for the next step
+var tieFrom = null;                                      // the step before slid into this one: {pitch, key}
+var glideOn = false, glideCC = -1;
+var phQ = [], phNow = -1, ovKeep = 0;                    // ovKeep > 0: a slot / undo is setting values (a Seed change keeps the edits)
+// Scale = Live (Palomas 0.2.0, Bora's mechanism): the Set's root / scale / scale mode, from the patch's observers
+var liveRoot = 0, liveScale = null, liveMode = 0;
+function lroot(v) { liveRoot = ((v | 0) % 12 + 12) % 12; lineDirty(); }
+function lscale() { var a = arrayfromargs(arguments), out = []; for (var i = 0; i < a.length; i++) { var n = +a[i]; if (!isNaN(n) && n >= 0 && n < 12) out.push(n | 0); } liveScale = out.length ? out : null; lineDirty(); }
+function lsmode(v) { liveMode = (+v) ? 1 : 0; lineDirty(); }
+function scaleNow() {
+    var q = gi("scale", 2);
+    if (q >= SIR_SCALES.length) return {sc: (liveMode && liveScale && liveScale.length) ? liveScale : SIR_SCALES[0], root: liveRoot};
+    return {sc: SIR_SCALES[clamp(q, 0, SIR_SCALES.length - 1)], root: clamp(gi("root", 0), 0, 11)};
+}
+function rateT() { return RATE_T[clamp(gi("rate", 3), 0, RATE_T.length - 1)]; }
+function lenNow() { return clamp(gi("len", 16), 1, SIR_N); }
+function regenT() { return REGEN_BARS[clamp(gi("regen", 0), 0, REGEN_BARS.length - 1)] * BAR; }
+function locked() { return gi("lock", 0) ? true : false; }
+function tieTicks() { return TIE_MS * bpm * 0.008; }
+// when grid step k is due: every second step since the last reset is late by (2 x Swing - 1) x U
+function stepTime(k, U, c) { var sw = swingAmt(); return k * U + ((c & 1) && sw > 0.5 ? (2 * sw - 1) * U : 0); }
+function stepAfter(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U <= t + 1e-6) k++; return k; }
+function stepFrom(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U < t - 1e-6) k++; return k; }
+
+// ---- the step edits: code <-> {g, a, s, d, o}. 0 = no edit. Bits: g 0-1 (0 none, 1 off, 2 on), a 2-3, s 4-5,
+// d 6-9 (0 none, 1-8 = degree 0-7), o 10-11 (0 none, 1-3 = -1 0 +1). Numbers only, < 2^12 (rule 1)
+function ovCode(o) {
+    if (!o) return 0;
+    var c = 0;
+    if (o.g !== undefined) c |= (o.g ? 2 : 1);
+    if (o.a !== undefined) c |= (o.a ? 2 : 1) << 2;
+    if (o.s !== undefined) c |= (o.s ? 2 : 1) << 4;
+    if (o.d !== undefined) c |= (clamp(o.d | 0, 0, 7) + 1) << 6;
+    if (o.o !== undefined) c |= (clamp(o.o | 0, -1, 1) + 2) << 10;
+    return c;
+}
+function ovDecode(c) {
+    c = Math.round(num(c, 0));
+    if (c <= 0 || c > 4095) return null;
+    var o = {}, x;
+    x = c & 3; if (x) o.g = x - 1;
+    x = (c >> 2) & 3; if (x) o.a = x - 1;
+    x = (c >> 4) & 3; if (x) o.s = x - 1;
+    x = (c >> 6) & 15; if (x) o.d = clamp(x - 1, 0, 7);
+    x = (c >> 10) & 3; if (x) o.o = x - 2;
+    for (x in o) if (o.hasOwnProperty(x)) return o;
+    return null;
+}
+function ovName(i) { return "ov" + (i + 1); }
+// an edit through the slots' host: an undo step when one is open, saved with the Set, in the slots on store
+function ovSet(i, o) {
+    var c = ovCode(o);
+    if (c === ovCode(ov[i])) return;
+    slotHost.set(ovName(i), c, false);
+}
+function ovClear(kind) {                                 // kind: undefined = all, else "g" / "a" / "s"
+    for (var i = 0; i < SIR_N; i++) {
+        var o = ov[i];
+        if (!o) continue;
+        if (kind === undefined) { ovSet(i, null); continue; }
+        if (o[kind] === undefined) continue;
+        var n = {}, k, any = false;
+        for (k in o) if (o.hasOwnProperty(k) && k !== kind) { n[k] = o[k]; any = true; }
+        ovSet(i, any ? n : null);
+    }
+}
+// ---- the edits' own store ([pattr edits], rule 11 shape): written on an edit after a short wait, never at load ----
+var editsTask = null, editsLast = "", editsIn = false;
+function editsSave() {
+    if (!ready || editsIn) return;
+    if (!editsTask) editsTask = new Task(function () {
+        var a = [EDITS_FMT];
+        for (var i = 0; i < SIR_N; i++) a.push(ovCode(ov[i]));
+        var s = a.join(" ");
+        if (s === editsLast) return;
+        editsLast = s;
+        outlet(5, a);
+    }, ME);
+    editsTask.cancel(); editsTask.schedule(120);
+}
+// [pattr edits] answers (at load, after an undo of Live's, or the echo of our own write)
+function edits() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length < SIR_N + 1 || (a[0] | 0) !== EDITS_FMT) return;     // an empty pattr answers a single 0
+    var s = a.slice(0, SIR_N + 1).join(" ");
+    if (s === editsLast && ready) return;                // our own write coming back
+    editsLast = s;
+    editsIn = true;
+    try { for (var i = 0; i < SIR_N; i++) { ov[i] = ovDecode(a[i + 1]); P[ovName(i)] = ovCode(ov[i]); } }
+    finally { editsIn = false; }
+    lineDirty();
+    if (ready) { devView(true); devPads(true); }
+}
+
+// ---- the line ----
+function lineDirty() { lineKey = ""; }
+function lineNow() {
+    var S = scaleNow(), n = S.sc.length;
+    var gk = [num(g("seed", 1), 1) | 0, gi("spread", 6), gi("slide", 18), gi("accent", 16), n].join(",");
+    if (gk !== genKey) { genKey = gk; gen = sirGen(num(g("seed", 1), 1) | 0, gi("spread", 6), gi("slide", 18), gi("accent", 16), n); lineKey = ""; }
+    if (!lineKey) { line = sirLine(gen, gi("dens", 70), ov, lenNow()); lineKey = "1"; }
+    return line;
+}
+function stepPitch(st) {
+    var S = scaleNow();
+    return sirPitch(st.deg, S.sc, S.root, clamp(gi("oct", 0), -2, 3), st.oct, clamp(gi("trans", 0), -12, 12));
+}
+
+function devSync() {
+    for (var i = 0; i < SIR_N; i++) { ov[i] = ovDecode(g(ovName(i), 0)); P[ovName(i)] = ovCode(ov[i]); }
+    lastSeed = num(g("seed", 1), 1);
+    lineDirty();
+}
+function devApply(name) {
+    var m = /^ov(\d+)$/.exec(name);
+    if (m) {
+        var i = (+m[1]) - 1;
+        if (i >= 0 && i < SIR_N) { ov[i] = ovDecode(P[name]); lineDirty(); editsSave(); devView(false); }
+        return;
+    }
+    if (name === "seed") {
+        var s = num(g("seed", 1), 1);
+        if (s !== lastSeed) { lastSeed = s; if (!ovKeep && booted) ovClear(); }
+    }
+    if (name === "rate" && running) { nk = stepAfter(doneH, rateT()); }   // the new grid takes over after what is handed
+    if (name === "glide" && glideOn) glideOff();
+    lineDirty();
+    devView(false);
+}
+// Random: Seed only while Lock is off (STATE P6)
+function devRndSkip(name) { return name === "seed" && locked(); }
+// a new Seed from the device's generator (new, Regen Every): one undo step with the cleared edits
+function newSeed(clock) {
+    var cur = num(g("seed", 1), 1) | 0, v = cur, guard = 0;
+    while (v === cur && guard++ < 8) v = Math.floor(rr() * 65536) % 65536;
+    if (printing) { P.seed = v; ov = sirOvEmpty(); lineDirty(); return; }   // 0.1.7 Print: as playing, nothing written (sirRender puts it back)
+    undoBegin();
+    slotHost.set("seed", v, clock);
+    undoCommit();
+    rndOrigin = null;
+}
+function newseed() {
+    if (!ready) return;
+    if (locked()) { post(DEVICE_NAME + ": new — Lock is on, the Seed stays\n"); return; }
+    slots.finish(false);
+    newSeed(false);
+    devView(true); devPads(true);
+}
+// first load. 0.1.9 (Jose 2026-12-05 17:30, SLOT 1 RULE): a NEW device starts on factory slot 1 "Dune" exactly
+// (Seed 1, the parameter's default): no Seed is drawn and nothing is written at load, so it plays the preset slot 1
+// shows. A Set that already holds the device keeps its stored Seed (Live restores it). The hidden "Seed Drawn"
+// parameter of 0.1.0-0.1.8 stays in the parameter list (old Sets load unchanged) and is no longer read or written.
+function devReady() {
+}
+
+// one grid step k at song time t
+function doStep(k, t) {
+    var U = rateT(), R = regenT(), L = lenNow();
+    if (R > 0 && (k * U) % R === 0 && k * U > 0) {      // a Regen Every bar line: step 1, a new Seed unless Lock
+        lpos = 0; cnt = 0;
+        if (!locked()) newSeed(true);
+    }
+    if (rq) { lpos = 0; cnt = 0; rq = false; }
+    if (lpos >= L) lpos = 0;
+    var ln = lineNow(), i = lpos, st = ln[i];
+    phQ.push([t, i]);
+    if (st.sound) {
+        var pitch = stepPitch(st), vel = st.accent ? clamp(gi("avel", 127), 1, 127) : clamp(gi("vel", 90), 1, 127);
+        var off, tie = st.tie;
+        var tNext = stepTime(k + 1, U, cnt + 1);
+        if (tie) off = tNext + tieTicks();
+        else off = t + Math.max(1, clamp(gi("gate", 50), 5, 100) / 100 * (tNext - t));
+        var key = pitch;                                 // channel 1
+        if (tieFrom && tieFrom.pitch === pitch && held.hasOwnProperty(key)) held[key] = Math.max(held[key], off);   // slide into the same note: hold it on
+        else {
+            if (tieFrom && glideCC >= 0 && !glideOn) { sched(t - 0.5, 0xB0, glideCC, 127); glideOn = true; }
+            noteOn(0, pitch, vel, off, t);
+        }
+        if (glideOn && !tie) { sched(off, 0xB0, glideCC, 0); glideOn = false; }
+        tieFrom = tie ? {pitch: pitch} : null;
+    } else {
+        if (glideOn) { sched(t, 0xB0, glideCC, 0); glideOn = false; }
+        tieFrom = null;
+    }
+    lpos = (i + 1) % L; cnt++;
+}
+function devTick(T) {
+    glideCC = gi("glide", 0) - 1;
+    var H = T + lookTicks(), U = rateT(), guard = 0;
+    for (;;) {
+        var t = stepTime(nk, U, cnt);
+        if (t > H || guard++ > 4096) break;
+        doStep(nk, t);
+        nk++;
+    }
+    doneH = Math.max(doneH, H);
+    var ph = phNow;                                      // a step is handed over up to 80 ms early: the playhead waits for its time
+    while (phQ.length && phQ[0][0] <= T) ph = phQ.shift()[1];
+    if (ph !== phNow) { phNow = ph; vout("ph", phNow); devPads(false); }
+}
+function glideOff() { if (glideOn) { if (glideCC >= 0) midi(0xB0, glideCC, 0); glideOn = false; } }
+// a start or a locate at song time T: the line starts at step 1. 0.1.18: on a start the engine already passes T =
+// song time - CATCH_MS (25 ms, as Virazon), so a step from T on plays (was: 12 ticks here); a jump: from T - 0.5.
+function devRestart(T, start) {
+    var from = start ? T : T - 0.5;
+    glideOff();
+    doneH = from; nk = stepFrom(from, rateT()); lpos = 0; cnt = 0; rq = false; tieFrom = null; phQ = [];
+    devView(true);
+}
+function devStop() { glideOff(); tieFrom = null; phQ = []; phNow = -1; vout("ph", -1); devView(true); devPads(true); }
+// restart (button, Push row 8 pad 3), a slot recall, init: step 1 at the next step
+function rst() { if (!ready) return; if (running) rq = true; else { lpos = 0; cnt = 0; } }
+function devRecalled() { rst(); }
+
+// ---- the view and the window: "ln <len> <32 codes>" when the line changes, "ph <step | -1>" when the playhead
+// moves. A code: degree 0-11 + 16 x (octave shift + 1) + 64 gate + 128 slide + 256 accent + 512 sound + 1024 tie +
+// 2048 edited. "ln" also carries the pitch of each step after the codes (the window's note names), then the Seed
+// (0.1.1, the DESERT page: a new Seed = a new line = one gust of wind).
+var viewLast = "";
+function stepCode(st) {
+    return clamp(st.deg, 0, 15) + 16 * (st.oct + 1) + (st.gate ? 64 : 0) + (st.slide ? 128 : 0) + (st.accent ? 256 : 0) +
+           (st.sound ? 512 : 0) + (st.tie ? 1024 : 0) + (st.edited ? 2048 : 0);
+}
+function devView(force) {
+    if (printing) return;                                // 0.1.7: no view while printing (nor its cache)
+    var ln = lineNow(), a = ["ln", lenNow()], i;
+    for (i = 0; i < SIR_N; i++) a.push(stepCode(ln[i]));
+    for (i = 0; i < SIR_N; i++) a.push(stepPitch(ln[i]));
+    a.push(num(g("seed", 1), 1) | 0);                    // 0.1.1: the Seed last (DESERT's gust on a new line)
+    var S = scaleNow(), R = Math.max(8, Math.min(12, S.sc.length)), rw = ["rw", R];
+    for (i = 0; i < R; i++) rw.push(sirPitch(i, S.sc, S.root, clamp(gi("oct", 0), -2, 3), 0, clamp(gi("trans", 0), -12, 12)));
+    var s = a.join(" ") + "|" + rw.join(" ");
+    if (!force && s === viewLast) return;
+    viewLast = s;
+    vout.apply(null, rw);
+    vout.apply(null, a);
+    vout("ph", phNow);
+}
+// the window's step edits (sir_win.js): "wstep <step> <g|a|s> 1" = toggle, "wstep <step> d <degree> [1]" = degree;
+// one undo step per gesture (the moves of one drag, the trailing 1, join the step their drag began)
+function wstep(i, kind, v, cont) {
+    if (!ready) return;
+    i = i | 0; kind = String(kind);
+    if (i < 0 || i >= SIR_N || !/^[gasd]$/.test(kind)) return;
+    var name = ovName(i), top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    function act() { if (kind === "d") editStep(i, "d", clamp(v | 0, 0, 7)); else toggleKind(i, kind); }
+    if (+cont && kind === "d" && wDrag && wDrag === top && wDrag.w === name) {
+        undoOpen = null; act(); wDrag.n[name] = ovCode(ov[i]); redoStack = [];
+    } else {
+        slots.finish(false); rndOrigin = null;
+        undoBegin(); act(); wDrag = undoCommit();
+        if (wDrag) wDrag.w = name;
+    }
+    devView(false); devPads(false);
+}
+
+// ---- Push pad page (STATE "Push (P7; Push table, rule 23)"). Rows 1-8 from the top, pads 1-8 from the left.
+// Rows 1-4 = steps 1-32: off dark, sounding = the line's hue, accent = white-ish, slide = purple, past Length very
+// dim, the playing step white. Tap = toggle what the edit mode says (row 5 pads 1-3: Gate / Accent / Slide). Hold a
+// step = rows 6-8 edit that step (row 6 degree 0-7, row 7 pads 1-3 octave down / 0 / up, row 8 pads 1-3 gate / accent
+// / slide on-off); release = back. Row 5 pads 5-8 = Length 8 / 12 / 16 / 32. Without a held step: row 6 Density in
+// eighths, row 7 Spread 1-8, row 8 pad 1 new, pad 2 lock, pad 3 restart, pad 8 undo. Shift: row 6 Rate, row 7 Regen
+// Every, row 8 pads 1-6 Octave -2..+3. Delete + a step = its edit cleared; Delete + row 5 pad 1-3 = every edit of that
+// kind cleared. One pad action = one undo step (the engine's pad()).
+var L_HUE = 6, L_SLIDE = 7, L_ACC = 5, L_WHITE = 4, L_DIM = 1, L_FULL = 3;
+var LEN_PRE = [8, 12, 16, 32], RATE_W = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], REGEN_W = ["off", "1_bar", "2_bars", "4_bars", "8_bars", "16_bars"];
+var KIND = ["g", "a", "s"], KIND_W = ["gate", "accent", "slide"], KIND_LV = [L_HUE, L_ACC, L_SLIDE];
+var shiftHeld = 0, delHeld = 0, editMode = 0, heldStep = -1, lastPadKey = "", keepSent = false;
+function fill64n(v) { var a = []; for (var i = 0; i < 64; i++) a.push(v); return a; }
+function stepLevel(st, i, L) {
+    if (i === phNow && running) return L_WHITE;
+    if (!st.sound) return 0;
+    if (i >= L) return L_DIM;
+    if (st.slide && st.tie) return L_SLIDE;
+    if (st.accent) return L_ACC;
+    return L_HUE;
+}
+function devPads(force) {
+    if (printing) return;
+    padMeta(force);
+    if (!keepSent) { keepSent = true; pout("keeprows", 4, 5, 6, 7); }   // presses on rows 5-8 while a step is held do not end the hold
+    if (armedE()) { lastPadKey = ""; pout(["cells"].concat(fill64n(4))); return; }   // init armed: every pad white
+    if (rndHeldE) { lastPadKey = ""; rndPads(); return; }
+    var lv = fill64n(0), ln = lineNow(), L = lenNow(), i, c;
+    for (i = 0; i < SIR_N; i++) lv[i] = stepLevel(ln[i], i, L);
+    if (heldStep >= 0) lv[heldStep] = L_WHITE;
+    for (c = 0; c < 3; c++) lv[32 + c] = editMode === c ? KIND_LV[c] : L_DIM;
+    for (c = 0; c < 4; c++) lv[36 + c] = L === LEN_PRE[c] ? L_FULL : L_DIM;
+    if (heldStep >= 0) {
+        var st = ln[heldStep];
+        for (c = 0; c < 8; c++) lv[40 + c] = st.deg === c ? L_HUE : L_DIM;
+        for (c = 0; c < 3; c++) lv[48 + c] = st.oct === c - 1 ? L_HUE : L_DIM;
+        lv[56] = st.gate ? L_HUE : L_DIM; lv[57] = st.accent ? L_ACC : L_DIM; lv[58] = st.slide ? L_SLIDE : L_DIM;
+    } else if (shiftHeld) {
+        var rt = clamp(gi("rate", 3), 0, 5), rg = clamp(gi("regen", 0), 0, 5), oc = clamp(gi("oct", 0), -2, 3) + 2;
+        for (c = 0; c < 6; c++) { lv[40 + c] = c === rt ? L_FULL : L_DIM; lv[48 + c] = c === rg ? L_FULL : L_DIM; lv[56 + c] = c === oc ? L_FULL : L_DIM; }
+    } else {
+        var dn = gi("dens", 70), sp = gi("spread", 6);
+        for (c = 0; c < 8; c++) { lv[40 + c] = dn >= Math.round((c + 1) * 12.5) ? L_HUE : L_DIM; lv[48 + c] = sp >= c + 1 ? L_HUE : L_DIM; }
+        lv[56] = locked() ? L_DIM : L_FULL; lv[57] = locked() ? L_WHITE : L_DIM; lv[58] = L_FULL;
+        lv[63] = undoStack.length ? 5 : 0;
+    }
+    var key = lv.join(",");
+    if (!force && key === lastPadKey) return;
+    lastPadKey = key;
+    pout(["cells"].concat(lv));
+    ocLeds();
+}
+var ocLast = "";
+function ocLeds() { var o = clamp(gi("oct", 0), -2, 3), s = (o < 3 ? 1 : 0) + " " + (o > -2 ? 1 : 0); if (s !== ocLast) { ocLast = s; pout("ocled", o < 3 ? 1 : 0, o > -2 ? 1 : 0); } }
+function devPick(force) {}
+function toggleKind(i, kind) {
+    var st = lineNow()[i], cur = kind === "g" ? st.gate : (kind === "a" ? st.accent : st.slide), o = {}, k;
+    if (ov[i]) for (k in ov[i]) if (ov[i].hasOwnProperty(k)) o[k] = ov[i][k];
+    o[kind] = cur ? 0 : 1;
+    ovSet(i, o);
+}
+function editStep(i, kind, v) {
+    var o = {}, k;
+    if (ov[i]) for (k in ov[i]) if (ov[i].hasOwnProperty(k)) o[k] = ov[i][k];
+    o[kind] = v;
+    ovSet(i, o);
+}
+function devPad(col, row, z) {
+    var i = row * 8 + col;
+    if (row < 4) {
+        if (delHeld) { ovSet(i, null); return; }
+        toggleKind(i, KIND[editMode]);
+        return;
+    }
+    if (row === 4) {
+        if (col < 3) { if (delHeld) ovClear(KIND[col]); else editMode = col; return; }
+        if (col >= 4) ctl("len", LEN_PRE[col - 4]);
+        return;
+    }
+    if (heldStep >= 0) {
+        var st = lineNow()[heldStep];
+        if (row === 5) editStep(heldStep, "d", col);
+        else if (row === 6 && col < 3) editStep(heldStep, "o", col - 1);
+        else if (row === 7 && col < 3) editStep(heldStep, KIND[col], (col === 0 ? st.gate : (col === 1 ? st.accent : st.slide)) ? 0 : 1);
+        return;
+    }
+    if (shiftHeld) {
+        if (row === 5 && col < 6) ctl("rate", col);
+        else if (row === 6 && col < 6) ctl("regen", col);
+        else if (row === 7 && col < 6) ctl("oct", col - 2);
+        return;
+    }
+    if (row === 5) ctl("dens", Math.round((col + 1) * 12.5));
+    else if (row === 6) ctl("spread", col + 1);
+    else if (row === 7) {
+        if (col === 0) { if (!locked()) newSeed(false); }
+        else if (col === 1) ctl("lock", locked() ? 0 : 1);
+        else if (col === 2) rst();
+        else if (col === 7) { undoOpen = null; padundo(); }
+    }
+}
+function devPadHold(col, row) {
+    if (row >= 4) return;
+    heldStep = row * 8 + col;
+    devPads(true);
+}
+function devPadUp(col, row) { if (heldStep >= 0) { heldStep = -1; devPads(true); } }
+function padoct(d) {
+    if (!ready) return;
+    var o = clamp(gi("oct", 0) + ((+d) > 0 ? 1 : -1), -2, 3);
+    if (o === gi("oct", 0)) return;
+    undoBegin(); ctl("oct", o); undoCommit();
+    devPads(true);
+}
+function devShift(z) { shiftHeld = z ? 1 : 0; }
+function devDel(z) { delHeld = z ? 1 : 0; }
+function devLabKey() { return shiftHeld + "," + delHeld + "," + (heldStep >= 0 ? 1 : 0) + "," + editMode; }   // 0.1.15: + editMode (the step rows' title names it)
+// 0.1.15 (fix round 7 Dec, item I, P2): where every pad of a row carried the same word ("gate" x 32, "degree_n",
+// "density_n", "spread_n", "octave_n"), the word moved to the row title and the pad shows its own number (steps 1-32,
+// degree 0-7, density %, spread 1-8, octave -2..+3). Rows whose pads differ (modes + lengths, row 8) keep their words.
+function devPadWords() {
+    var w = fill64n("-"), c;
+    for (c = 0; c < SIR_N; c++) w[c] = String(c + 1);
+    for (c = 0; c < 3; c++) w[32 + c] = delHeld ? "clear_" + KIND_W[c] + "s" : "mode_" + KIND_W[c];
+    for (c = 0; c < 4; c++) w[36 + c] = "length_" + LEN_PRE[c];
+    if (heldStep >= 0) {
+        for (c = 0; c < 8; c++) w[40 + c] = String(c);
+        w[48] = "oct_down"; w[49] = "oct_0"; w[50] = "oct_up";
+        w[56] = "gate"; w[57] = "accent"; w[58] = "slide";
+    } else if (shiftHeld) {
+        for (c = 0; c < 6; c++) { w[40 + c] = RATE_W[c]; w[48 + c] = REGEN_W[c]; w[56 + c] = (c > 2 ? "+" : "") + (c - 2); }
+    } else {
+        for (c = 0; c < 8; c++) { w[40 + c] = Math.round((c + 1) * 12.5) + "%"; w[48 + c] = String(c + 1); }
+        w[56] = "new"; w[57] = "lock"; w[58] = "restart"; w[63] = "undo";
+    }
+    return w;
+}
+function devPadRows() {
+    var r = [], k = KIND_W[editMode];
+    var stepRow = delHeld ? "Delete_+_a_step_(steps_%):_its_edit_cleared" : "Steps_%,_" + k + ":_tap_=_" + k + "_on_/_off._Hold_=_edit_the_step_(rows_6-8)";
+    for (var i = 0; i < 4; i++) r.push(stepRow.replace("%", (i * 8 + 1) + "-" + (i * 8 + 8)));
+    r.push(delHeld ? "Delete_+_pads_1-3:_clear_every_gate_/_accent_/_slide_edit" : "Pads_1-3_=_what_a_tap_toggles:_gate_/_accent_/_slide._Pads_5-8_=_Length_8_12_16_32");
+    if (heldStep >= 0) {
+        r.push("Step_" + (heldStep + 1) + ":_degree_0-7"); r.push("Step_" + (heldStep + 1) + ":_octave_down_/_0_/_up");
+        r.push("Step_" + (heldStep + 1) + ":_gate_/_accent_/_slide_on_/_off");
+    } else if (shiftHeld) {
+        r.push("Rate:_1/4_to_1/32_(lit_=_now)"); r.push("Regen_Every:_off,_1-16_bars"); r.push("Octave:_-2_to_+3");
+    } else {
+        r.push("Density_in_eighths_(lit_=_now)"); r.push("Spread_1-8"); r.push("Pad_1_new,_2_lock,_3_restart,_8_undo");
+    }
+    return r;
+}
+
+// ---- PRINT (0.1.7, rule 35; Jose 5 Dec 12:30 R4 + 12:36: ONE clip of the line, one voice, no Voice companion) ----
+// What prints = what plays from a transport start: the device runs OFFLINE from song time 0 for Clip Bars through the
+// same path as playing (devRestart + devTick, look-ahead 0: the same line, step edits, Density, slides as ties with
+// their 10 ms overlap, a slide into the same pitch held as one note, Gate, accents, swing, Length, Regen Every with
+// the Seeds the device's generator will draw next), the notes are collected instead of sent, and everything is put
+// back afterwards (Seed, edits, generator, steps, playhead, held notes): printing changes nothing you hear. 0.1.16
+// (Jose 7 Dec 17:02, Round 2 item 4): the Glide CC is NOT printed (the 0.1.10 clip envelope measured
+// failed in Live, 6 Dec 10:20; path and parameter removed). The clip goes into the first empty clip slot of this track (a new scene when none is
+// free), named "Siroco n bars". The LiveAPI work runs from one Task; each object made for it is pointed away afterwards
+// (rule 23 C); jobs queue, so two prints both land. The result is said on the SOUND page, in the window and in the Max window.
+var printQ = [], printTask = null, pstat = "";
+function printBars() { return clamp(gi("cbars", 4), 1, 32); }
+function pSay(s) { pstat = s; if (booted) outlet(1, "pst", s); post(DEVICE_NAME + ": print — " + s + "\n"); }
+function sirRender(bars) {
+    var end = bars * BAR, out = [], i;
+    var keep = {nk: nk, lpos: lpos, cnt: cnt, doneH: doneH, rq: rq, tieFrom: tieFrom, glideOn: glideOn, glideCC: glideCC,
+                phQ: phQ.slice(), phNow: phNow, ov: ov, seed: P.seed, rseed: rseed, held: held, offs: offs, T: T};
+    printing = true; printed = []; printKey = {}; held = {}; offs = {}; glideOn = false;
+    try {
+        T = 0; devRestart(0, true);
+        for (var t = 0; t < end; t += 5) { T = t; devTick(t); }
+        for (var k in held) if (held.hasOwnProperty(k) && printKey[k]) printKey[k].off = held[k];   // still held at the end
+        out = printed;
+    } finally {
+        printing = false; printed = []; printKey = {};
+        nk = keep.nk; lpos = keep.lpos; cnt = keep.cnt; doneH = keep.doneH; rq = keep.rq; tieFrom = keep.tieFrom;
+        glideOn = keep.glideOn; glideCC = keep.glideCC; phQ = keep.phQ; phNow = keep.phNow; ov = keep.ov; P.seed = keep.seed;
+        rseed = keep.rseed; held = keep.held; offs = keep.offs; T = keep.T;
+        lineDirty();
+    }
+    var res = [], last = {};
+    for (i = 0; i < out.length; i++) if (out[i].t >= 0 && out[i].t < end) res.push({t: out[i].t, p: out[i].p, v: out[i].v, d: Math.max(1, Math.min(out[i].off, end) - out[i].t)});
+    res.sort(function (a, b) { return a.t - b.t || a.p - b.p; });
+    var fin = [];
+    for (i = 0; i < res.length; i++) {
+        var e = res[i], pv = last[e.p];
+        if (pv && pv.t === e.t) continue;
+        if (pv && pv.t + pv.d > e.t) pv.d = Math.max(1, e.t - pv.t);   // a pitch never overlaps itself in a clip
+        last[e.p] = e; fin.push(e);
+    }
+    return fin;
+}
+function printclip() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var bars = printBars(), notes = sirRender(bars);
+    if (!notes.length) { pSay("nothing to print"); return; }
+    printQ.push({bars: bars, beats: bars * 4, notes: notes});
+    if (!printTask) printTask = new Task(printRun, ME);
+    printTask.cancel(); printTask.schedule(0);
+}
+function printRun() { var q = printQ; printQ = []; for (var i = 0; i < q.length; i++) printOne(q[i]); }
+function pf(x) { return (Math.round(x * 10000) / 10000).toFixed(4); }
+function printOne(j) {
+    var made = [], res = "print failed";
+    function api(p) { var a = new LiveAPI(p); made.push(a); return a; }
+    try {
+        var me = api("this_device"), full = String(me.unquotedpath || me.path).replace(/"/g, ""), path = full.split(" ").slice(0, 3).join(" ");
+        if (!/^live_set tracks \d+ devices \d+$/.test(full)) throw new Error("not on a track of its own (in a rack?): " + full);   // rule 35
+        var tr = api(path), n = tr.getcount("clip_slots"), slot = -1, i, s;
+        for (i = 0; i < n; i++) { s = api(path + " clip_slots " + i); if (!(+s.get("has_clip"))) { slot = i; break; } }
+        if (slot < 0) { api("live_set").call("create_scene", -1); slot = n; }
+        s = api(path + " clip_slots " + slot);
+        s.call("create_clip", j.beats);
+        var c = api(path + " clip_slots " + slot + " clip");
+        if (parseInt(c.id, 10)) {
+            c.set("name", DEVICE_NAME + " " + j.bars + (j.bars === 1 ? " bar" : " bars"));
+            // 11 Dec 2026 (Jose, release pass: Live printed "set_notes is deprecated since Live 11.0" on Print): Live 11+'s
+            // add_new_notes with a dictionary (as Bora 0.5.25, seen in Live); the old calls only if it throws (an older Live).
+            var nArr = [], nAdded = false;
+            for (i = 0; i < j.notes.length; i++) nArr.push({pitch: j.notes[i].p, start_time: +pf(j.notes[i].t / 480), duration: +pf(j.notes[i].d / 480), velocity: j.notes[i].v, mute: 0});
+            try { if (nArr.length) c.call("add_new_notes", {notes: nArr}); nAdded = true; } catch (eN) {}
+            if (!nAdded) {
+                c.call("set_notes"); c.call("notes", j.notes.length);
+                for (i = 0; i < j.notes.length; i++) c.call("note", j.notes[i].p, pf(j.notes[i].t / 480), pf(j.notes[i].d / 480), j.notes[i].v, 0);
+                c.call("done");
+            }
+            res = j.notes.length + " notes > slot " + (slot + 1);
+        } else res = "print failed: no clip made (a MIDI track?)";
+    } catch (e) { post(DEVICE_NAME + ": print failed: " + e + "\n"); }
+    for (var k = 0; k < made.length; k++) { try { made[k].path = "live_set"; } catch (e2) {} }
+    pSay(res);
+}
+// ---- end src/sir_glue.js ----
+
+function notifydeleted() {
+    var chs = {};
+    for (var k in held) if (held.hasOwnProperty(k)) chs[Math.floor(k / 128)] = 1;
+    try { allOff(); for (var c in chs) midi(0xB0 + (+c), 123, 0); } catch (e) {}
+    if (initTask) { initTask.cancel(); try { initTask.freepeer(); } catch (e) {} initTask = null; }
+    if (uiTask) { uiTask.cancel(); try { uiTask.freepeer(); } catch (e) {} uiTask = null; }
+    if (storeTask) { storeTask.cancel(); try { storeTask.freepeer(); } catch (e) {} storeTask = null; }
+    if (printTask) { printTask.cancel(); try { printTask.freepeer(); } catch (e) {} printTask = null; }
+}
+function anything() {}
+</script><script>var META={"seed": {"kind": "num", "long": "Seed", "init": 1, "mn": 0, "mx": 65535, "enum": null, "suffix": ""}, "lock": {"kind": "menu", "long": "Lock", "init": 0, "mn": 0, "mx": 1, "enum": ["off", "on"], "suffix": ""}, "len": {"kind": "num", "long": "Length", "init": 16, "mn": 1, "mx": 32, "enum": null, "suffix": "st"}, "dens": {"kind": "num", "long": "Density", "init": 70, "mn": 0, "mx": 100, "enum": null, "suffix": "%"}, "spread": {"kind": "num", "long": "Spread", "init": 6, "mn": 0, "mx": 8, "enum": null, "suffix": ""}, "slide": {"kind": "num", "long": "Slide", "init": 18, "mn": 0, "mx": 100, "enum": null, "suffix": "%"}, "accent": {"kind": "num", "long": "Accent", "init": 16, "mn": 0, "mx": 100, "enum": null, "suffix": "%"}, "rate": {"kind": "menu", "long": "Rate", "init": 3, "mn": 0, "mx": 5, "enum": ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], "suffix": ""}, "gate": {"kind": "num", "long": "Gate", "init": 50, "mn": 5, "mx": 100, "enum": null, "suffix": "%"}, "swing": {"kind": "num", "long": "Swing", "init": 50, "mn": 50, "mx": 75, "enum": null, "suffix": "%"}, "regen": {"kind": "menu", "long": "Regen Every", "init": 0, "mn": 0, "mx": 5, "enum": ["off", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars"], "suffix": ""}, "vel": {"kind": "num", "long": "Velocity", "init": 90, "mn": 1, "mx": 127, "enum": null, "suffix": ""}, "avel": {"kind": "num", "long": "Accent Vel", "init": 127, "mn": 1, "mx": 127, "enum": null, "suffix": ""}, "oct": {"kind": "num", "long": "Octave", "init": 0, "mn": -2, "mx": 3, "enum": null, "suffix": "oct"}, "trans": {"kind": "num", "long": "Transpose", "init": 0, "mn": -12, "mx": 12, "enum": null, "suffix": "st"}, "root": {"kind": "menu", "long": "Root", "init": 0, "mn": 0, "mx": 11, "enum": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "suffix": ""}, "scale": {"kind": "menu", "long": "Scale", "init": 2, "mn": 0, "mx": 11, "enum": ["chromatic", "major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harm minor", "pent major", "pent minor", "whole tone", "Live"], "suffix": ""}, "glide": {"kind": "menu", "long": "Glide CC", "init": 0, "mn": 0, "mx": 128, "enum": ["off", "CC 0", "CC 1", "CC 2", "CC 3", "CC 4", "CC 5", "CC 6", "CC 7", "CC 8", "CC 9", "CC 10", "CC 11", "CC 12", "CC 13", "CC 14", "CC 15", "CC 16", "CC 17", "CC 18", "CC 19", "CC 20", "CC 21", "CC 22", "CC 23", "CC 24", "CC 25", "CC 26", "CC 27", "CC 28", "CC 29", "CC 30", "CC 31", "CC 32", "CC 33", "CC 34", "CC 35", "CC 36", "CC 37", "CC 38", "CC 39", "CC 40", "CC 41", "CC 42", "CC 43", "CC 44", "CC 45", "CC 46", "CC 47", "CC 48", "CC 49", "CC 50", "CC 51", "CC 52", "CC 53", "CC 54", "CC 55", "CC 56", "CC 57", "CC 58", "CC 59", "CC 60", "CC 61", "CC 62", "CC 63", "CC 64", "CC 65", "CC 66", "CC 67", "CC 68", "CC 69", "CC 70", "CC 71", "CC 72", "CC 73", "CC 74", "CC 75", "CC 76", "CC 77", "CC 78", "CC 79", "CC 80", "CC 81", "CC 82", "CC 83", "CC 84", "CC 85", "CC 86", "CC 87", "CC 88", "CC 89", "CC 90", "CC 91", "CC 92", "CC 93", "CC 94", "CC 95", "CC 96", "CC 97", "CC 98", "CC 99", "CC 100", "CC 101", "CC 102", "CC 103", "CC 104", "CC 105", "CC 106", "CC 107", "CC 108", "CC 109", "CC 110", "CC 111", "CC 112", "CC 113", "CC 114", "CC 115", "CC 116", "CC 117", "CC 118", "CC 119", "CC 120", "CC 121", "CC 122", "CC 123", "CC 124", "CC 125", "CC 126", "CC 127"], "suffix": ""}, "cbars": {"kind": "num", "long": "Clip Bars", "init": 4, "mn": 1, "mx": 32, "enum": null, "suffix": "bars"}};var FACT={"Dune": {}, "Squelch": {"seed": 1224, "dens": 85, "spread": 5, "slide": 35, "accent": 30, "gate": 35, "scale": 4}, "Pulse": {"seed": 27, "spread": 0, "dens": 90, "slide": 5, "accent": 35, "gate": 40, "vel": 80, "oct": -1}, "Dub": {"seed": 2577, "len": 32, "dens": 35, "spread": 4, "slide": 25, "accent": 15, "gate": 80, "swing": 58, "scale": 3}, "Triplet": {"seed": 451, "rate": 4, "len": 12, "dens": 75, "spread": 4, "slide": 20, "accent": 20, "scale": 9}, "Shuffle": {"seed": 1565, "swing": 66, "dens": 80, "spread": 6, "slide": 15, "accent": 22, "scale": 6}, "Lead": {"seed": 117, "len": 8, "oct": 1, "spread": 8, "dens": 75, "slide": 20, "accent": 18, "gate": 30, "scale": 7}, "Wander": {"seed": 141, "regen": 3, "dens": 65, "spread": 7, "slide": 20, "accent": 16}};var INFO={"lock": "Lock: on = new, Regen Every and rnd leave the Seed (and so the line) alone. Off = they may change it.", "len": "Length (1-32 steps): the line plays steps 1 to Length, then starts again at step 1.", "rate": "Rate (1/4 to 1/32, T = triplet): how long one step is.", "dens": "Density (0-100 %): how many steps sound. Turning it up adds notes and turning it down takes them away, always in the same order for a Seed: the line stays, it only gets busier or sparser.", "spread": "Spread (0-8): how many different pitches the line uses. 0 = one note, 8 = the whole scale. Low = more repeated notes.", "slide": "Slide (0-100 %): how many sounding steps slide into the next one. A slide holds the note into the next (legato), so a mono synth with glide on slides; the next step always sounds.", "accent": "Accent (0-100 %): how many steps are accented (played with Accent Vel instead of Velocity).", "gate": "Gate (5-100 %): how long each note lasts, as a share of the step. Slides hold their note into the next one whatever the Gate.", "vel": "Velocity (1-127): how hard the plain notes play.", "avel": "Accent Vel (1-127): how hard the accented notes play.", "oct": "Octave (-2 to +3): moves the whole line by octaves (0 = C2 for root C).", "trans": "Transpose (-12 to +12 semitones): moves the whole line by semitones, after the scale.", "regen": "Regen Every (off, 1-16 bars): on this bar line the line starts again at step 1 and, unless Lock is on, gets a new Seed (the step edits are cleared; one undo step). off = never.", "glide": "Glide CC (off, CC 0-127): for a synth whose glide is a MIDI CC: 127 is sent just before a slid note and 0 when the slide ends. off = slides are only legato (held) notes.", "newbtn": "new: another Seed, so another line (one undo step; the step edits are cleared). Nothing happens while Lock is on. On Push: row 8 pad 1.", "restartbtn": "restart: the line starts again at step 1 on its next step.", "cbars": "Clip Bars (1-32 bars): how long the clip Print writes is. Not stored in the slots.", "printbtn": "Print: write what the line plays from a transport start, for Clip Bars, as ONE MIDI clip in the first empty clip slot of this track (a new scene when none is free). Slides are written as the device plays them (overlapping notes); the Glide CC is not written into the clip. Nothing has to play; the device is left as it was. The line under it says what happened.", "scale": "Scale (chromatic, major, minor, the modes, pentatonics, whole tone, Live): the notes the line is written in. Degree 0 is the Root. Live = the Set's own scale and root (Live 12's Scale in the control bar); chromatic while the Set's scale is off. A scale with fewer notes gives fewer pitches.", "root": "Root (C to B): the note degree 0 plays (Octave 0 = C2 for C). Not used while Scale is Live (the Set's root is).", "swing": "Swing (50-75 %): 50 = straight. Higher = every second step lands later (66 = triplet feel).", "initbtn": "Init: every setting back to its default, Seed 1 and no step edits, in one undo step. The stored slots stay. On Push: Shift + Delete + any pad.", "dice": "Random: roll Seed (unless Lock is on), Length, Density, Spread, Slide, Accent, Gate and the two velocities as Rnd Mode (SLOTS page) says, as far as the amount beside it. A new Seed clears the step edits. One undo step. On Push: Shift + tap Select; Shift + hold Select = the Random page.", "seed": "Seed (0-65535): the number the whole line is written from. The same Seed and settings give the same line, always. Changing it clears the step edits. new = another Seed.", "store": "store: the next slot you tap stores the current settings (Seed, amounts, step edits) into it."};
+
+var ENGINE_SRC = document.getElementById('engine').textContent;
+var EXPORT_NAMES = ['p', 'init', 'bang', 'pos', 'res', 'tempo', 'playst', 'wd', 'pad', 'padhold', 'padup', 'padshift', 'paddel',
+  'padrnd', 'padundo', 'padredo', 'padoct', 'padscene', 'padscenehold', 'slot', 'newseed', 'rst', 'initall', 'dice', 'rollMode',
+  'wset', 'wask', 'edsync', 'rndseed', 'panic', 'P', 'DEFAULTS', 'DEV_SLOT_IDS'];
+var $ = function (id) { return document.getElementById(id); };
+var PEND = [], SEQ = 0, NOTELOG = [], MSGS = [];
+// the Max patch's own echo: a control the engine moves (ctl) comes back as p(), as the live.* object would
+window.patcher = { getnamed: function (n) { return {
+  message: function (ty, v) { E.P[n] = v; E.p(n, v); }, getvalueof: function () { return E.P[n]; } }; } };
+function TaskStub(fn, self) { var id = null;
+  this.schedule = function (ms) { clearTimeout(id); id = setTimeout(function () { id = null; fn.call(self); }, ms || 0); };
+  this.cancel = function () { clearTimeout(id); }; this.freepeer = this.cancel; this.repeat = function () {}; }
+function outletStub(n) { var a = Array.prototype.slice.call(arguments, 1); if (a.length === 1 && Array.isArray(a[0])) a = a[0]; route(n, a); }
+function postStub(s) { s = String(s).replace(/\n$/, ''); if (/clock —/.test(s)) return; MSGS.push(s); $('msg').textContent = s.replace(/^Siroco: /, ''); }
+var E = (new Function('outlet', 'Task', 'post', 'arrayfromargs', 'messagename',
+  ENGINE_SRC + '\nreturn {' + EXPORT_NAMES.map(function (k) { return k + ':' + k; }).join(',') +
+  ',isReady:function(){return ready;},isRunning:function(){return running;}};'))(
+  outletStub, TaskStub, postStub, function (a) { return Array.prototype.slice.call(a); }, '');
+for (var dk in E.DEFAULTS) E.p(dk, E.DEFAULTS[dk][0]);      // Live's instantiation burst, before init
+E.p('slottok', 0);
+E.init();
+
+// ---------------- the song clock: the page is the song (480 ticks per quarter, 4/4)
+var AC = null, master = null, osc = null, filt = null, vca = null;
+var playing = false, songT = 0, t0 = 0, songAt0 = 0, bpm = 120;
+function ticksToAudio(t) { return t0 + (t - songAt0) / (bpm * 8); }
+function audio() {
+  if (AC) return;
+  var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  try { AC = new C(); } catch (e) { AC = null; return; }
+  master = AC.createGain(); master.connect(AC.destination);
+  osc = AC.createOscillator(); filt = AC.createBiquadFilter(); vca = AC.createGain();
+  filt.type = 'lowpass'; vca.gain.value = 0; osc.connect(filt); filt.connect(vca); vca.connect(master); osc.start();
+  synthKnobs();
+}
+function clockTick() {
+  if (playing) { songT = Math.max(0, songAt0 + ((AC ? AC.currentTime : 0) - t0) * bpm * 8); }
+  E.pos(songT); E.bang(); pump();
+}
+function play() {
+  audio(); if (AC && AC.state === 'suspended') AC.resume();
+  if (playing || !E.isReady()) return;
+  playing = true; songT = 0; songAt0 = 0; t0 = (AC ? AC.currentTime : 0) + 0.06;
+  E.tempo(bpm); E.res(480); E.pos(0); E.playst(1);
+  $('play').textContent = 'stop';
+}
+function stop() {
+  if (!playing) return;
+  playing = false; E.playst(0); synthAll(); $('play').textContent = 'play';
+}
+function setBpm(v) {
+  v = Math.max(40, Math.min(240, Math.round(+v) || 120));
+  if (playing && AC) { var n = AC.currentTime; songAt0 = songAt0 + (n - t0) * bpm * 8; t0 = n; }
+  bpm = v; E.tempo(bpm); $('bpm').value = bpm;
+}
+
+// ---------------- outlet routing
+var mst = 0, md = [];
+function route(n, a) {
+  if (n === 6) return sched(a);
+  if (n === 0) return midiByte(a[0]);
+  if (n === 1) return viewMsg(a);
+  if (n === 3) return slotMsg(a);
+  if (n === 4) return padMsg(a);
+}
+function midiByte(b) {          // bytes NOW: note-offs at a stop / jump, CC 123, the glide CC back to 0
+  if (b >= 128) { mst = b; md = []; return; }
+  md.push(b);
+  if (md.length === 2) {
+    var t = mst & 0xF0;
+    if (t === 0x80 || (t === 0x90 && md[1] === 0)) synthOffNow(md[0]);
+    else if (t === 0xB0) { if (md[0] === 123) synthAll(); else if (md[0] === E.P.glide - 1) port = md[1] >= 64; }
+    md = [];
+  }
+}
+function sched(a) {             // the scheduler: target (song ticks), status, pitch, velocity
+  if (a[0] === 'clear') { PEND.length = 0; return; }
+  NOTELOG.push([a[0], a[1], a[2], a[3]]);
+  PEND.push({at: AC ? ticksToAudio(a[0]) : 0, seq: SEQ++, st: a[1], p: a[2], v: a[3]});
+}
+
+// ---------------- the built-in bass synth: one voice, legato on overlapping notes, glide while a Glide CC is on
+var SY = {cut: .42, res: .62, env: .6, dec: .4, vol: .5, wave: 'sawtooth'};
+var gate = false, cur = -1, lastF = 110, port = false;
+function synthKnobs() {
+  if (!AC) return;
+  osc.type = SY.wave; filt.Q.value = 1 + SY.res * 17; master.gain.value = SY.vol * 0.5;
+}
+function baseCut() { return 90 * Math.pow(40, SY.cut); }
+function synthOn(at, pitch, vel) {
+  var f = 440 * Math.pow(2, (pitch - 69) / 12), acc = vel > (E.P.vel || 90), lvl = 0.18 + 0.82 * vel / 127;
+  var base = baseCut(), peak = Math.min(14000, base * (1 + SY.env * (acc ? 11 : 6))), dec = 0.06 + SY.dec * 0.6 * (acc ? 0.6 : 1);
+  osc.frequency.cancelScheduledValues(at);
+  if (gate) {                                    // a slide: the old note is still on, the new one takes over (legato)
+    osc.frequency.setValueAtTime(lastF, at);
+    osc.frequency.exponentialRampToValueAtTime(f, at + (port ? 0.09 : 0.006));
+    if (acc) { filt.frequency.cancelScheduledValues(at); filt.frequency.setValueAtTime(peak * 0.7, at); filt.frequency.setTargetAtTime(base, at + 0.005, dec / 3); }
+  } else {
+    osc.frequency.setValueAtTime(f, at);
+    filt.frequency.cancelScheduledValues(at); filt.frequency.setValueAtTime(peak, at); filt.frequency.setTargetAtTime(base, at + 0.005, dec / 3);
+  }
+  vca.gain.cancelScheduledValues(at); vca.gain.setTargetAtTime(lvl, at, 0.003);
+  lastF = f; gate = true; cur = pitch;
+}
+function synthOff(at, pitch) {
+  if (!gate || cur !== pitch) return;            // the note of a slide that already moved on
+  vca.gain.cancelScheduledValues(at); vca.gain.setTargetAtTime(0, at, 0.012); gate = false; cur = -1;
+}
+function synthOffNow(pitch) { if (AC && gate && cur === pitch) synthOff(AC.currentTime, pitch); }
+function synthAll() {
+  PEND.length = 0; port = false;
+  if (AC && gate) { vca.gain.cancelScheduledValues(AC.currentTime); vca.gain.setTargetAtTime(0, AC.currentTime, 0.01); gate = false; cur = -1; }
+}
+function synthEvent(e) {
+  var at = Math.max(e.at, AC.currentTime), t = e.st & 0xF0;
+  if (t === 0x90 && e.v > 0) synthOn(at, e.p, e.v);
+  else if (t === 0x80 || t === 0x90) synthOff(at, e.p);
+  else if (t === 0xB0 && e.p === E.P.glide - 1) port = e.v >= 64;
+}
+function pump() {                // events in song-time order, handed to the audio clock 40 ms before they sound
+  if (!AC || !PEND.length) return;
+  var lim = AC.currentTime + 0.04;
+  PEND.sort(function (a, b) { return a.at - b.at || a.seq - b.seq; });
+  while (PEND.length && PEND[0].at <= lim) synthEvent(PEND.shift());
+}
+
+// ---------------- the PLAY view: as sir_view.js draws it (330 x 85 design size)
+var V = {len: 16, codes: [], rows: 8, ph: -1};
+for (var vi = 0; vi < 32; vi++) V.codes.push(0);
+var ACCC = [0.78, 0.86, 0.30], WHITE = [0.92, 0.93, 0.95], DIMT = [0.56, 0.57, 0.60], LINEC = [0.27, 0.28, 0.30], SLIDEC = [0.66, 0.52, 0.90];
+var cv = null, cx = null, dq = false;
+function drawSoon() { if (dq) return; dq = true; requestAnimationFrame(function () { dq = false; drawView(); }); }
+function rgba(c, a) { return 'rgba(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ',' + a + ')'; }
+function dec(c) { return {deg: c & 15, oct: ((c >> 4) & 3) - 1, gate: (c >> 6) & 1, slide: (c >> 7) & 1, accent: (c >> 8) & 1,
+  sound: (c >> 9) & 1, tie: (c >> 10) & 1, edited: (c >> 11) & 1}; }
+function drawView() {
+  cv = cv || $('cv'); cx = cx || cv.getContext('2d'); if (!cx) return;
+  var g = cx, S = cv.width / 330, W = 330, H = 85, N = 32, cw = W / N, top = 7, bot = H - 9, ROWS = V.rows, rh = (bot - top) / ROWS, i;
+  g.setTransform(S, 0, 0, S, 0, 0); g.fillStyle = '#16171a'; g.fillRect(0, 0, W, H); g.lineWidth = 1;
+  for (i = 1; i < N; i++) if (i % 4 === 0) { g.strokeStyle = rgba(LINEC, i % 16 === 0 ? 1 : 0.5); g.beginPath(); g.moveTo(i * cw + 0.5, top); g.lineTo(i * cw + 0.5, bot + 4); g.stroke(); }
+  for (i = 0; i < N; i++) {
+    var s = dec(V.codes[i]), on = i < V.len, al = on ? 1 : 0.28, x = i * cw;
+    var y = bot - (Math.min(s.deg, ROWS - 1) + 1) * rh, h = Math.max(3, rh - 1), c = rgba(s.sound ? ACCC : DIMT, (s.sound ? 1 : 0.45) * al);
+    g.fillStyle = c; g.strokeStyle = c;
+    if (s.sound) g.fillRect(x + 1, y, cw - 2, h); else g.strokeRect(x + 1.5, y + 0.5, cw - 3, h - 1);
+    if (s.oct) { g.fillStyle = rgba(WHITE, 0.9 * al); var dy = s.oct > 0 ? y - 3 : y + h + 3; g.beginPath(); g.arc(x + cw / 2, dy, 1.5, 0, 6.2832); g.fill(); }
+    if (s.accent && s.sound) { g.fillStyle = rgba(WHITE, al); g.fillRect(x + 1, 1, cw - 2, 3); }
+    if (s.tie) {
+      var j = (i + 1 >= V.len) ? 0 : i + 1, nn = dec(V.codes[j]), y2 = bot - (Math.min(nn.deg, ROWS - 1) + 1) * rh + h / 2;
+      g.strokeStyle = rgba(SLIDEC, al); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + cw - 1, y + h / 2);
+      if (j === i + 1) g.lineTo(x + cw + 1, y2); else g.lineTo(x + cw, y + h / 2);
+      g.stroke(); g.lineWidth = 1;
+    }
+    if (s.edited) { g.strokeStyle = rgba(WHITE, al); g.beginPath(); g.moveTo(x + cw - 4, bot + 7); g.lineTo(x + cw - 1, bot + 7); g.lineTo(x + cw - 1, bot + 4); g.stroke(); }
+  }
+  g.fillStyle = rgba(ACCC, 0.9); g.fillRect(0, bot + 3, V.len * cw, 1.5);
+  if (V.ph >= 0 && V.ph < N) { g.strokeStyle = rgba(WHITE, 0.9); g.strokeRect(V.ph * cw + 0.5, 0.5, cw - 1, H - 1); }
+}
+
+// ---------------- messages for the view / window (outlet 1) and the slots (outlet 3)
+var UNDO = [0, 0], SL = {mask: 0, cur: 0, armed: 0, names: []};
+function viewMsg(a) {
+  var k = a[0], i;
+  if (k === 'ln') { V.len = Math.max(1, Math.min(32, a[1] | 0)); for (i = 0; i < 32; i++) V.codes[i] = a[i + 2] | 0; drawSoon(); }
+  else if (k === 'rw') { V.rows = Math.max(8, Math.min(12, a[1] | 0)); drawSoon(); }
+  else if (k === 'ph') { V.ph = a[1] | 0; drawSoon(); }
+  else if (k === 'wp') showVal(a[1], a[2]);
+  else if (k === 'wall') for (i = 1; i + 1 < a.length; i += 2) showVal(a[i], a[i + 1]);
+  else if (k === 'wv') { showVal('rmode', a[1]); showVal('ramt', a[2]); }
+  else if (k === 'ws') { SL = {mask: a[1], cur: a[2], armed: a[3], names: a.slice(4, 12)}; drawSlots(); }
+  else if (k === 'wu') { UNDO = [a[1], a[2]]; }
+}
+function slotMsg(a) { if (a[0] === 'slots') { SL.mask = a[1]; SL.cur = a[2]; SL.armed = a[3]; drawSlots(); } else if (a[0] === 'store') { SL.armed = a[1]; drawSlots(); } }
+
+// ---------------- Push pads (outlet 4): the engine's cells / labs / rows / mode / ocled / banks
+var LV = {0: '#1d1e21', 1: '#34373c', 2: '#55585e', 3: '#9aa0a8', 4: '#ffffff', 5: '#d7dae0', 6: '#c7db4c', 7: '#a885e6'};
+var cells = [], labs = [], rowt = [], padMode = 0, heldPad = null, ptimer = null, holdArm = false, rndOpen = false, oc = [1, 1];
+function padMsg(a) {
+  var k = a[0];
+  if (k === 'cells') { cells = a.slice(1, 65); paintPads(); }
+  else if (k === 'labs') { labs = a.slice(1, 65); paintPads(); }
+  else if (k === 'rows') { rowt = a.slice(1, 9); paintRows(); }
+  else if (k === 'mode') padMode = a[1] | 0;
+  else if (k === 'ocled') { oc = [a[1], a[2]]; if ($('boup')) { $('boup').disabled = !oc[0]; $('bodn').disabled = !oc[1]; } }
+  else if (k === 'banks') { rndOpen = true; if ($('brnd')) $('brnd').setAttribute('aria-pressed', 'true'); }
+  else if (k === 'banksoff') { rndOpen = false; if ($('brnd')) $('brnd').setAttribute('aria-pressed', 'false'); }
+}
+function buildPads() {
+  var w = $('padwrap'), h = '<div></div>', c, r;
+  for (c = 0; c < 8; c++) h += '<div class="pn">' + (c + 1) + '</div>';
+  h += '<div></div>';
+  for (r = 0; r < 8; r++) {
+    h += '<div class="pn">' + (r + 1) + '</div>';
+    for (c = 0; c < 8; c++) h += '<button class="pad" id="pd' + (r * 8 + c) + '" data-c="' + c + '" data-r="' + r + '" title="row ' + (r + 1) + ', pad ' + (c + 1) + '"></button>';
+    h += '<div class="rt" id="rt' + r + '"></div>';
+  }
+  w.innerHTML = h;
+  for (var i = 0; i < 64; i++) (function (el) {
+    var c = +el.getAttribute('data-c'), r = +el.getAttribute('data-r');
+    el.addEventListener('pointerdown', function () { padDown(c, r); });
+    el.addEventListener('pointerup', function () { padUp(c, r); });
+    el.addEventListener('pointerleave', function () { if (ptimer) { clearTimeout(ptimer); ptimer = null; } });
+    el.addEventListener('click', function (e) { if (e.detail === 0) padTap(c, r); });
+  })($('pd' + i));
+}
+function paintPads() {
+  for (var i = 0; i < 64; i++) {
+    var el = $('pd' + i); if (!el) return;
+    var lv = cells[i] | 0, w = labs[i] === undefined || labs[i] === '-' ? '' : String(labs[i]).replace(/_/g, ' ');
+    el.style.background = LV[lv] || LV[0]; el.className = 'pad' + (lv >= 3 ? ' lit' : '');
+    el.textContent = w;
+  }
+}
+function paintRows() { for (var r = 0; r < 8; r++) { var el = $('rt' + r); if (el) el.textContent = rowt[r] === undefined || rowt[r] === '-' ? '' : String(rowt[r]).replace(/_/g, ' '); } }
+function padTap(c, r) {
+  if (padMode === 1 || r >= 4) { E.pad(c, r, 1); return; }
+  if (heldPad && heldPad[0] === c && heldPad[1] === r) { releaseStep(); return; }
+  E.pad(c, r, 1);
+}
+function holdStep(c, r) { if (heldPad) E.padup(heldPad[0], heldPad[1]); E.padhold(c, r); heldPad = [c, r]; $('brel').disabled = false; }
+function releaseStep() { if (heldPad) { E.padup(heldPad[0], heldPad[1]); heldPad = null; } $('brel').disabled = true; }
+function padDown(c, r) {
+  if (padMode === 1 || r >= 4) { E.pad(c, r, 1); return; }
+  if (heldPad && heldPad[0] === c && heldPad[1] === r) { releaseStep(); return; }
+  if (holdArm) { holdArm = false; $('bhold').setAttribute('aria-pressed', 'false'); holdStep(c, r); return; }
+  ptimer = setTimeout(function () { ptimer = null; holdStep(c, r); }, 450);
+}
+function padUp(c, r) { if (ptimer) { clearTimeout(ptimer); ptimer = null; E.pad(c, r, 1); } }
+
+// ---------------- controls (names, ranges, defaults, menus: from device.py and the built engine)
+var PLAY_ROW = ['len', 'dens', 'spread', 'slide', 'accent'], SOUND_ROW = ['rate', 'gate', 'swing', 'regen', 'vel', 'avel', 'oct', 'trans', 'root', 'scale', 'glide'];
+var EL = {};
+function mkParam(name) {
+  var M = META[name], lab, inp, u = null;
+  if (name === 'lock') {
+    inp = document.createElement('button'); inp.textContent = 'lock'; inp.setAttribute('aria-pressed', 'false');
+    inp.setAttribute('data-key', 'lock'); inp.setAttribute('data-info', 'lock');
+    inp.onclick = function () { E.p('lock', E.P.lock ? 0 : 1); };
+    EL[name] = inp; return inp;
+  }
+  lab = document.createElement('label');
+  var sp = document.createElement('span'); sp.textContent = M.long; lab.appendChild(sp);
+  lab.setAttribute('data-key', name); lab.setAttribute('data-info', name);
+  if (M.enum) {
+    inp = document.createElement('select');
+    M.enum.forEach(function (e, i) { var op = document.createElement('option'); op.value = i; op.textContent = e; inp.appendChild(op); });
+    inp.onchange = function () { E.p(name, +inp.value); };
+  } else {
+    inp = document.createElement('input'); inp.type = 'number'; inp.min = M.mn; inp.max = M.mx; inp.step = 1;
+    inp.onchange = function () { var v = Math.round(+inp.value); if (v !== v) v = M.init; v = Math.max(M.mn, Math.min(M.mx, v)); inp.value = v; E.p(name, v); };
+    if (M.suffix) { u = document.createElement('span'); u.className = 'u'; u.textContent = M.suffix; }
+  }
+  lab.appendChild(inp); if (u) lab.appendChild(u);
+  EL[name] = inp; return lab;
+}
+function showVal(name, v) {
+  if (name === 'rmode') { for (var i = 0; i < 3; i++) { var b = $('rn' + i); if (b) b.className = 'dice' + (i === 1 ? ' vary' : (i === 2 ? ' drift' : '')) + (i === (v | 0) ? ' cur' : ''); } return; }
+  if (name === 'ramt') { if ($('ramt')) { $('ramt').value = v; $('ramtv').textContent = Math.round(v); } return; }
+  var el = EL[name]; if (!el) return;
+  if (name === 'lock') { el.setAttribute('aria-pressed', v ? 'true' : 'false'); return; }
+  if (document.activeElement !== el) el.value = Math.round(v);
+}
+function buildControls() {
+  var s = $('seedrow'); s.appendChild(mkParam('seed')); s.appendChild(mkParam('lock'));
+  PLAY_ROW.forEach(function (n) { $('playrow').appendChild(mkParam(n)); });
+  SOUND_ROW.forEach(function (n) { $('soundrow').appendChild(mkParam(n)); });
+  EL.seed.style.width = '84px';
+}
+function drawSlots() {
+  var h = $('slots'); if (!h) return;
+  if (!h.children.length) for (var i = 0; i < 8; i++) (function (i) {
+    var b = document.createElement('button'), timer = null, fired = false;
+    b.id = 'sl' + i;
+    b.addEventListener('pointerdown', function () { fired = false; timer = setTimeout(function () { fired = true; timer = null; E.padscenehold(i); }, 500); });
+    b.addEventListener('pointerup', function () { if (timer) { clearTimeout(timer); timer = null; } });
+    b.addEventListener('pointerleave', function () { if (timer) { clearTimeout(timer); timer = null; } });
+    b.addEventListener('click', function () { if (fired) { fired = false; return; } E.slot(i); });
+    h.appendChild(b);
+  })(i);
+  for (var j = 0; j < 8; j++) {
+    var el = $('sl' + j), nm = SL.names[j] && SL.names[j] !== '-' ? SL.names[j] : ((SL.mask >> j) & 1 ? 'stored' : 'empty');
+    el.textContent = (j + 1) + ' ' + nm;
+    el.className = (j === SL.cur ? 'cur ' : '') + ((SL.mask >> j) & 1 ? 'st ' : '') + (SL.armed ? 'arm' : '');
+  }
+  $('bstore').setAttribute('aria-pressed', SL.armed ? 'true' : 'false');
+}
+function syncPoll() {
+  for (var k in META) { if (EL[k] && E.P[k] !== undefined) showVal(k, E.P[k]); }
+  showVal('rmode', E.P.rmode === undefined ? 1 : E.P.rmode); showVal('ramt', E.P.ramt === undefined ? 30 : E.P.ramt);
+}
+function bind() {
+  buildControls(); buildPads(); drawSlots();
+  $('play').onclick = function () { playing ? stop() : play(); };
+  $('bpm').onchange = function () { setBpm(this.value); };
+  $('bnew').onclick = function () { E.newseed(); };
+  $('brst').onclick = function () { E.rst(); };
+  for (var i = 0; i < 3; i++) (function (i) { $('rn' + i).onclick = function () { E.rollMode(i); }; })(i);
+  $('ramt').oninput = function () { E.p('ramt', +this.value); $('ramtv').textContent = this.value; };
+  $('bundo').onclick = function () { E.padundo(); }; $('bredo').onclick = function () { E.padredo(); };
+  $('binit').onclick = function () { E.initall(); };
+  $('bstore').onclick = function () { E.wset('storebtn', SL.armed ? 0 : 1); };
+  var sh = 0, dl = 0;
+  $('bsh').onclick = function () { sh = sh ? 0 : 1; this.setAttribute('aria-pressed', sh ? 'true' : 'false'); E.padshift(sh); };
+  $('bdel').onclick = function () { dl = dl ? 0 : 1; this.setAttribute('aria-pressed', dl ? 'true' : 'false'); E.paddel(dl); };
+  $('bsel').onclick = function () { E.padshift(1); E.padrnd(1); E.padrnd(0); E.padshift(sh); };
+  $('brnd').onclick = function () { if (!rndOpen) { E.padshift(1); E.padrnd(1); } else { E.padrnd(0); E.padshift(sh); } };
+  $('boup').onclick = function () { E.padoct(1); }; $('bodn').onclick = function () { E.padoct(-1); };
+  $('bhold').onclick = function () { holdArm = !holdArm; this.setAttribute('aria-pressed', holdArm ? 'true' : 'false'); };
+  $('brel').onclick = releaseStep; $('brel').disabled = true;
+  var sk = {s_wave: 'wave', s_cut: 'cut', s_res: 'res', s_env: 'env', s_dec: 'dec', s_vol: 'vol'};
+  for (var id in sk) (function (id, key) { $(id).oninput = function () { SY[key] = key === 'wave' ? this.value : this.value / 100; synthKnobs(); }; })(id, sk[id]);
+  $('mg').onclick = function () { setMode(true); }; $('mf').onclick = function () { setMode(false); };
+  $('tback').onclick = function () { tour(stopIx - 1); }; $('tnext').onclick = function () { tour(stopIx + 1); };
+  var els = document.querySelectorAll('[data-info]');
+  for (var q = 0; q < els.length; q++) (function (el) {
+    var f = function () { $('info').textContent = INFO[el.getAttribute('data-info')] || ''; };
+    el.addEventListener('mouseover', f); el.addEventListener('focusin', f);
+  })(els[q]);
+}
+
+// ---------------- the guided tour: each stop sets the controls (through the engine's own p / init) and opens what it talks about
+function merge(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b) o[k] = b[k]; return o; }
+var TOUR = [
+  ['One line from a seed', 'Press play. Sixteen steps, written from Seed 1; the bright frame is the step playing. Same Seed and settings, same line, every loop. new gives another line.',
+    FACT.Dune, ['seed', 'new', 'restart']],
+  ['Density and Spread', 'Density 45: fewer steps sound. Raise it and notes are only added, always in the same order. Spread 3: few pitches. Try Spread 0 (one note) and 8.',
+    merge(FACT.Dune, {dens: 45, spread: 3}), ['dens', 'spread', 'seed', 'new', 'lock', 'restart']],
+  ['Accent and Slide', 'A bright bar on top = an accent, played at Accent Vel; the rest at Velocity. A line to the next cell = a slide: the note is held into the next one. Move Slide, Accent and Gate.',
+    FACT.Squelch, ['slide', 'accent', 'gate', 'vel', 'avel', 'scale', 'restart']],
+  ['Glide CC', 'Glide CC is on (CC 1): 127 goes out just before a slid note, 0 when the slide ends, so a synth with its glide on that CC glides. Set it to off: slides stay legato, no glide.',
+    merge(FACT.Squelch, {glide: 2}), ['glide', 'slide', 'restart']],
+  ['Swing, Rate and Gate', 'Swing 66: every second step lands late (triplet feel). Rate sets the step length, Gate the note length; slides hold their note whatever the Gate.',
+    FACT.Shuffle, ['rate', 'swing', 'gate', 'len', 'restart']],
+  ['Regen Every', 'Every 4 bars the line starts again at step 1 and gets a new Seed: watch the Seed (wait 8 s). Lock on keeps the Seed; the line still restarts.',
+    FACT.Wander, ['regen', 'lock', 'seed', 'restart']],
+  ['Step edits on the pads', 'Row 5 pads 1-3 choose what a tap changes: gate, accent or slide. Tap steps in rows 1-4. Hold a step (it stays held) and rows 6-8 set its degree, octave and gate / accent / slide. Edited steps get a corner tick.',
+    FACT.Dune, ['pads', 'restart']],
+  ['Random, slots, undo', 'new / vary / drift roll the line as far as the amount; vary works around where you were. undo and init are one step each. Slots recall or store whole settings.',
+    FACT.Dune, ['rnd', 'undo', 'init', 'slots', 'seed', 'new', 'lock', 'restart']]];
+var stopIx = 0, guided = true;
+function applyLock() {
+  var use = guided ? TOUR[stopIx][3] : null, els = document.querySelectorAll('[data-key]');
+  for (var i = 0; i < els.length; i++) {
+    var el = els[i], k = el.getAttribute('data-key'), on = !use || use.indexOf(k) >= 0;
+    el.classList.toggle('hl', !!use && on && k !== 'restart');
+    if (k === 'pads' || k === 'slots') { el.classList.toggle('locked', !on); continue; }
+    var tg = (el.tagName === 'LABEL' || el.tagName === 'DIV') ? el.querySelectorAll('input,select,button') : [el];
+    for (var j = 0; j < tg.length; j++) tg[j].disabled = !on;
+  }
+}
+function tour(i) {
+  stopIx = Math.max(0, Math.min(TOUR.length - 1, i));
+  var t = TOUR[stopIx];
+  if (E.isReady()) { E.initall(); for (var k in t[2]) E.p(k, t[2][k]); E.rst(); }
+  $('tt').textContent = (stopIx + 1) + ' / ' + TOUR.length + ' · ' + t[0]; $('tx').textContent = t[1];
+  $('tback').disabled = stopIx === 0; $('tnext').disabled = stopIx === TOUR.length - 1;
+  applyLock(); syncPoll();
+}
+function setMode(g) {
+  guided = g; $('mg').setAttribute('aria-pressed', g ? 'true' : 'false'); $('mf').setAttribute('aria-pressed', g ? 'false' : 'true');
+  $('tour').style.display = g ? '' : 'none';
+  $('modetxt').textContent = g ? 'Guided: a tour of 8 stops; each stop sets the controls and opens only the ones it talks about.' : 'Free: everything is open. Nothing is set for you.';
+  applyLock();
+}
+
+// ---------------- start
+bind(); drawView(); paintRows(); paintPads();
+setInterval(clockTick, 5); setInterval(E.wd, 100); setInterval(syncPoll, 300);
+var rdy = setInterval(function () {
+  if (!E.isReady()) return;
+  clearInterval(rdy); E.wask(); E.edsync(); $('play').disabled = false; setBpm(120); tour(0); window.SIROCO_READY = 1;
+}, 40);
+</script></body></html>

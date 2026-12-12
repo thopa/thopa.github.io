@@ -1,0 +1,2537 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta name='color-scheme' content='dark'><meta name='theme-color' content='#131416'><title>Matacabras — Virtual, v0.2.15</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#dfe3e8;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px}h1{margin:0;color:#d99e59;font-size:24px}h2{margin:0 0 6px;color:#d99e59;font-size:13px;letter-spacing:.08em}
+.v{color:#8b8f96;font-size:13px}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#8b8f96}button.on,button.tg.on{background:#543d21;border-color:#d99e59;color:#fff}button:disabled{opacity:.4;cursor:default}
+.dice{background:#d99e59;color:#17120b;border:0}#rmodes{display:inline-flex;gap:0}#rmodes button{border-radius:0}#rmodes button:first-child{border-radius:6px 0 0 6px}#rmodes button:last-child{border-radius:0 6px 6px 0}
+select,input[type=number]{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:4px;padding:3px 5px;font:inherit;max-width:150px}
+input[type=range]{accent-color:#d99e59;width:110px;vertical-align:middle}input#bpm{width:64px}
+.tour{background:#1c1e22;border:1px solid #2d3036;border-radius:8px;padding:10px 14px;margin:10px 0}.tour b{color:#d99e59}
+.views{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:8px 0}.views canvas{background:#1c1d20;border:1px solid #2d3036;border-radius:6px;max-width:100%}
+.cap{color:#8b8f96;font-size:12.5px;max-width:580px}.cards{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.card{background:#1c1d20;border:1px solid #2d3036;border-radius:8px;padding:10px 12px;min-width:270px;flex:1 1 270px}
+.row{display:flex;gap:8px;align-items:center;margin:3px 0;font-size:13px}.nm{width:92px;color:#a6abb2}.rd{color:#8b8f96;font-size:12px;min-width:56px}
+#info{min-height:2.8em;color:#a6abb2;font-size:12.5px;background:#1c1d20;border-radius:6px;padding:6px 10px;margin:10px 0}
+.slot{padding:4px 8px;font-size:12px;opacity:.55}.slot.has{opacity:1}.slot.cur{border-color:#d99e59}.slot.armed{border-color:#fff}#slotbtns{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.key{padding:6px 5px;font-size:11px;min-width:30px}.key.blk{background:#1d1e21}#keys{display:flex;gap:3px;margin:6px 0;flex-wrap:wrap}
+.pwrap{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}#pads{display:grid;grid-template-columns:22px repeat(8,60px);gap:5px}
+.pn{color:#8b8f96;font-size:12px;text-align:center;align-self:center}.pad{width:60px;height:52px;padding:2px;border-radius:5px;border:0;font-size:9.5px;line-height:1.1;overflow:hidden;word-break:break-word}
+#padrows div{font-size:12px;color:#a6abb2;margin:3px 0;max-width:430px}.note{color:#8b8f96;font-size:12.5px}footer{margin-top:22px;color:#6f737a;font-size:11px}footer pre{white-space:pre-wrap;font:10.5px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#7d8189;max-height:240px;overflow:auto;background:#181a1d;padding:8px;border-radius:6px}#status{color:#8b8f96;font-size:12px;min-height:1.4em}
+</style></head><body><main>
+<h1>Matacabras — Virtual, v0.2.15</h1><div class='v'>Matacabras 0.2.15: a melody from a Markov chain. Runs the device's own engine and its own MATRIX and PLAY view scripts, unchanged. Sound: a simple built-in synth, no Live needed.</div>
+<div class='bar'><button id='mg' class='on'>Guided</button><button id='mf'>Free</button><span class='note'>Guided shows a tour. Free hides it. Everything below works in both.</span></div>
+<div class='tour' id='tour'><b id='tt'></b><div id='tx'></div><div class='bar'><button id='tback'>back</button><button id='tnext'>next</button><span class='note'>Each stop starts from init, then sets a few controls.</span></div></div>
+<div class='bar'><button id='play'>play</button><label class='note'>tempo <input id='bpm' type='number' min='30' max='300' value='120'> bpm</label>
+<span id='rmodes' title='Rnd Mode'></span><span id='c_ramt_host' class='note'>Rnd Amount </span><button id='rndb' class='dice'>rnd</button><button id='initb'>init</button><button id='undo' disabled>undo</button><button id='redo' disabled>redo</button></div>
+<div class='views'><div><h2>MATRIX</h2><canvas id='cv_matrix'></canvas><div class='cap' id='mtip'>Row = the state the chain is on (from), column = where it goes (to). Brighter = more likely.</div><div class='cap'>The profile's table: the chances from every state (rows) to every state (columns), with Chaos.</div></div>
+<div><h2>PLAY</h2><canvas id='cv_ledges'></canvas><div class='cap'>The chain: the ten states as ledges, the one playing lit, where it may go next, and what drives it.</div></div></div>
+<div id='info'></div><div id='status'></div>
+<div class='cards'>
+<div class='card' id='card_play'><h2>PLAY</h2></div><div class='bar' id='playbtns' style='display:none'><button id='replayb'>replay</button><button id='newb'>new</button></div>
+<div class='card' id='card_sound'><h2>SOUND</h2><div class='note'>How the line plays: note length, velocity, accent, octave, key, swing and reset. Print and learn clip need Live and are not here.</div></div>
+<div class='card'><h2>USER TABLE</h2><canvas id='cv_ustat' style='background:#1c1d20;border-radius:6px'></canvas><div class='bar'><button id='learnb'>learn notes</button><button id='clearb'>clear</button></div>
+<div class='note'>Learn notes: turn it on, play the keys below (or any notes in Live), turn it off: the moves become the User table.</div><div id='keys'></div></div>
+<div class='card' id='card_slots'><h2>SLOTS</h2><div class='bar'><button id='storeb'>store</button></div><div id='slotbtns'></div><div class='note'>Click a slot to recall it. store, then a slot, saves.</div></div>
+</div>
+<h2 style='margin-top:18px'>PUSH PADS</h2>
+<div class='bar'><button id='shiftb'>Shift</button><button id='delb'>Delete</button><button id='selb' title='tap = roll again, hold = the Random page (with Shift)'>Select</button><button id='ocdn'>Octave down</button><button id='ocup'>Octave up</button>
+<span class='note'>Tap a pad, hold it for 0.5 s (a state pad, Profile User: edit its row). Shift + Select: random page. Shift + Delete: init, then any pad.</span></div>
+<div class='pwrap'><div id='pads'></div><div><div class='note'>Rows 1-8 from the top, pads 1-8 from the left. Each pad shows what a press does.</div><div id='padrows'></div></div></div>
+<p class='note'>Free mode: everything is open. Not here: Print and learn clip (they write into Live), the floating window.</p>
+<footer><details><summary>Licence notices</summary><pre id='notice'>The five 10 x 10 profile tables are adapted from software under the MIT licence:
+
+Copyright (c) 2026, Andy Jenkinson (uglifruit)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the &quot;Software&quot;), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Everything else: (c) thopa 2026. All rights reserved.
+</pre></details></footer>
+</main><script id='engine' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// mat_engine.js - Matacabras engine (Max js, ES5). The family frame (forked from Umbral 0.4.27): parameters + load guard
+// (rule 8), the clock from Live's song position with the transport state machine (rule 6), note bookkeeping with
+// note-offs on stop / device off / delete (rule 7), notes scheduled ahead through the patch (rule 32), slots / chain /
+// morph (mat_slots.js pasted at @slots, [pattr presets] + Slots Token), Random, Init, device undo / redo (rule 24),
+// and the device's own part: mat_core.js pasted at @core (pure logic, Node-tested) and mat_glue.js at @device
+// (devSync, devApply, devTick, devRestart, devStop, devView, devPads, devPad...).
+// Driven by [metro 5] + [transport] (song position); [metro 100] -> "wd" (watchdog).
+// Matacabras 0.1.0 (forked from Palomas 0.2.0): one line from a seed (mat_core.js). 0.2.0: the User profile's table
+// saved in [pattr edits] (outlet 5), learned from notes in ("nin") or a clip, edited in the window / on Push. 0.2.2: Print
+// (rule 35, mat_glue.js printclip): the line as one MIDI clip on this track.
+autowatch = 0;
+inlets = 1;
+outlets = 7; // 0 midi bytes NOW -> [midiout] (note-offs at a stop / jump / off, CC 123: never a note-on), 1 the view
+             // jsui and the window, 2 [pattr presets], 3 slot view + store, 4 the Push pad adapter, 5 [pattr
+             // edits] (the step edits, mat_glue.js), 6 the scheduler (rule 32): "<target> <status> <pitch> <vel>" (target = song ticks, 480 per
+             // quarter) / "clear" -> [transport] -> [expr] -> [pipe] -> [midiout]
+var BUILD_VERSION = "0.2.15"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("mat_engine.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Matacabras folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(6, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+var DEVICE_NAME = "Matacabras";
+
+var P = {};
+var T = 0, running = false, lastWall = 0;
+var ready = false, booted = false;
+var ME = this;
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function num(v, d) { v = +v; return (v != v) ? d : v; }
+function g(name, d) { var x = P[name]; return (x === undefined || x === null) ? d : x; }
+function gi(name, d) { return Math.round(num(g(name, d), d)); }
+function nowMs() { return Date.now(); }
+// Swing (the family's: 50 % = straight .. 75 %)
+function swingAmt() { return clamp(num(g("swing", 50), 50), 50, 75) / 100; }
+function vout() { if (ready && !printing) outlet.apply(ME, [1].concat(Array.prototype.slice.call(arguments))); }   // the view + window
+function pout() { if (ready && !printing) outlet.apply(ME, [4].concat(Array.prototype.slice.call(arguments))); }   // the pads
+
+// ---- the core (src/mat_core.js, pasted in here by build.py) ----
+// ---- begin src/mat_core.js ----
+// mat_core.js - Matacabras core (pure ES5, no Max globals; pasted into the engine by build.py, loaded by the Node tests).
+// (c) thopa 2026. All rights reserved. The five 10 x 10 profile tables are data under the MIT licence (notice in the
+// README); everything else is written from the behaviour (STATE "What it is", "Spec").
+// One voice: a melody from a Markov chain. The line sits on one of 10 states (state k = scale degree k above the
+// root, STATE P2). On each clock it jumps to the next state by chance, the chances read from the profile's row of the
+// current state, flattened towards 8 by Chaos (P3). A Seed (0-65535) starts the generator; the Start State (0-9) is
+// where the chain starts. Same Seed + Start State + settings = the same line, always (P4).
+// Two independent streams from the Seed: the chain's own draws and the Density draws (one draw each per step whatever
+// happens), so Density never changes where the chain goes (STATE tests).
+var MAT_NS = 10;
+var MAT_NPROF = 5;                                         // the factory tables below
+var MAT_USER = 5;                                          // 0.2.0 (P7): Profile 6 = User, the table the user fills
+var MAT_NPROF_ALL = 6;
+var MAT_PROFILE_NAMES = ["Stable", "Steps", "Jazz", "Glacial", "Drone", "User"];
+var MAT_UMAX = 40;                                         // a User weight: 0-40 (the factory tables' top is 40)
+// MAT_PROF[profile][from][to]
+var MAT_PROF = [
+    [[20, 2, 3, 1, 18, 1, 1, 1, 1, 8], [18, 2, 14, 1, 16, 1, 1, 1, 1, 2], [14, 1, 5, 1, 18, 1, 1, 1, 1, 4],
+     [8, 1, 4, 2, 20, 3, 1, 1, 1, 2], [20, 1, 3, 1, 18, 1, 1, 4, 2, 8], [16, 1, 4, 1, 14, 2, 1, 2, 1, 5],
+     [20, 1, 2, 1, 12, 1, 1, 2, 1, 1], [18, 2, 3, 1, 14, 1, 1, 4, 2, 2], [16, 2, 3, 1, 12, 1, 1, 3, 2, 2],
+     [18, 3, 4, 1, 14, 1, 1, 4, 3, 5]],
+    [[8, 20, 1, 1, 1, 1, 1, 1, 1, 4], [20, 8, 20, 1, 1, 1, 1, 1, 1, 1], [1, 20, 8, 20, 1, 1, 1, 1, 1, 1],
+     [1, 1, 20, 8, 20, 1, 1, 1, 1, 1], [1, 1, 1, 20, 8, 20, 1, 1, 1, 1], [1, 1, 1, 1, 20, 8, 20, 1, 1, 1],
+     [1, 1, 1, 1, 1, 20, 8, 20, 1, 1], [1, 1, 1, 1, 1, 1, 20, 8, 20, 1], [1, 1, 1, 1, 1, 1, 1, 20, 8, 20],
+     [4, 1, 1, 1, 1, 1, 1, 1, 20, 8]],
+    [[4, 1, 6, 1, 5, 1, 20, 3, 2, 3], [4, 1, 12, 1, 4, 1, 18, 2, 2, 2], [4, 1, 4, 1, 6, 1, 20, 3, 2, 2],
+     [2, 1, 4, 1, 3, 1, 22, 3, 2, 2], [10, 1, 4, 1, 4, 1, 14, 10, 4, 4], [4, 1, 8, 1, 4, 1, 18, 4, 3, 3],
+     [22, 1, 4, 3, 5, 1, 4, 3, 2, 2], [14, 1, 4, 1, 8, 1, 10, 4, 4, 4], [10, 1, 4, 1, 6, 1, 14, 5, 3, 4],
+     [12, 1, 4, 1, 8, 1, 12, 4, 4, 4]],
+    [[20, 10, 1, 1, 10, 1, 1, 2, 1, 1], [14, 18, 10, 1, 4, 1, 1, 1, 1, 1], [8, 10, 18, 10, 4, 1, 1, 1, 1, 1],
+     [6, 1, 10, 18, 10, 1, 1, 1, 1, 1], [12, 1, 1, 10, 20, 8, 1, 1, 1, 1], [6, 1, 1, 1, 8, 18, 10, 1, 1, 1],
+     [14, 1, 1, 1, 4, 8, 16, 5, 1, 1], [10, 1, 1, 1, 6, 1, 6, 18, 10, 1], [8, 1, 1, 1, 4, 1, 1, 8, 18, 10],
+     [10, 1, 1, 1, 4, 1, 1, 4, 8, 18]],
+    [[40, 2, 1, 1, 1, 1, 1, 1, 1, 1], [2, 40, 2, 1, 1, 1, 1, 1, 1, 1], [1, 2, 40, 2, 1, 1, 1, 1, 1, 1],
+     [1, 1, 2, 40, 2, 1, 1, 1, 1, 1], [1, 1, 1, 2, 40, 2, 1, 1, 1, 1], [1, 1, 1, 1, 2, 40, 2, 1, 1, 1],
+     [1, 1, 1, 1, 1, 2, 40, 2, 1, 1], [1, 1, 1, 1, 1, 1, 2, 40, 2, 1], [1, 1, 1, 1, 1, 1, 1, 2, 40, 2],
+     [1, 1, 1, 1, 1, 1, 1, 1, 2, 40]]
+];
+var MAT_SCALES = [
+    [0,1,2,3,4,5,6,7,8,9,10,11], [0,2,4,5,7,9,11], [0,2,3,5,7,8,10], [0,2,3,5,7,9,10], [0,1,3,5,7,8,10],
+    [0,2,4,6,7,9,11], [0,2,4,5,7,9,10], [0,2,3,5,7,8,11], [0,2,4,7,9], [0,3,5,7,10], [0,2,4,6,8,10]
+];
+var MAT_BASE = 60;   // Root C, Octave 0 = MIDI 60 (C3 in Live): a melody register
+var MAT_K_CHAIN = 1, MAT_K_DENS = 2;
+var MAT_REP_RETRIG = 0, MAT_REP_TIE = 1, MAT_REP_CHANGES = 2;   // Repeats (P5)
+
+// the family's seeded generator: 32-bit LCG kept under 2^53 without Math.imul (skill section 4)
+function matRng(s) { return (s * 1664525 + 1013904223) % 4294967296; }
+function MatStream(seed, kind) {
+    var s = ((seed % 65536) * 2654435761 + kind * 374761393 + 668265263) % 4294967296;
+    for (var i = 0; i < 4; i++) s = matRng(s);
+    this.s = s;
+}
+MatStream.prototype.u = function () { this.s = matRng(this.s); return (this.s >>> 8) / 16777216; };   // 0 <= u < 1
+function matInt(x, lo, hi, d) { x = Math.round(+x); if (x != x) x = d; return x < lo ? lo : (x > hi ? hi : x); }
+
+// the User table (0.2.0, P7): 100 weights 0-40, row = from. A new device: every move 8 (= Chaos 100: anything goes)
+function matUserFlat() { var a = []; for (var i = 0; i < MAT_NS * MAT_NS; i++) a.push(8); return a; }
+var matUserTab = matUserFlat();
+function matUserSet(a) {
+    var t = [], i;
+    for (i = 0; i < MAT_NS * MAT_NS; i++) t.push(matInt(a && a[i] !== undefined ? a[i] : 8, 0, MAT_UMAX, 8));
+    matUserTab = t;
+    return t;
+}
+// P3: w[j] = (profile weight x (100 - Chaos) + 8 x Chaos) / 100, integer (floored), at least 1 (as the source).
+// User (0.2.0): a weight of 0 stays 0 at Chaos 0 (a move never learned is never taken); a row of zeros = all equal
+function matWeights(profile, from, chaos) {
+    var pr = matInt(profile, 0, MAT_NPROF_ALL - 1, 0), f = matInt(from, 0, MAT_NS - 1, 0), c = matInt(chaos, 0, 100, 0), w = [], j;
+    var user = pr === MAT_USER, row = user ? matUserTab.slice(f * MAT_NS, f * MAT_NS + MAT_NS) : MAT_PROF[pr][f], lo = user ? 0 : 1, t = 0;
+    for (j = 0; j < MAT_NS; j++) { w.push(Math.max(lo, Math.floor((row[j] * (100 - c) + 8 * c) / 100))); t += w[j]; }
+    if (t <= 0) for (j = 0; j < MAT_NS; j++) w[j] = 1;
+    return w;
+}
+// the chances out of a state as fractions 0-1 (the view's bars and the pads' brightness)
+function matChances(profile, from, chaos) {
+    var w = matWeights(profile, from, chaos), t = 0, j, out = [];
+    for (j = 0; j < MAT_NS; j++) t += w[j];
+    for (j = 0; j < MAT_NS; j++) out.push(w[j] / t);
+    return out;
+}
+// one draw r in 0..sum-1, then the cumulative walk
+function matPick(w, u) {
+    var t = 0, j, cum = 0;
+    for (j = 0; j < w.length; j++) t += w[j];
+    var r = Math.floor(u * t);
+    for (j = 0; j < w.length; j++) { cum += w[j]; if (r < cum) return j; }
+    return w.length - 1;
+}
+
+// the chain: seed + start state. step() = one clock: {from, to, sound}. replay = a new MatChain with the same seed
+function MatChain(seed, start) {
+    this.seed = matInt(seed, 0, 65535, 1);
+    this.start = matInt(start, 0, MAT_NS - 1, 0);
+    this.C = new MatStream(this.seed, MAT_K_CHAIN);
+    this.D = new MatStream(this.seed, MAT_K_DENS);
+    this.state = this.start;
+    this.n = 0;
+}
+MatChain.prototype.step = function (profile, chaos, density) {
+    var uc = this.C.u(), ud = this.D.u(), from = this.state;
+    var to = matPick(matWeights(profile, from, chaos), uc);
+    this.state = to; this.n++;
+    return {from: from, to: to, sound: ud * 100 < matInt(density, 0, 100, 100)};
+};
+// jump to a state now (Push: tap a state); the chain continues from it
+MatChain.prototype.jump = function (s) { this.state = matInt(s, 0, MAT_NS - 1, 0); };
+
+// a state (scale degree, P2) -> MIDI pitch. trans = degrees (-7..+7), octave -3..+3; clamped 0..127
+function matPitch(state, sc, root, octave, trans) {
+    if (!sc || !sc.length) sc = MAT_SCALES[0];
+    var d = (state | 0) + matInt(trans, -7, 7, 0), n = sc.length, o = Math.floor(d / n), k = d - o * n;
+    var p = MAT_BASE + matInt(root, 0, 11, 0) + 12 * (matInt(octave, -3, 3, 0) + o) + sc[k];
+    return p < 0 ? 0 : (p > 127 ? 127 : p);
+}
+// what one step does (P5): "on" = a new note, "tie" = the note before is held on (same pitch, still sounding),
+// "none" = nothing sounds. prevPitch = the pitch of the chain's previous state (-1 = none yet); held = a note of
+// the previous step is still sounding (tie mode)
+function matEmit(mode, sound, prevPitch, pitch, held) {
+    if (!sound) return "none";
+    if (mode === MAT_REP_CHANGES) return pitch !== prevPitch ? "on" : "none";
+    if (mode === MAT_REP_TIE && pitch === prevPitch && held) return "tie";
+    return "on";
+}
+// Accent on leaps (P6): + n when the jump is 3 states or more
+function matVel(vel, accent, from, to) {
+    var v = matInt(vel, 1, 127, 100) + (Math.abs(to - from) >= 3 ? matInt(accent, 0, 40, 0) : 0);
+    return v > 127 ? 127 : v;
+}
+
+// ---- learning the User table (0.2.0, P7 / mechanism M02): which degree went where, counted ----
+// a MIDI pitch -> the state (0-9) that plays it with these settings: the inverse of matPitch (Transpose taken back
+// off), a note between two scale notes taken to the nearer (the lower on a tie), any octave folded onto the ten states
+// (the same scale degree, as near as it can be)
+function matStateOf(pitch, sc, root, octave, trans) {
+    if (!sc || !sc.length) sc = MAT_SCALES[0];
+    var n = sc.length, d = (pitch | 0) - (MAT_BASE + matInt(root, 0, 11, 0) + 12 * matInt(octave, -3, 3, 0));
+    var o = Math.floor(d / 12), pc = d - 12 * o, best = 0, bd = 99, k, v;
+    for (k = 0; k <= n; k++) { v = k < n ? sc[k] : sc[0] + 12; if (Math.abs(pc - v) < bd) { bd = Math.abs(pc - v); best = k; } }
+    var deg = o * n + best - matInt(trans, -7, 7, 0), s, pick = -1, pd = 1e9;
+    if (deg >= 0 && deg < MAT_NS) return deg;
+    for (s = 0; s < MAT_NS; s++) if ((((s - deg) % n) + n) % n === 0 && Math.abs(s - deg) < pd) { pd = Math.abs(s - deg); pick = s; }
+    if (pick >= 0) return pick;
+    var r = ((deg % n) + n) % n;                           // a 12-note scale: degrees 11 and 12 have no state of their own
+    return (r - (MAT_NS - 1) < n - r) ? MAT_NS - 1 : 0;
+}
+// the moves of a line of states: counts[from * 10 + to]; wrap = the line loops (a clip), so its last note goes to its first
+function matCount(states, wrap) {
+    var c = [], i;
+    for (i = 0; i < MAT_NS * MAT_NS; i++) c.push(0);
+    for (i = 1; i < states.length; i++) c[states[i - 1] * MAT_NS + states[i]]++;
+    if (wrap && states.length > 2) c[states[states.length - 1] * MAT_NS + states[0]]++;
+    return c;
+}
+// counts -> a User table: each row scaled so its most common move is 40, a move that happened at least 1, a move that
+// never happened 0; a state never left (no moves out of it) keeps 8 everywhere (anything may follow it)
+function matTable(counts) {
+    var t = [], r, j, m;
+    for (r = 0; r < MAT_NS; r++) {
+        m = 0;
+        for (j = 0; j < MAT_NS; j++) m = Math.max(m, counts[r * MAT_NS + j] | 0);
+        for (j = 0; j < MAT_NS; j++) t.push(m > 0 ? ((counts[r * MAT_NS + j] | 0) > 0 ? Math.max(1, Math.round(counts[r * MAT_NS + j] * MAT_UMAX / m)) : 0) : 8);
+    }
+    return t;
+}
+function matMoves(counts) { var n = 0; for (var i = 0; i < counts.length; i++) n += counts[i] | 0; return n; }
+// a clip's notes [{p, t, m}] -> its line, one note per start time (the highest of a chord), muted notes left out
+function matClipLine(notes) {
+    var a = [], i, out = [];
+    for (i = 0; i < notes.length; i++) if (!notes[i].m) a.push(notes[i]);
+    a.sort(function (x, y) { return x.t - y.t || y.p - x.p; });
+    for (i = 0; i < a.length; i++) if (!out.length || Math.abs(a[i].t - out[out.length - 1].t) > 1e-4) out.push(a[i]);
+    return out;
+}
+// the Push / window edit step: 0 -> 10 -> 20 -> 40 -> 0
+function matCycle(w) { w = w | 0; return w < 10 ? 10 : (w < 20 ? 20 : (w < MAT_UMAX ? MAT_UMAX : 0)); }
+// ---- end src/mat_core.js ----
+
+// ---- slots / chain / morph (src/mat_slots.js, pasted in here by build.py) ----
+// ---- begin src/mat_slots.js ----
+// Matacabras — slots, chain and morph (pure ES5, no Max globals; pasted into mat_engine.js at build as the core is,
+// and loaded by the Node tests). Behaviour: claude/remolino-plan.md "v0.2 — slots and lanes" / Slots, after
+// Virazón 0.9.9 (this repo's first commit 45e5ee2, its engine's "patterns" / "CHAIN" / "saving with the Set").
+//
+// A DevSlots works on parameter names and values only; the engine (W-017) gives it a host:
+//   host.get(name)            current value of a pattern setting
+//   host.set(name, v, clock)  apply a value (control + engine; clock = 1 when called from the clock: defer UI writes)
+//   host.write(blob)          send the blob (array of numbers) to [pattr presets] "Matacabras Slots"
+//   host.token()              the hidden float "Slots Token" now (0 = a new device)
+//   host.setToken(t)          write it
+//   host.pattern(n)           optional: show Pattern = n + 1 (no recall)
+//   host.ui()                 optional: slot view changed (mask(), cur, armed)
+//   host.recalled(n)          optional: slot n was recalled (Matacabras: back to step 1)
+//   host.random()             optional: 0 <= x < 1 for the chain's rnd (tests inject a seeded one; else Math.random)
+// defs = the engine's DEFAULTS (name -> [value, kind 0 float / 1 int / 2 enum]).
+//
+// What a slot holds: every setting that has a stable id in DEV_SLOT_IDS (all row and global parameters, and since
+// W-018 the 4 lanes' Source / Shape / Min / Max).
+// Not stored (no id): View Page / View Row, Pattern, Slots Token, the chain's own settings, buttons, lane targets,
+// Run state, counter positions. A setting added later gets a NEW id appended (W-018: lane Source / Shape / Min /
+// Max); ids never change or get reused (rule 10). test/slots.test.js fails while a parameter has no id.
+// Recall changes settings only (host.set); counter positions stay (the engine's set() never moves pos).
+//
+// Persistence (rules 3, 4, 10, as Virazón): the blob is written ONLY by store() and by an undo / hot-swap of the
+// token (tokenChanged without a matching blob: keep what we have under a fresh token, as Virazón). Never at load,
+// recall, chain, morph, edit or automation. Every store draws a new random token (1..999998, never the current
+// one), so no write repeats the last one (the diff guard: nothing rewrites a blob under the same token). Format v1, numbers only, all < 2^24:
+//   DEV_SLOT_FMT, 1, token, NSLOT, N, id1..idN, then per slot: flag (0 empty / 1 stored), v1..vN
+// Load: by id (an unknown id is ignored; a setting whose id the blob lacks gets its default); only the blob whose
+// token equals Slots Token is used; others are kept pending (the token may arrive later, or come back by undo).
+// Before pick() (the load guard) every arriving blob is only collected; pick() chooses; a second load (init) keeps
+// the slots.
+//
+// Chain: Chain On / Every / Dir / From / To on the song position's beat grid (T in ticks, 480 per beat, 4/4);
+// Every = Virazón's list 1 beat, 2 beats, 1, 2, 4, 8 bars (index 0..5, default 2 = 1 bar). Dir fwd / bwd / ping /
+// rnd (rnd never repeats the current slot when there are two or more). Empty slots in From..To are skipped
+// (From > To = swapped). The step happens when T crosses into a new Every interval; sync(T) re-aligns (transport
+// start, song jump, Every changed, Chain On turned on).
+// Morph: Chain Morph 0..100 % of the Every interval (default 0 = jump), only while running and when that is at
+// least DEV_SLOT_MIN_GLIDE ticks. Only values that differ glide. Numbers glide (int params round each step, floats
+// to 0.01); menus (enum), switches and channels change at the start: kind 2 plus DEV_SLOT_JUMP (Channel and the
+// resets sets — an int bitmask, eight toggles). Store / recall / edit cancel a glide by jumping to its target (an
+// edited setting keeps the value the user gave it); a store mid-glide stores the target. The same morph applies to
+// a slot click while playing.
+// Choices where the plan is silent: the Pattern parameter with store armed stores on that slot (the engine may
+// debounce, as Virazón's 150 ms); choosing an empty slot from Pattern puts Pattern back (as Virazón); store while
+// not ready (before the load guard) is ignored.
+
+var DEV_SLOT_N = 8;
+var DEV_SLOT_FMT = 7601;                 // marks a Matacabras slots blob
+var DEV_SLOT_VER = 1;
+var DEV_SLOT_EVERY = [480, 960, 1920, 3840, 7680, 15360];   // 1 beat, 2 beats, 1, 2, 4, 8 bars (480 per beat)
+var DEV_SLOT_MIN_GLIDE = 5;              // ticks: a shorter morph is a jump (the engine clock's step)
+var DEV_SLOT_JUMP = /^(seed|start|prof|rep|rate)$/;
+var DEV_SLOT_IDS = {"seed":1,"start":2,"prof":3,"chaos":4,"rate":5,"rep":6,"dens":7,"gate":8,"vel":9,"acc":10,"oct":11,"trans":12,"root":13,"scale":14,"swing":15,"reset":16};
+// FACTORY slots (Jose, 5 Dec 2026 12:44, the pack): a new device (token 0: no blob of its own) starts with these
+// 8 named presets in its slots instead of empty ones. Each is [name, {setting: value}] (build.py: device.py FACTORY,
+// every slot setting written out). In the blob a slot's flag says what it is: 0 empty, 1 stored by the user, 2 + k =
+// factory preset k as shipped (its name is shown). A store over a slot makes it the user's (flag 1, no name). Old
+// blobs (flags 0 / 1) load as before; an older device reads any flag above 0 as "stored". Init keeps the slots
+// (rule 27), factory or not.
+var DEV_FACTORY = [["Cliff",{"seed":1,"start":0,"prof":0,"chaos":0,"rate":5,"rep":0,"dens":100,"gate":50,"vel":100,"acc":0,"oct":0,"trans":0,"root":0,"scale":1,"swing":50,"reset":0}],["Bassline",{"seed":2942,"start":0,"prof":0,"chaos":15,"rate":3,"rep":0,"dens":100,"gate":70,"vel":100,"acc":20,"oct":-2,"trans":0,"root":0,"scale":9,"swing":56,"reset":0}],["Climber",{"seed":1681,"start":0,"prof":1,"chaos":10,"rate":5,"rep":0,"dens":100,"gate":45,"vel":100,"acc":0,"oct":0,"trans":0,"root":0,"scale":8,"swing":50,"reset":0}],["Smoky",{"seed":9,"start":4,"prof":2,"chaos":20,"rate":4,"rep":0,"dens":85,"gate":80,"vel":90,"acc":0,"oct":0,"trans":0,"root":0,"scale":3,"swing":50,"reset":0}],["Haze",{"seed":1577,"start":2,"prof":4,"chaos":5,"rate":2,"rep":1,"dens":100,"gate":100,"vel":100,"acc":0,"oct":-1,"trans":0,"root":0,"scale":2,"swing":50,"reset":0}],["Glacier",{"seed":973,"start":0,"prof":3,"chaos":10,"rate":3,"rep":2,"dens":100,"gate":90,"vel":100,"acc":0,"oct":1,"trans":0,"root":0,"scale":5,"swing":50,"reset":0}],["Sparks",{"seed":1792,"start":7,"prof":1,"chaos":60,"rate":7,"rep":0,"dens":55,"gate":30,"vel":100,"acc":30,"oct":1,"trans":0,"root":0,"scale":10,"swing":50,"reset":0}],["Riff",{"seed":1916,"start":0,"prof":0,"chaos":25,"rate":5,"rep":0,"dens":90,"gate":40,"vel":100,"acc":25,"oct":0,"trans":0,"root":0,"scale":4,"swing":50,"reset":1}]];
+
+function devSlotClamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+
+function DevSlots(defs, host) {
+    this.defs = defs;
+    this.host = host;
+    this.slots = []; this.fname = [];
+    for (var i = 0; i < DEV_SLOT_N; i++) { this.slots.push(null); this.fname.push(-1); }
+    this.cur = 0;
+    this.armed = false;
+    this.ready = false;
+    this.picked = false;
+    this.seen = []; this.allSeen = []; this.pending = null;
+    this.saving = false; this.applying = false;
+    this.lastWritten = "";
+    this.writes = 0;
+    this.morph = null;
+    this.chainIdx = 0; this.pingDir = 1;
+    this.opt = {on: 0, every: 2, dir: 0, from: 1, to: DEV_SLOT_N, morph: 0};
+    var n = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && DEV_SLOT_IDS.hasOwnProperty(k)) n.push(k);
+    n.sort();
+    this.names = n;
+    this.byId = {};
+    for (var j = 0; j < n.length; j++) this.byId[DEV_SLOT_IDS[n[j]]] = n[j];
+}
+
+// parameters in defs that a slot would silently miss (no stable id), minus the given exclusions (regexp)
+DevSlots.missingIds = function (defs, exclude) {
+    var m = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && !DEV_SLOT_IDS.hasOwnProperty(k) && !(exclude && exclude.test(k))) m.push(k);
+    return m.sort();
+};
+
+DevSlots.prototype.kind = function (name) { return this.defs[name] ? this.defs[name][1] : 0; };
+DevSlots.prototype.jumps = function (name) { return this.kind(name) === 2 || DEV_SLOT_JUMP.test(name); };
+DevSlots.prototype.dflt = function (name) { return this.defs[name] ? this.defs[name][0] : 0; };
+DevSlots.prototype.rand = function () { return this.host.random ? this.host.random() : Math.random(); };
+DevSlots.prototype.ui = function () { if (this.host.ui) this.host.ui(); };
+// the factory presets into the slots (a new device)
+DevSlots.prototype.factory = function () {
+    for (var i = 0; i < DEV_SLOT_N; i++) {
+        var f = DEV_FACTORY[i];
+        if (!f) { this.slots[i] = null; this.fname[i] = -1; continue; }
+        var v = {};
+        for (var k = 0; k < this.names.length; k++) { var nm = this.names[k]; v[nm] = f[1].hasOwnProperty(nm) ? Number(f[1][nm]) : this.dflt(nm); }
+        this.slots[i] = v; this.fname[i] = i;
+    }
+};
+// the name of slot i ("" = none: empty, or stored by the user)
+DevSlots.prototype.name = function (i) { var k = this.slots[i] ? this.fname[i] : -1; return (k >= 0 && DEV_FACTORY[k]) ? String(DEV_FACTORY[k][0]) : ""; };
+DevSlots.prototype.mask = function () {
+    var m = 0;
+    for (var i = 0; i < DEV_SLOT_N; i++) if (this.slots[i]) m |= (1 << i);
+    return m;
+};
+DevSlots.prototype.put = function (name, v, clock) {
+    this.applying = true;
+    try { this.host.set(name, v, clock ? 1 : 0); } finally { this.applying = false; }
+};
+
+// ---- chain / morph settings: on, every (index), dir (0 fwd, 1 bwd, 2 ping, 3 rnd), from, to (1..8), morph (%) ----
+DevSlots.prototype.setOpt = function (key, v, T) {
+    if (!this.opt.hasOwnProperty(key)) return;
+    var old = this.opt[key];
+    this.opt[key] = Number(v) || 0;
+    if (key === "every" || (key === "on" && this.opt.on && !old)) this.sync(T || 0);   // the next boundary
+    if (key === "dir") this.pingDir = 1;
+};
+DevSlots.prototype.every = function () {
+    return DEV_SLOT_EVERY[devSlotClamp(Math.round(this.opt.every) | 0, 0, DEV_SLOT_EVERY.length - 1)];
+};
+DevSlots.prototype.sync = function (T) { this.chainIdx = Math.floor((T || 0) / this.every()); };
+
+// ---- snapshot / store / recall ----
+DevSlots.prototype.snapshot = function () {
+    var v = {};
+    for (var i = 0; i < this.names.length; i++) {
+        var k = this.names[i], x = Number(this.host.get(k));
+        v[k] = (x != x) ? this.dflt(k) : x;
+    }
+    return v;
+};
+DevSlots.prototype.arm = function (on) {
+    this.armed = this.ready ? !!on : false;
+    this.ui();
+};
+// a click on slot n (the slot view): store when armed, else recall (empty = ignored)
+DevSlots.prototype.click = function (n, T, running) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    if (this.armed) { this.store(n); return true; }
+    return this.recall(n, T, running, false);
+};
+// the Pattern parameter moved to n + 1 (automation, MIDI map, Push)
+DevSlots.prototype.patternParam = function (n, T, running) {
+    n = (n | 0);
+    if (!this.ready) return false;
+    if (this.armed && n >= 0 && n < DEV_SLOT_N) { this.store(n); return true; }
+    if (n === this.cur) return false;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) {               // empty: Pattern goes back
+        if (this.host.pattern) this.host.pattern(this.cur);
+        return false;
+    }
+    return this.recall(n, T, running, false);
+};
+DevSlots.prototype.store = function (n) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    this.finish(false);                                  // store what the glide is going to: its target
+    this.slots[n] = this.snapshot();
+    this.fname[n] = -1;                                  // the user's now: no factory name
+    this.armed = false;
+    this.cur = n;
+    if (this.host.pattern) this.host.pattern(n);
+    this.save();
+    this.ui();
+    return true;
+};
+// recall slot n. clock = called from the clock (chain): host.set gets clock = 1 (defer UI writes).
+DevSlots.prototype.recall = function (n, T, running, clock) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) { this.ui(); return false; }
+    var dst = this.slots[n], i, k, now;
+    this.cur = n;
+    this.finish(clock);                                  // the previous glide lands first
+    var dur = Math.round(this.every() * devSlotClamp(Number(this.opt.morph) || 0, 0, 100) / 100);
+    var glide = running && dur >= DEV_SLOT_MIN_GLIDE;
+    var m = glide ? {t0: T || 0, dur: dur, from: {}, to: {}, keys: []} : null;
+    for (i = 0; i < this.names.length; i++) {
+        k = this.names[i];
+        if (dst[k] === undefined) continue;
+        now = Number(this.host.get(k));
+        if (now === dst[k]) continue;                    // only what differs
+        if (!glide || this.jumps(k)) this.put(k, dst[k], clock);
+        else { m.from[k] = (now != now) ? dst[k] : now; m.to[k] = dst[k]; m.keys.push(k); }
+    }
+    this.morph = (m && m.keys.length) ? m : null;
+    if (this.host.recalled) this.host.recalled(n);      // Matacabras: the line starts at step 1
+    if (this.host.pattern) this.host.pattern(n);
+    this.ui();
+    return true;
+};
+// one step of a running glide at song position T
+DevSlots.prototype.morphTick = function (T, clock) {
+    var m = this.morph;
+    if (!m) return;
+    var f = devSlotClamp(((T || 0) - m.t0) / m.dur, 0, 1), i, k, v;
+    for (i = 0; i < m.keys.length; i++) {
+        k = m.keys[i];
+        if (!m.to.hasOwnProperty(k)) continue;
+        v = m.from[k] + (m.to[k] - m.from[k]) * f;
+        if (f === 1) v = m.to[k];
+        else if (this.kind(k) === 1) v = Math.round(v);
+        else v = Math.round(v * 100) / 100;
+        if (Number(this.host.get(k)) !== v) this.put(k, v, clock);
+    }
+    if (f === 1) this.morph = null;
+};
+// a glide cut short (store, recall, edit, transport restart) lands on its targets
+DevSlots.prototype.finish = function (clock) {
+    var m = this.morph;
+    if (!m) return;
+    this.morph = null;
+    for (var i = 0; i < m.keys.length; i++) {
+        var k = m.keys[i];
+        if (m.to.hasOwnProperty(k) && Number(this.host.get(k)) !== m.to[k]) this.put(k, m.to[k], clock);
+    }
+};
+// a real change of a setting by the user (not our own host.set echo): cancels a glide by jumping to its target,
+// the edited setting keeps the user's value
+DevSlots.prototype.edit = function (name) {
+    if (this.applying || !this.morph) return;
+    delete this.morph.to[name];
+    delete this.morph.from[name];
+    this.finish(false);
+};
+// the clock (every engine tick while running): chain step first, then the glide
+DevSlots.prototype.tick = function (T, running) {
+    this.chainTick(T, running);
+    this.morphTick(T, true);
+};
+
+// ---- chain ----
+DevSlots.prototype.chainList = function () {
+    var a = devSlotClamp((this.opt.from | 0) - 1, 0, DEV_SLOT_N - 1), b = devSlotClamp((this.opt.to | 0) - 1, 0, DEV_SLOT_N - 1);
+    if (b < a) { var t = a; a = b; b = t; }
+    var list = [];
+    for (var i = a; i <= b; i++) if (this.slots[i]) list.push(i);
+    return list;
+};
+DevSlots.prototype.chainPick = function () {
+    var list = this.chainList(), n = list.length;
+    if (!n) return -1;
+    var dir = this.opt.dir | 0, idx = list.indexOf(this.cur);
+    if (n === 1) return list[0];
+    if (dir === 3) {
+        var r;
+        do { r = list[devSlotClamp(Math.floor(this.rand() * n), 0, n - 1)]; } while (r === this.cur);
+        return r;
+    }
+    if (idx < 0) return dir === 1 ? list[n - 1] : list[0];
+    if (dir === 1) return list[(idx - 1 + n) % n];
+    if (dir === 2) {
+        if (idx + this.pingDir >= n || idx + this.pingDir < 0) this.pingDir = -this.pingDir;
+        return list[idx + this.pingDir];
+    }
+    return list[(idx + 1) % n];
+};
+DevSlots.prototype.chainTick = function (T, running) {
+    if (!this.opt.on || !this.ready) return;
+    var idx = Math.floor((T || 0) / this.every());
+    if (idx <= this.chainIdx) return;                    // moves when the song crosses an Every boundary
+    this.chainIdx = idx;
+    var nx = this.chainPick();
+    if (nx >= 0 && nx !== this.cur) this.recall(nx, T, running, true);
+};
+
+// ---- saving with the Set ----
+DevSlots.prototype.blob = function () {
+    var N = this.names.length, out = [DEV_SLOT_FMT, DEV_SLOT_VER, Number(this.host.token()) | 0, DEV_SLOT_N, N], i, j;
+    for (j = 0; j < N; j++) out.push(DEV_SLOT_IDS[this.names[j]]);
+    for (i = 0; i < DEV_SLOT_N; i++) {
+        var sl = this.slots[i];
+        out.push(!sl ? 0 : (this.fname[i] >= 0 ? 2 + this.fname[i] : 1));
+        for (j = 0; j < N; j++) {
+            var nm = this.names[j];
+            out.push(!sl ? 0 : Number(sl[nm] !== undefined ? sl[nm] : this.dflt(nm)));
+        }
+    }
+    return out;
+};
+DevSlots.tokenOf = function (a) { return (a && Number(a[0]) === DEV_SLOT_FMT) ? (Number(a[2]) | 0) : -1; };
+// a deliberate store. The token is the DEVICE's: drawn on its first store and kept (family rule 3: one undo can
+// then never leave the parameter with one token and the pattr with another store's blob).
+DevSlots.prototype.save = function () {
+    var old = Number(this.host.token()) | 0, tok = old;
+    if (!(tok > 0)) tok = 1 + Math.floor(this.rand() * 999998);   // drawn ONCE per device, on its first store, and kept
+    this.saving = true;
+    try {
+        if (tok !== old) this.host.setToken(tok);
+        var b = this.blob();
+        if (b.join(" ") === this.lastWritten) return;            // diff guard: the same blob is never written twice
+        this.host.write(b);
+        this.lastWritten = b.join(" ");
+        this.writes++;
+    } finally { this.saving = false; }
+};
+// a blob from [pattr presets] (restore at load, or a later change of the stored value)
+DevSlots.prototype.restore = function (a) {
+    if (this.saving) return;                             // our own write echoed back
+    a = Array.prototype.slice.call(a);
+    if (!this.ready) { this.seen.push(a); return; }
+    if (DevSlots.tokenOf(a) === (Number(this.host.token()) | 0) && DevSlots.tokenOf(a) > 0) this.load(a);
+    else this.pending = a;
+};
+// a load starts (init): wait for pick(); slots stay as they are
+DevSlots.prototype.begin = function () { this.ready = false; this.armed = false; };
+// the load guard passed: choose the blob whose token matches Slots Token (token 0 = a new device = empty slots)
+DevSlots.prototype.pick = function () {
+    var tok = Number(this.host.token()) | 0, chosen = null, i;
+    for (i = 0; i < this.seen.length; i++) if (tok && DevSlots.tokenOf(this.seen[i]) === tok) chosen = this.seen[i];
+    this.allSeen = this.allSeen.concat(this.seen); this.seen = [];
+    if (chosen) this.load(chosen);
+    else {
+        if (!this.picked) this.factory();                                       // a new device: the factory slots; a second init keeps the slots
+        for (i = this.allSeen.length - 1; i >= 0; i--)                         // unmatched: kept pending
+            if (DevSlots.tokenOf(this.allSeen[i]) > 0) { this.pending = this.allSeen[i]; break; }
+    }
+    this.picked = true;
+    this.ready = true;
+    this.armed = false;
+    this.ui();
+};
+// Slots Token changed under the device (undo / redo, hot-swap, the token arriving after the blob)
+DevSlots.prototype.tokenChanged = function (tok) {
+    if (this.saving || !this.ready) return;
+    tok = Number(tok) | 0;
+    if (this.pending && DevSlots.tokenOf(this.pending) === tok) { this.load(this.pending); this.pending = null; return; }
+    for (var i = this.allSeen.length - 1; i >= 0; i--)
+        if (DevSlots.tokenOf(this.allSeen[i]) === tok) { this.load(this.allSeen[i]); return; }
+    this.save();                                         // keep what we have under a fresh token (as Virazón)
+};
+DevSlots.prototype.load = function (a) {
+    if (Number(a[0]) !== DEV_SLOT_FMT) return false;
+    var ns = Number(a[3]) | 0, N = Number(a[4]) | 0, ids = a.slice(5, 5 + N), q = 5 + N, i, j, k;
+    for (i = 0; i < ns; i++) {
+        var flag = Number(a[q++]), v = {};
+        for (j = 0; j < N; j++) {
+            var x = Number(a[q++]), nm = this.byId[Number(ids[j]) | 0];
+            if (nm && x == x) v[nm] = x;
+        }
+        for (k = 0; k < this.names.length; k++) if (v[this.names[k]] === undefined) v[this.names[k]] = this.dflt(this.names[k]);
+        if (i < DEV_SLOT_N) { this.slots[i] = flag ? v : null; this.fname[i] = (flag >= 2 && DEV_FACTORY[flag - 2]) ? flag - 2 : -1; }
+    }
+    for (i = ns; i < DEV_SLOT_N; i++) { this.slots[i] = null; this.fname[i] = -1; }
+    this.ui();
+    return true;
+};
+// the current slot from the restored Pattern parameter at load (no recall over the restored knobs)
+DevSlots.prototype.setCurrent = function (n) { this.cur = devSlotClamp(n | 0, 0, DEV_SLOT_N - 1); this.ui(); };
+
+var DevSlotsLib = {
+    DevSlots: DevSlots, N: DEV_SLOT_N, FMT: DEV_SLOT_FMT, VER: DEV_SLOT_VER, EVERY: DEV_SLOT_EVERY,
+    IDS: DEV_SLOT_IDS, MIN_GLIDE: DEV_SLOT_MIN_GLIDE, tokenOf: DevSlots.tokenOf, missingIds: DevSlots.missingIds
+};
+if (typeof module !== "undefined") module.exports = DevSlotsLib;
+// ---- end src/mat_slots.js ----
+
+// ---- parameters ----
+var DEFAULTS = {"prof":[0,2],"chaos":[0,1],"rate":[5,2],"rep":[0,2],"dens":[100,1],"start":[0,2],"seed":[1,0],"gate":[50,1],"vel":[100,1],"acc":[0,1],"swing":[50,1],"reset":[0,2],"oct":[0,1],"trans":[0,1],"root":[0,2],"scale":[1,2],"cbars":[4,1],"ramt":[30,1],"pat":[1,1],"chon":[0,2],"chev":[3,2],"chdir":[0,2],"chfrom":[1,1],"chto":[8,1],"chmorph":[0,1],"rmode":[1,2]};
+var RND = {"prof":{"c":[0,1,2,3,4]},"chaos":[0,60],"dens":[60,100],"start":{"c":[0,1,2,3,4,5,6,7,8,9]}};
+var HIDDEN = ["seeded"];
+var CHAIN_OPT = {chon: "on", chev: "every", chdir: "dir", chfrom: "from", chto: "to", chmorph: "morph"};
+function differs(a, b) {
+    if (a === b) return false;
+    if (a instanceof Array || b instanceof Array) return String(a) !== String(b);   // 0.2.0: the User table ("utab")
+    if (a === undefined || b === undefined) return true;
+    return Math.abs(Number(a) - Number(b)) > 1e-4;
+}
+function p(name, val) {
+    var old = P[name];
+    P[name] = val;
+    if (!booted) return;                                // the instantiation burst: init reads every control itself
+    if (name === "slottok") { if (!flushing && differs(old, val)) slots.tokenChanged(val); return; }
+    if (name === "storebtn") { if (!flushing) slots.arm(+val ? 1 : 0); return; }
+    if (name === "pat") { patParam(val); return; }
+    if (CHAIN_OPT.hasOwnProperty(name)) { slots.setOpt(CHAIN_OPT[name], val, T); return; }
+    if (name === "rmode" || name === "ramt") { winVals(); return; }
+    if (!flushing && differs(old, val) && DEV_SLOT_IDS.hasOwnProperty(name)) slots.edit(name);
+    devApply(name);
+    if (DEV_SLOT_IDS.hasOwnProperty(name)) { vout("wp", name, val); devPads(false); }
+}
+
+var initTask = null;
+function init() {
+    ready = false;
+    booted = true;
+    for (var name in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(name)) continue;
+        var o = this.patcher ? this.patcher.getnamed(name) : null;
+        if (o) { var v = o.getvalueof(); P[name] = (v instanceof Array) ? v[0] : v; }
+    }
+    for (var hi = 0; hi < HIDDEN.length; hi++) {
+        var oh = this.patcher ? this.patcher.getnamed(HIDDEN[hi]) : null;
+        if (oh) { var hv = oh.getvalueof(); P[HIDDEN[hi]] = (hv instanceof Array) ? hv[0] : hv; }
+    }
+    var ot = this.patcher ? this.patcher.getnamed("slottok") : null;
+    if (ot) { var tv = ot.getvalueof(); P.slottok = (tv instanceof Array) ? tv[0] : tv; }
+    devSync();
+    slots.begin();
+    lastStore = -1;
+    for (var ck in CHAIN_OPT) if (CHAIN_OPT.hasOwnProperty(ck)) slots.setOpt(CHAIN_OPT[ck], g(ck, DEFAULTS[ck] ? DEFAULTS[ck][0] : 0), T);
+    if (initTask) initTask.cancel();
+    initTask = new Task(function () {
+        slots.setCurrent((num(g("pat", 1), 1) | 0) - 1);
+        outlet(2, "bang");                              // [pattr presets] answers with its blob (prepend restore)
+        slots.pick();
+        outlet(5, "bang");                              // [pattr edits] answers with the step edits (prepend edits)
+        ready = true;
+        devReady();
+        devView(true);
+        devPads(true);
+        wask();
+    }, this);
+    initTask.schedule(600);
+}
+
+// ---- clock (Live's song position) ----
+function bang() { tick(); }
+bang.immediate = 1;
+var hasPos = false, everMoved = false, songRaw = 0, songRes = 480, bpm = 120, baseT = 0, lastRaw = -1, lastSongT = 0;
+var playSt = -1, playSeen = false, lastMoveMs = 0, clk = {late: 0, worst: 0, jumps: 0, since: 0};
+// 11 Dec 2026 (Jose): the clock line is for dev builds; build.py --release sets 0 (clean Max window, skill §6)
+var CLOCK_POST = 1;
+function pos(v) { hasPos = true; songRaw = +v; }
+pos.immediate = 1;
+function res(v) { if (v > 0) songRes = +v; }
+res.immediate = 1;
+function tempo(v) { if (v > 0) bpm = +v; }
+tempo.immediate = 1;
+// Live's own play state ([transport] outlet 6): the stop is taken from it at once. Without it (or before it
+// arrives) a song position that has not moved for STOP_MS of WALL time means stopped.
+function playst(v) { playSt = (+v) ? 1 : 0; if (playSt) playSeen = true; }
+playst.immediate = 1;
+var STOP_MS = 300, JUMP_T = 120;
+var CATCH_MS = 25;                                 // on a start, also play what began this long ago (Virazon)
+function tpm() { return bpm * 0.008; }             // ticks (480 per quarter) per ms at the tempo
+
+// Every 5 ms. A locate is a song position that disagrees with the wall clock by more than JUMP_T ticks; anything
+// else is lateness, and devTick catches up (the steps in the gap are played late, none is lost).
+function tick() {
+    var now = nowMs(), dWall = now - lastWall;
+    if (!running) baseT = 0; else baseT += dWall * bpm * 0.008;
+    if (hasPos) {
+        var moved = lastRaw !== -1 && songRaw !== lastRaw;
+        var jumpBack = lastRaw !== -1 && songRaw < lastRaw - 1;
+        lastRaw = songRaw;
+        if (jumpBack) { everMoved = false; lastMoveMs = now; }
+        else if (moved) { everMoved = true; lastMoveMs = now; }
+        var st = playSeen ? playSt : -1;
+        var stopped = st === 0 || !everMoved || (st !== 1 && now - lastMoveMs > STOP_MS) ||
+                      (st === 1 && now - lastMoveMs > 4 * STOP_MS);
+        if (stopped) {
+            if (running) { allOff(); running = false; devStop(); }
+            lastWall = now;
+            return;
+        }
+    }
+    var songT = hasPos ? songRaw * 480 / songRes : baseT;
+    // 0.2.11 (rule 32 start catch, as Virazon 0.13.0): on a START the line begins CATCH_MS before the song time, so a
+    // step that began up to 25 ms before the start position plays at the start; a jump is unchanged (devRestart)
+    if (!running) restart(Math.max(0, songT - (hasPos ? CATCH_MS * tpm() : 0)), true);
+    else {
+        var expect = lastSongT + dWall * bpm * 0.008;
+        if (songT < lastSongT - 0.5 || Math.abs(songT - expect) > JUMP_T) { clk.jumps++; restart(songT, false); }
+        else if (dWall > 20) { clk.late++; if (dWall > clk.worst) clk.worst = dWall; }
+    }
+    lastSongT = songT;
+    lastWall = now;
+    T = songT;
+    clockReport(now);
+    slotsTick();
+    if (ready) devTick(T);
+    offsDue(T + lookTicks(), T);                       // after devTick
+}
+tick.immediate = 1;
+function clockReport(now) {
+    if (now - clk.since < 10000) return;
+    if (CLOCK_POST && (clk.late >= 5 || clk.jumps > 0))
+        post(DEVICE_NAME + ": clock — " + clk.late + " late bangs (worst " + Math.round(clk.worst) + " ms), " + clk.jumps + " jumps in the last 10 s\n");
+    clk.late = 0; clk.worst = 0; clk.jumps = 0; clk.since = now;
+}
+function wd() {
+    if (running && nowMs() - lastWall > 1000) { allOff(); running = false; devStop(); }
+}
+function restart(t, start) {
+    allOff();
+    T = t || 0;
+    deferUI = true;
+    try { slots.finish(true); slots.sync(T); } finally { deferUI = false; }
+    running = true;
+    devRestart(T, start);
+}
+
+// ---- slots on this engine ----
+var uiq = {}, uiTask = null, uiDirty = false, deferUI = false, flushing = false, lastStore = -1;
+var pendingStore = -1, storeTask = null;
+// ---- device undo / redo (rule 24): one roll or one init = one step (panel moves are Live's own undo). Undo = "padundo", redo =
+// "padredo" (Push's Undo / Shift + Undo and the window from 0.2.0; messages to the engine until then). A slot recall,
+// the chain and a morph are not undo steps; a new step clears the redo list.
+var undoStack = [], redoStack = [], undoOpen = null, UNDO_MAX = 32;
+function undoBegin() { undoOpen = {p: {}, n: {}, d: []}; }
+function undoNote(name, v) {
+    if (!undoOpen || name === "slottok" || name === "pat") return;
+    if (!undoOpen.p.hasOwnProperty(name)) undoOpen.p[name] = name === "utab" ? userCopy() : slotHost.get(name);
+    undoOpen.n[name] = v;
+}
+function undoCommit() {
+    var u = undoOpen, k, any = false;
+    undoOpen = null;
+    if (!u) return null;
+    for (k in u.p) if (u.p.hasOwnProperty(k)) { if (differs(u.p[k], u.n[k])) any = true; else delete u.p[k]; }
+    if (!any) return null;
+    var e = {p: u.p, n: u.n};
+    undoPush(e);
+    return e;
+}
+function undoPush(u) {
+    undoStack.push(u);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack = [];
+    if (booted) outlet(1, "wu", undoStack.length, 0);   // the window's undo / redo buttons
+}
+function undoApply(u, back) {
+    var k, src = back ? u.p : u.n;
+    slots.finish(false);
+    ovKeep++;                                           // the step edits come back with the Seed
+    try { for (k in src) if (src.hasOwnProperty(k)) { if (k === "utab") userSet(src[k].slice(), (back ? "undo" : "redo") + "|user table"); else slotHost.set(k, src[k], false); } } finally { ovKeep--; }
+    devView(true); devPads(true);
+}
+function padundo() {
+    if (!ready) return;
+    var u = undoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": undo — nothing to undo\n"); return; }
+    undoApply(u, true);
+    redoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": undo — " + undoStack.length + " left\n");
+}
+function padredo() {
+    if (!ready) return;
+    var u = redoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": redo — nothing to redo\n"); return; }
+    undoApply(u, false);
+    undoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": redo — " + redoStack.length + " left\n");
+}
+function ctl(name, v) {
+    undoNote(name, v);
+    var o = (ME && ME.patcher) ? ME.patcher.getnamed(name) : null;
+    if (!o) return;
+    var fl = name === "slottok" || (DEFAULTS[name] ? DEFAULTS[name][1] === 0 : false);
+    var f0 = flushing;
+    flushing = true;
+    try { o.message(fl ? "float" : "int", v); } finally { flushing = f0; }
+}
+function schedUI() {
+    if (!uiTask) uiTask = new Task(flushUI, ME);
+    uiTask.schedule(0);
+}
+function flushUI() {
+    var q = uiq;
+    uiq = {};
+    for (var k in q) if (q.hasOwnProperty(k)) ctl(k, q[k]);
+    if (uiDirty) { uiDirty = false; slotsUI(); }
+}
+function slotsUI() {
+    if (!booted) return;
+    if (deferUI) { uiDirty = true; schedUI(); return; }
+    outlet(3, "slots", slots.mask(), slots.cur, slots.armed ? 1 : 0, slots.name(slots.cur) || "-");   // 0.1.6: + the name
+    var a = slots.armed ? 1 : 0;
+    if (a !== lastStore) { lastStore = a; outlet(3, "store", a); }
+    winSlots();                                         // the window's slot row
+    scLeds(false);
+}
+var slotHost = {
+    get: function (name) { var x = P[name]; return (x === undefined || x === null) ? (DEFAULTS[name] ? DEFAULTS[name][0] : 0) : x; },
+    set: function (name, v, clock) {
+        undoNote(name, v);
+        P[name] = v;
+        devApply(name);
+        if (clock || deferUI) { uiq[name] = v; schedUI(); }
+        else { delete uiq[name]; ctl(name, v); }
+    },
+    write: function (b) {
+        if (!booted) return;
+        post(DEVICE_NAME + ": slots written — " + b.length + " values, token " + b[2] + "\n");
+        outlet(2, b);
+    },
+    token: function () { return num(P.slottok, 0); },
+    setToken: function (t) { P.slottok = t; ctl("slottok", t); },
+    pattern: function (n) {
+        P.pat = n + 1;
+        if (deferUI) { uiq.pat = n + 1; schedUI(); } else { delete uiq.pat; ctl("pat", n + 1); }
+    },
+    ui: function () { slotsUI(); },
+    recalled: function (n) { devRecalled(n); }          // Matacabras: a recall starts the line at step 1 (STATE Spec)
+};
+var slots = new DevSlots(DEFAULTS, slotHost);
+function slotsTick() {
+    if (!running || !ready) return;
+    deferUI = true;
+    ovKeep++;
+    try { slots.tick(T, true); } finally { deferUI = false; ovKeep--; }
+}
+function patParam(val) {
+    if (!ready || flushing) return;
+    rndOrigin = null;
+    var n = (Math.round(num(val, 1)) | 0) - 1;
+    if (slots.armed) {
+        pendingStore = n;
+        if (!storeTask) storeTask = new Task(function () {
+            if (pendingStore >= 0 && slots.armed) slots.store(pendingStore);
+            pendingStore = -1;
+        }, ME);
+        storeTask.cancel(); storeTask.schedule(150);
+        return;
+    }
+    ovKeep++;
+    try { slots.patternParam(n, T, running); } finally { ovKeep--; }
+}
+// ---- Init all (rule 27): every setting in the slots' list back to its default. The stored slots, Pattern and the
+// chain's own settings stay. One undo step.
+function initall() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var name, n = 0;
+    slots.finish(false);                                // rule 9: first land a running morph on its target
+    undoBegin();
+    for (name in DEV_SLOT_IDS) {
+        if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) continue;
+        if (differs(num(slotHost.get(name), 0), DEFAULTS[name][0])) { slotHost.set(name, DEFAULTS[name][0], false); n++; }
+    }
+    undoCommit();
+    rndOrigin = null;
+    rst();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": init — " + n + " settings back to their defaults (the slots are kept)\n");
+}
+// ---- Random (the family's three modes; which controls and how far: RND). Every draw from the seeded generator ----
+var rndOrigin = null;
+var rseed = ((Date.now() & 0x7fffffff) ^ 0x5bd1e995) >>> 0;
+function rr() { rseed = (rseed * 1664525 + 1013904223) % 4294967296; return rseed / 4294967296; }
+function rndseed(v) { rseed = ((v | 0) >>> 0) || 1; }
+function dice() { roll(null); }
+function roll(only) {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var mode = clamp(gi("rmode", 1), 0, 2), amt = clamp(num(g("ramt", 30), 30), 0, 100) / 100, name;
+    slots.finish(false);                                // rule 9: a roll first lands a running morph on its target
+    undoBegin();
+    if (mode === 1 && !rndOrigin) { rndOrigin = {}; for (name in RND) if (RND.hasOwnProperty(name)) rndOrigin[name] = num(slotHost.get(name), 0); }
+    for (name in RND) {
+        if (!RND.hasOwnProperty(name) || (only && !only.test(name)) || devRndSkip(name)) continue;
+        var spec = RND[name], cur = num(slotHost.get(name), 0), base = mode === 1 ? rndOrigin[name] : cur, v;
+        if (spec.c) {
+            if (mode === 0 || rr() < amt) v = spec.c[Math.floor(rr() * spec.c.length) % spec.c.length];
+            else v = base;
+        } else {
+            if (mode === 0) v = spec[0] + rr() * (spec[1] - spec[0]);
+            else v = clamp(base + (rr() * 2 - 1) * amt * (spec[1] - spec[0]), Math.min(spec[0], base), Math.max(spec[1], base));
+            if (!DEFAULTS[name] || DEFAULTS[name][1] !== 0 || name === "seed") v = Math.round(v);   // Seed: a float parameter (rule 2), a whole number
+        }
+        if (differs(cur, v)) slotHost.set(name, v, false);
+    }
+    undoCommit();
+    devView(true); devPads(true);
+}
+// ---- the floating window (rule 16; mat_win.js): it moves the device's real parameters through here and owns no
+// state. "wset <name> <value> [1]" = one control (every PLAY / VOICE control, Rnd Mode, Rnd Amount, store); a click =
+// one undo step, and the moves of one drag (the trailing 1) join the step their drag began. "wask" = send every value
+// ("wall k v k v ..."), then "wv" and "ws". The device answers each change with "wp <name> <value>".
+var wDrag = null;
+function wset(name, v, cont) {
+    if (!ready) return;
+    name = String(name); v = num(v, 0);
+    if (name === "storebtn") { slots.arm(v ? 1 : 0); slotsUI(); return; }
+    if (name === "rmode" || name === "ramt") { setCtl(name, name === "rmode" ? clamp(Math.round(v), 0, 2) : clamp(Math.round(v), 0, 100)); winVals(); return; }
+    if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) return;
+    if (DEFAULTS[name][1] !== 0) v = Math.round(v);
+    if (!differs(num(slotHost.get(name), 0), v)) return;
+    slots.finish(false);
+    rndOrigin = null;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (+cont && wDrag && wDrag === top && wDrag.w === name) {   // the same drag: the step it began takes the new value
+        ctl(name, v); wDrag.n[name] = v; redoStack = [];
+        return;
+    }
+    undoBegin(); ctl(name, v); wDrag = undoCommit();
+    if (wDrag) wDrag.w = name;
+}
+function wask() {
+    if (!booted) return;
+    var a = ["wall"];
+    for (var k in DEV_SLOT_IDS) if (DEV_SLOT_IDS.hasOwnProperty(k) && DEFAULTS[k]) { a.push(k); a.push(num(slotHost.get(k), 0)); }
+    outlet.apply(ME, [1].concat(a));
+    winVals();
+    winSlots();
+    outlet(1, "wu", undoStack.length, redoStack.length);
+    devView(true);
+}
+// "ws <mask> <current> <armed> <8 names>" ("-" = no name; 0.1.6 factory slots)
+function winSlots() { var a = [1, "ws", slots.mask(), slots.cur, slots.armed ? 1 : 0], i; for (i = 0; i < 8; i++) a.push(slots.name(i) || "-"); outlet.apply(ME, a); }
+function winVals() { if (booted) outlet(1, "wv", clamp(gi("rmode", 1), 0, 2), clamp(num(g("ramt", 30), 30), 0, 100)); }
+function setCtl(name, v) { if (differs(num(g(name, null), -1), v)) { P[name] = v; ctl(name, v); } }
+function rollMode(m) { if (!ready) return; setCtl("rmode", clamp(m | 0, 0, 2)); dice(); }
+
+// ---- Push (rules 23, 27b, 34; the pad layer mat_push_grid.js + the adapter mat_push.js; pads in mat_glue.js) ----
+var padShiftE = 0, padDelE = 0;                         // Shift and Delete as the ENGINE sees them (the glue has its own)
+// Random as a performance tool (rule 27b): Shift + Select. TAP Select = roll again in the mode used last; HOLD it =
+// the pads are the Random page until Select is let go: rows 1-2 new | vary | drift (the mode in use is white; a press
+// rolls), row 4 = the amount in eighths, the last pad of row 8 = undo; the
+// knobs show the "Random" page. A second Select press while it is open (Push dropped the release) closes it without a
+// roll; losing the pads closes it too. Select without Shift stays Push's own.
+var rndHeldE = 0, RND_AMT = [13, 25, 38, 50, 63, 75, 88, 100], RND_PAGE = ["Rnd Mode", "Rnd Amount", "-", "-", "-", "-", "-", "-"];
+var rndT0 = 0, rndTouched = 0, rndAvail = 1, RND_TAP_MS = 350;
+function padrndavail(v) { rndAvail = (v | 0) ? 1 : 0; }
+function padrnd(z) {
+    if (!ready) return;
+    if (z | 0) { if (rndHeldE) { rndEnd(); return; } if (padShiftE && !padDelE) rndOpen(); }   // down again while open: the release was lost
+    else if (rndHeldE) { var tap = !rndTouched && (nowMs() - rndT0) <= RND_TAP_MS; rndEnd(); if (tap) dice(); }
+}
+function rndOpen() {
+    rndHeldE = 1; rndTouched = 0; rndT0 = nowMs();
+    pout.apply(null, ["banks", "Random"].concat(RND_PAGE));
+    devPads(true);
+}
+function rndEnd() {
+    if (!rndHeldE) return;
+    rndHeldE = 0;
+    pout("banksoff");
+    devPads(true);
+}
+// init armed (rule 27b): Shift + Delete held = every pad white, any pad = init all
+function armedE() { return !!(padShiftE && padDelE && !rndHeldE); }
+// Mirror (rule 34): what a press does on the layer shown, one word per pad ("labs") and one text per row ("rows"),
+// rebuilt only when the layer changes (labKey), never per repaint. "mode 1" = the random page or init armed: the
+// adapter sends every press at once (no tap / hold split).
+var labKeyLast = "", labLast = "", padModeE = -1;
+function padMeta(force) {
+    var lk = (armedE() ? 1 : 0) + "," + rndHeldE + "," + padShiftE + "," + padDelE + "," + devLabKey();
+    if (force || lk !== labKeyLast) {
+        labKeyLast = lk;
+        pout(["rows"].concat(armedE() ? ["Shift_+_Delete_held:_any_pad_=_init_(every_setting_back_to_its_default._the_slots_stay)", "-", "-", "-", "-", "-", "-", "-"] : (rndHeldE ? rndRows() : devPadRows())));
+        var lw = armedE() ? fill64("init") : (rndHeldE ? rndWords() : devPadWords()), s = lw.join(" ");
+        if (force || s !== labLast) { labLast = s; pout(["labs"].concat(lw)); }
+    }
+    var md = (rndHeldE || armedE()) ? 1 : 0;
+    if (force || md !== padModeE) { padModeE = md; pout("mode", md); }
+}
+function fill64(w) { var a = []; for (var i = 0; i < 64; i++) a.push(w); return a; }
+function rndWords() {
+    var w = fill64("-"), r, i;
+    for (r = 0; r < 2; r++) for (i = 0; i < 8; i++) w[r * 8 + i] = i <= 1 ? "new" : ((i === 3 || i === 4) ? "vary" : (i >= 6 ? "drift" : "-"));
+    for (i = 0; i < 8; i++) w[24 + i] = RND_AMT[i] + "%";
+    w[63] = "undo";
+    return w;
+}
+function rndRows() {
+    return ["Roll_everything:_NEW_(pads_1-2)_VARY_(pads_4-5)_DRIFT_(pads_7-8)", "The_same_as_row_1._White_=_the_kind_a_tap_of_Select_uses",
+            "-", "Amount:_how_much_a_roll_changes_(1/8_to_8/8)", "-", "-", "-", "Pad_8_=_undo_the_last_roll"];
+}
+function rndPads() {
+    var lv = [], i, m = clamp(gi("rmode", 1), 0, 2), a = clamp(num(g("ramt", 30), 30), 0, 100);
+    for (i = 0; i < 64; i++) lv.push(0);
+    for (i = 0; i < 3; i++) lv[i * 3] = lv[i * 3 + 1] = lv[8 + i * 3] = lv[9 + i * 3] = (m === i) ? 4 : 3;
+    for (i = 0; i < 8; i++) lv[24 + i] = a >= RND_AMT[i] - 6 ? 3 : 1;
+    lv[63] = undoStack.length ? 5 : 0;
+    pout(["cells"].concat(lv));
+}
+function rndPad(col, row) {
+    rndTouched = 1;
+    if (row < 2) { if (col % 3 < 2) rollMode((col / 3) | 0); }
+    else if (row === 3) setCtl("ramt", RND_AMT[col]);
+    else if (row === 7 && col === 7) padundo();
+    devPads(true);
+}
+function edsync() { if (ready) { devPads(true); scLeds(true); devPick(true); } }
+// the 8 scene buttons = the slots (rule 23: slots on Push). Tap = recall, hold = store (the adapter blinks it white).
+var scLast = "";
+function scLeds(force) {
+    if (!ready) return;
+    var m = slots.mask(), a = [], i, s;
+    for (i = 0; i < 8; i++) a.push(!(m & (1 << i)) ? 0 : (i === slots.cur ? 4 : 3));
+    s = a.join("");
+    if (!force && s === scLast) return;
+    scLast = s;
+    pout(["scled"].concat(a));
+}
+function padscene(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; ovKeep++; try { slots.recall(n, T, running, false); } finally { ovKeep--; } scLeds(true); }
+function padscenehold(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; slots.store(n); scLeds(true); }
+function pad(col, row, z) { if (!ready) return; if (rndHeldE) { if (z | 0) rndPad(col | 0, row | 0); return; } if (armedE()) { if (z) initall(); return; } slots.finish(false); undoBegin(); try { devPad(col | 0, row | 0, z | 0); } finally { undoCommit(); } devPads(true); }
+function padhold(col, row) { if (ready && !rndHeldE) devPadHold(col | 0, row | 0); }
+function padup(col, row) { if (ready) devPadUp(col | 0, row | 0); }
+function padshift(z) { padShiftE = z ? 1 : 0; if (ready) { devShift(z | 0); devPads(true); } }
+function paddel(z) { padDelE = z ? 1 : 0; if (ready) { devDel(z | 0); devPads(true); } }
+function padlost() { padShiftE = 0; padDelE = 0; rndHeldE = 0; if (ready) { devShift(0); devDel(0); devPads(true); } }   // the pads were let go
+function slot(n) {
+    if (!ready) return;
+    rndOrigin = null;                                   // vary works around the slot stored / recalled last
+    ovKeep++;
+    try { slots.click(num(n, -1) | 0, T, running); } finally { ovKeep--; }
+}
+function restore() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length <= 1) return;                          // an empty pattr answers a single 0: never stored into
+    post(DEVICE_NAME + ": slots restored — " + a.length + " values, token " + a[2] + "\n");
+    slots.restore(a);
+}
+
+// ---- MIDI: every note the device plays is in `held` (key ch * 128 + pitch -> off time) until its note-off is handed
+// to the patch; then in `offs` (key -> song time of that note-off) until the song has passed it ----
+var held = {}, offs = {};
+function midi(a, b, c) { if (printing) return; outlet(0, a); outlet(0, b); outlet(0, c); }
+// rule 32 (Abrego 1.0.11 / Umbral 0.4.18): the device works LOOK_MS ahead of the song and hands every note-on and
+// note-off to the patch with its song time; the patch asks [transport] where the song is, waits in [pipe], plays.
+var LOOK_MS = 80;
+// 0.2.2 Print (mat_glue.js printclip): while printing, the notes are collected (song ticks), nothing is sent; printKey =
+// the note each pitch holds in the collection (a tie lengthens it through `held`, as when playing)
+var printing = false, printed = [], printKey = {};
+function lookTicks() { return printing ? 0 : LOOK_MS * bpm * 0.008; }
+function sched(at, status, pitch, vel) { if (printing) return; outlet(6, Math.round(at * 10000) / 10000, status, pitch, vel); }
+function noteOn(ch, pitch, vel, offT, atT) {
+    if (!ready || (!enabled && !printing)) return;      // a device that is off still prints
+    ch = clamp(ch | 0, 0, 15); pitch = clamp(pitch | 0, 0, 127); vel = clamp(Math.round(vel), 1, 127);
+    if (atT === undefined) atT = T;
+    var key = ch * 128 + pitch;
+    if (printing) {                                     // the same bookkeeping as below, into the collection
+        if (held.hasOwnProperty(key) && printKey[key]) printKey[key].off = Math.min(held[key], atT);
+        var r = {t: atT, p: pitch, v: vel, off: Math.max(offT, atT + 1)};
+        printed.push(r); printKey[key] = r; held[key] = r.off;
+        return;
+    }
+    if (held.hasOwnProperty(key)) noteOff(key, atT);    // the same note still on (two voices): its note-off first
+    sched(atT, 0x90 + ch, pitch, vel);
+    held[key] = Math.max(offT, atT + 1);
+}
+function noteOff(key, at) {
+    if (!held.hasOwnProperty(key)) return;
+    if (at === undefined) at = held[key];
+    delete held[key];
+    sched(at, 0x80 + Math.floor(key / 128), key % 128, 0);
+    offs[key] = Math.max(offs[key] || -1e9, at);
+}
+function offsDue(TL, songT) {
+    for (var k in held) if (held.hasOwnProperty(k) && TL - 1 >= held[k]) noteOff(+k);
+    for (var o in offs) if (offs.hasOwnProperty(o) && offs[o] < songT - 1) delete offs[o];
+}
+// stop / jump / off / delete: drop what waits in the [pipe], and end NOW every note that may be sounding
+function allOff() {
+    var k, ks = {}, any = false;
+    for (k in held) if (held.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    for (k in offs) if (offs.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    if (any && booted) outlet(6, "clear");
+    held = {}; offs = {};
+    for (k in ks) if (ks.hasOwnProperty(k)) midi(0x80 + Math.floor(k / 128), k % 128, 0);
+}
+function panic() {
+    if (!ready) return;
+    allOff();
+    for (var c = 0; c < 16; c++) midi(0xB0 + c, 123, 0);
+}
+var enabled = true;
+function active(on) {
+    enabled = !!(+on);
+    if (!enabled) allOff();
+}
+
+// ---- the device (src/mat_glue.js, pasted in here by build.py) ----
+// ---- begin src/mat_glue.js ----
+// mat_glue.js - Matacabras in the engine frame (STATE Spec). One step per Rate pulse on the song's grid (a bar = 1920
+// ticks, 4/4), every second step late by Swing. Every clock tick the steps due up to the look-ahead horizon are taken
+// in time order: the chain (mat_core.js MatChain) jumps once per step and the note goes to the scheduler with its
+// exact song time (rule 32). The chain is computed ONE step ahead (`pend`), so a tie knows whether the next step
+// repeats its note.
+// Back to the Start State with the generator re-seeded (replay, P4): transport start, a Reset Every bar line, the
+// replay button, a new Seed, a slot recall, init.
+var BAR = 1920, TIE_MS = 10;
+var RATE_T = [1920, 960, 480, 240, 160, 120, 80, 60];      // device.py RATES: 1/1 1/2 1/4 1/8 1/8T 1/16 1/16T 1/32
+var RESET_BARS = [0, 1, 2, 4, 8, 16];                      // device.py RESET
+var chain = null, pend = null;                             // the chain; its next step, computed one step early
+var nk = 0, cnt = 0;                                       // the next step index on the song's Rate grid; steps since a reset
+var doneH = 0, rq = false;                                 // horizon handed over; a replay waits for the next step
+var prevPitch = -1, tieNext = false;                       // the previous state's pitch; the previous note is held into this step
+var curState = 0, phQ = [], phNow = -1, phEv = -1, phFrom = -1, lastSeed = -1;
+var ovKeep = 0;                                            // the frame's name (no step edits in 0.1.0)
+// Scale = Live (Palomas 0.2.0, Bora's mechanism): the Set's root / scale / scale mode, from the patch's observers
+var liveRoot = 0, liveScale = null, liveMode = 0;
+function lroot(v) { liveRoot = ((v | 0) % 12 + 12) % 12; devView(false); }
+function lscale() { var a = arrayfromargs(arguments), out = []; for (var i = 0; i < a.length; i++) { var n = +a[i]; if (!isNaN(n) && n >= 0 && n < 12) out.push(n | 0); } liveScale = out.length ? out : null; devView(false); }
+function lsmode(v) { liveMode = (+v) ? 1 : 0; devView(false); }
+function scaleNow() {
+    var q = gi("scale", 1);
+    if (q >= MAT_SCALES.length) return {sc: (liveMode && liveScale && liveScale.length) ? liveScale : MAT_SCALES[0], root: liveRoot};
+    return {sc: MAT_SCALES[clamp(q, 0, MAT_SCALES.length - 1)], root: clamp(gi("root", 0), 0, 11)};
+}
+function rateT() { return RATE_T[clamp(gi("rate", 5), 0, RATE_T.length - 1)]; }
+function resetT() { return RESET_BARS[clamp(gi("reset", 0), 0, RESET_BARS.length - 1)] * BAR; }
+function profNow() { return clamp(gi("prof", 0), 0, MAT_NPROF_ALL - 1); }
+function chaosNow() { return clamp(gi("chaos", 0), 0, 100); }
+function densNow() { return clamp(gi("dens", 100), 0, 100); }
+function repNow() { return clamp(gi("rep", 0), 0, 2); }
+function seedNow() { return num(g("seed", 1), 1) | 0; }
+function startNow() { return clamp(gi("start", 0), 0, MAT_NS - 1); }
+function tieTicks() { return TIE_MS * bpm * 0.008; }
+function statePitch(s) {
+    var S = scaleNow();
+    return matPitch(s, S.sc, S.root, clamp(gi("oct", 0), -3, 3), clamp(gi("trans", 0), -7, 7));
+}
+// when grid step k is due: every second step since the last reset is late by (2 x Swing - 1) x U
+function stepTime(k, U, c) { var sw = swingAmt(); return k * U + ((c & 1) && sw > 0.5 ? (2 * sw - 1) * U : 0); }
+function stepAfter(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U <= t + 1e-6) k++; return k; }
+function stepFrom(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U < t - 1e-6) k++; return k; }
+
+// ---- the chain ----
+function replayNow() {
+    chain = new MatChain(seedNow(), startNow());
+    pend = null; prevPitch = -1; tieNext = false; cnt = 0;
+    curState = chain.state;
+}
+function nextStep() {                                      // the step to play now; the one after it computed too
+    var s = pend || chain.step(profNow(), chaosNow(), densNow());
+    pend = chain.step(profNow(), chaosNow(), densNow());
+    return s;
+}
+function devSync() { lastSeed = seedNow(); replayNow(); }
+function devApply(name) {
+    if (name === "seed") {
+        var s = seedNow();
+        if (s !== lastSeed) { lastSeed = s; if (booted) rst(); }   // a new Seed = a new line from the Start State
+    }
+    if (name === "rate" && running) { nk = stepAfter(doneH, rateT()); }   // the new grid takes over after what is handed
+    if (name === "prof" || name === "chaos") pend = null;   // the next step is drawn again with the new chances
+    if (name === "learn") learnSet(gi("learn", 0));
+    devView(false);
+}
+function devRndSkip(name) { return false; }
+// new (P4): another Seed and another Start State, one undo step; the line starts from them on its next step
+function newSeed(clock) {
+    var cur = seedNow(), v = cur, guard = 0;
+    while (v === cur && guard++ < 8) v = Math.floor(rr() * 65536) % 65536;
+    undoBegin();
+    slotHost.set("seed", v, clock);
+    slotHost.set("start", Math.floor(rr() * MAT_NS) % MAT_NS, clock);
+    undoCommit();
+    rndOrigin = null;
+    rst();
+}
+function newseed() {
+    if (!ready) return;
+    slots.finish(false);
+    newSeed(false);
+    devView(true); devPads(true);
+}
+// replay (P4): the identical line again from the Start State, on the next step
+function replay() { if (!ready) return; rst(); devView(true); }
+// first load. 0.2.4 SLOT 1 RULE (Jose 2026-12-05 17:30): a NEW device starts on factory slot 1 exactly, no Seed drawn
+// (until 0.2.3 it drew its own Seed from a Date.now-seeded generator while slot 1 "Cliff" showed as current, so it
+// did not play the preset it showed). A Set that already holds the device keeps its stored Seed. "Seed Drawn" stays
+// (stored index, rule 18) and is only marked.
+function devReady() {
+    if (gi("learn", 0)) { P.learn = 0; ctl("learn", 0); }  // a Set saved while learning opens with learning off
+    pout("keeprows", 0, 1);                               // 0.2.0: while a state is held, presses on the states edit (User)
+    uSay(uWhy0());
+    if (num(g("seeded", 0), 0) >= 1) return;
+    P.seeded = 1; ctl("seeded", 1);
+}
+
+// one grid step k at song time t
+function doStep(k, t) {
+    var U = rateT(), R = resetT();
+    if (R > 0 && (k * U) % R === 0 && k * U > 0) rq = true;   // a Reset Every bar line: the loop starts again
+    if (rq) { replayNow(); rq = false; }
+    var st = nextStep(), pitch = statePitch(st.to), mode = repNow();
+    var ev = matEmit(mode, st.sound, prevPitch, pitch, tieNext), evc = 0;
+    var tNext = stepTime(k + 1, U, cnt + 1);
+    // tie (P5): this note is held into the next step when that step sounds and lands on the same note
+    var holdOn = mode === MAT_REP_TIE && ev !== "none" && pend && pend.sound && statePitch(pend.to) === pitch;
+    var off = holdOn ? tNext + tieTicks() : t + Math.max(1, clamp(gi("gate", 50), 5, 100) / 100 * (tNext - t));
+    if (ev === "on") {
+        noteOn(0, pitch, matVel(gi("vel", 100), gi("acc", 0), st.from, st.to), off, t);
+        evc = 1;
+    } else if (ev === "tie") {
+        if (held.hasOwnProperty(pitch)) held[pitch] = Math.max(held[pitch], off);
+        else noteOn(0, pitch, matVel(gi("vel", 100), gi("acc", 0), st.from, st.to), off, t);   // the held note ended (a stop in between)
+        evc = 2;
+    } else evc = st.sound ? 3 : 0;
+    tieNext = holdOn;
+    prevPitch = pitch;
+    curState = st.to;
+    phQ.push([t, st.to, st.from, evc]);
+    cnt++;
+}
+function devTick(T) {
+    if (!chain) replayNow();
+    var H = T + lookTicks(), U = rateT(), guard = 0;
+    for (;;) {
+        var t = stepTime(nk, U, cnt);
+        if (t > H || guard++ > 4096) break;
+        doStep(nk, t);
+        nk++;
+    }
+    doneH = Math.max(doneH, H);
+    var q = null;                                          // a step is handed over up to 80 ms early: the playhead waits for its time
+    while (phQ.length && phQ[0][0] <= T) q = phQ.shift();
+    if (q) { phNow = q[1]; phFrom = q[2]; phEv = q[3]; vout("ph", phNow, phFrom, phEv); devPads(false); }
+}
+// a start or a locate at song time T: the line starts from the Start State (P4: transport start = replay). A start
+// arrives with T already CATCH_MS (25 ms) before the song time (the engine's tick, rule 32 as Virazon): steps from T
+// on play. 0.2.11: was T - 12 ticks here (about 12 ms at 120 bpm). A jump: from T.
+function devRestart(T, start) {
+    var from = start ? T : T - 0.5;
+    doneH = from; nk = stepFrom(from, rateT()); rq = false; phQ = [];
+    replayNow();
+    devView(true);
+}
+function devStop() { phQ = []; phNow = -1; phEv = -1; vout("ph", -1, -1, -1); tieNext = false; devView(true); devPads(true); }
+// replay / a slot recall / init / a new Seed: from the Start State at the next step
+function rst() { if (!ready) return; if (running) rq = true; else replayNow(); }
+function devRecalled() { rst(); }
+
+// ---- the views and the window: "ln <profile> <chaos> <repeats> <density> <start> <seed> <10 pitches> <rate>" when a
+// setting changes, "mx <100 weights>" (row = from, after Chaos) when the profile or Chaos changes, "ph <state> <from>
+// <event>" when the playhead moves to the next step (event 0 rest, 1 note, 2 tie, 3 a repeat not played; state -1 =
+// stopped), "cur <state> <from> <event> <playing 0|1>" = where the chain is, without a step (a refresh, a jump)
+var viewLast = "", mxLast = "", uxLast = "";
+function devView(force) {
+    if (printing) return;                                // 0.2.2: no view while printing (nor its cache)
+    var a = ["ln", profNow(), chaosNow(), repNow(), densNow(), startNow(), seedNow()], i, j;
+    for (i = 0; i < MAT_NS; i++) a.push(statePitch(i));
+    a.push(clamp(gi("rate", 5), 0, RATE_T.length - 1));
+    var m = ["mx"];
+    for (i = 0; i < MAT_NS; i++) { var w = matWeights(profNow(), i, chaosNow()); for (j = 0; j < MAT_NS; j++) m.push(w[j]); }
+    var s = a.join(" "), sm = m.join(" "), su = "ux " + matUserTab.join(" ");
+    if (force || sm !== mxLast) { mxLast = sm; vout.apply(null, m); }
+    if (force || su !== uxLast) { uxLast = su; vout.apply(null, ["ux"].concat(matUserTab)); }   // 0.2.0: the User table as set (the window edits it)
+    if (force) uSay(uWhy || uWhy0());
+    if (!force && s === viewLast) return;
+    viewLast = s;
+    vout.apply(null, a);
+    vout("cur", phNow >= 0 ? phNow : curState, phFrom, phEv, phNow >= 0 ? 1 : 0);
+}
+// the window's state ledges: "wjump <state>" = jump there now (as a Push tap), one press
+function wjump(s) { if (!ready) return; jumpTo(clamp(s | 0, 0, MAT_NS - 1)); devPads(false); }
+function jumpTo(s) {
+    if (!chain) replayNow();
+    chain.jump(s); pend = null; tieNext = false; curState = s;
+    if (!running) vout("cur", s, -1, -1, 0);
+}
+
+// ---- Push pad page (STATE "Push"). Rows 1-8 from the top, pads 1-8 from the left.
+// Rows 1-2 = the 10 states (row 1 pads 1-8 = states 1-8, row 2 pads 1-2 = 9-10): the one playing white, the chances
+// out of it as amber brightness (dim / mid / full); tap = jump there now. Row 3 pads 1-5 = Profile. Row 4 = Chaos in
+// eighths. Row 5 = Density in eighths. Row 8: pad 1 replay, pad 2 new, pad 3 Repeats (steps through), pad 8 undo.
+// Shift: row 4 = Rate (8), row 5 = Octave -3..+3 (pads 1-7). One pad action = one undo step (the engine's pad()).
+var L_WHITE = 4, L_PROF = 6, L_AMT = 7, L_DIM = 1, L_MID = 2, L_FULL = 3;
+var RATE_W = ["1/1", "1/2", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], REP_W = ["retrigger", "tie", "changes_only"];
+var PROF_W = ["Stable", "Steps", "Jazz", "Glacial", "Drone", "User"];
+var shiftHeld = 0, delHeld = 0, lastPadKey = "";
+function fill64n(v) { var a = []; for (var i = 0; i < 64; i++) a.push(v); return a; }
+function eighth(v, c) { return v >= Math.round((c + 1) * 12.5); }
+function chanceLevel(p) { return p >= 0.25 ? L_FULL : (p >= 0.08 ? L_MID : L_DIM); }
+function devPads(force) {
+    if (printing) return;
+    padMeta(force);
+    if (armedE()) { lastPadKey = ""; pout(["cells"].concat(fill64n(4))); return; }   // init armed: every pad white
+    if (rndHeldE) { lastPadKey = ""; rndPads(); return; }
+    var lv = fill64n(0), c, cur = phNow >= 0 ? phNow : curState, ch = matChances(profNow(), cur, chaosNow());
+    for (c = 0; c < MAT_NS; c++) lv[c] = c === cur ? L_WHITE : chanceLevel(ch[c]);
+    if (heldFrom >= 0) {                                   // 0.2.0: a state held (User): its row as set, the held one white
+        for (c = 0; c < MAT_NS; c++) lv[c] = c === heldFrom ? L_WHITE : uLevel(matUserTab[heldFrom * MAT_NS + c]);
+        lv[15] = uLevel(matUserTab[heldFrom * MAT_NS + heldFrom]);
+    }
+    for (c = 0; c < MAT_NPROF_ALL; c++) lv[16 + c] = c === profNow() ? L_PROF : L_DIM;
+    if (shiftHeld) {
+        var rt = clamp(gi("rate", 5), 0, 7), oc = clamp(gi("oct", 0), -3, 3) + 3;
+        for (c = 0; c < 8; c++) { lv[24 + c] = c === rt ? L_FULL : L_DIM; if (c < 7) lv[32 + c] = c === oc ? L_FULL : L_DIM; }
+    } else {
+        for (c = 0; c < 8; c++) { lv[24 + c] = eighth(chaosNow(), c) ? L_AMT : L_DIM; lv[32 + c] = eighth(densNow(), c) ? L_AMT : L_DIM; }
+    }
+    lv[56] = L_FULL; lv[57] = L_FULL; lv[58] = L_WHITE - repNow();   // Repeats: white / dark orange / mid
+    lv[63] = undoStack.length ? 5 : 0;
+    var key = lv.join(",");
+    if (!force && key === lastPadKey) return;
+    lastPadKey = key;
+    pout(["cells"].concat(lv));
+    ocLeds();
+}
+var ocLast = "";
+function ocLeds() { var o = clamp(gi("oct", 0), -3, 3), s = (o < 3 ? 1 : 0) + " " + (o > -3 ? 1 : 0); if (s !== ocLast) { ocLast = s; pout("ocled", o < 3 ? 1 : 0, o > -3 ? 1 : 0); } }
+function devPick(force) { pout("keeprows", 0, 1); }
+function devPad(col, row, z) {
+    var i = row * 8 + col;
+    if (heldFrom >= 0 && row < 2) {                        // 0.2.0: editing the held state's row (User)
+        if (i === 15) uCell(heldFrom, heldFrom, matCycle(matUserTab[heldFrom * MAT_NS + heldFrom]));
+        else if (i < MAT_NS && i !== heldFrom) uCell(heldFrom, i, matCycle(matUserTab[heldFrom * MAT_NS + i]));
+        return;
+    }
+    if (row < 2) { if (i < MAT_NS) jumpTo(i); return; }
+    if (row === 2) { if (col < MAT_NPROF_ALL) ctl("prof", col); return; }
+    if (shiftHeld) {
+        if (row === 3) ctl("rate", col);
+        else if (row === 4 && col < 7) ctl("oct", col - 3);
+        return;
+    }
+    if (row === 3) ctl("chaos", Math.round((col + 1) * 12.5));
+    else if (row === 4) ctl("dens", Math.round((col + 1) * 12.5));
+    else if (row === 7) {
+        if (col === 0) rst();
+        else if (col === 1) newSeed(false);
+        else if (col === 2) ctl("rep", (repNow() + 1) % 3);
+        else if (col === 7) { undoOpen = null; padundo(); }
+    }
+}
+// 0.2.0 (P7, "edit on Push"): HOLD a state pad while Profile is User = edit that state's row: rows 1-2 show the
+// weights out of it (grey = 0, amber dim / mid / full = 1-14 / 15-29 / 30-40), a tap on another state steps that move
+// 0 > 10 > 20 > 40 > 0, row 2 pad 8 = "stay" (the held state to itself). One tap = one undo step. Let go = play view.
+var heldFrom = -1;
+function uLevel(w) { return w <= 0 ? 5 : (w < 15 ? L_DIM : (w < 30 ? L_MID : L_FULL)); }
+function devPadHold(col, row) {
+    var i = row * 8 + col;
+    if (row < 2 && i < MAT_NS && profNow() === MAT_USER) { heldFrom = i; devPads(true); }
+}
+function devPadUp(col, row) { if (heldFrom >= 0) { heldFrom = -1; devPads(true); } }
+function padoct(d) {
+    if (!ready) return;
+    var o = clamp(gi("oct", 0) + ((+d) > 0 ? 1 : -1), -3, 3);
+    if (o === gi("oct", 0)) return;
+    undoBegin(); ctl("oct", o); undoCommit();
+    devPads(true);
+}
+function devShift(z) { shiftHeld = z ? 1 : 0; }
+function devDel(z) { delHeld = z ? 1 : 0; }
+function devLabKey() { return shiftHeld + "," + delHeld + "," + heldFrom; }
+function devPadWords() {
+    var w = fill64n("-"), c;
+    for (c = 0; c < MAT_NS; c++) w[c] = heldFrom >= 0 ? (c === heldFrom ? "editing" : "to_deg_" + (c + 1)) : "jump_deg_" + (c + 1);
+    if (heldFrom >= 0) w[15] = "stay";
+    for (c = 0; c < MAT_NPROF_ALL; c++) w[16 + c] = PROF_W[c];
+    if (shiftHeld) {
+        for (c = 0; c < 8; c++) { w[24 + c] = RATE_W[c]; if (c < 7) w[32 + c] = "octave_" + (c - 3); }
+    } else {
+        for (c = 0; c < 8; c++) { w[24 + c] = "chaos_" + Math.round((c + 1) * 12.5); w[32 + c] = "density_" + Math.round((c + 1) * 12.5); }
+        w[56] = "replay"; w[57] = "new"; w[58] = "repeats"; w[63] = "undo";
+    }
+    return w;
+}
+function devPadRows() {
+    var r = heldFrom >= 0 ? ["Editing_deg_" + (heldFrom + 1) + ":_tap_a_state_=_its_chance_from_here_0>10>20>40>0_(grey_=_never)",
+                             "States_9-10_(pads_1-2),_pad_8_=_stay_on_deg_" + (heldFrom + 1), "Profile:_Stable_Steps_Jazz_Glacial_Drone_User"] :
+            ["States_1-8:_white_=_playing,_amber_=_where_it_may_go_next._Tap_=_jump_there._Hold_(User)_=_edit", "States_9-10_(pads_1-2)",
+             "Profile:_Stable_Steps_Jazz_Glacial_Drone_User"];
+    if (shiftHeld) { r.push("Rate:_1/1_to_1/32_(lit_=_now)"); r.push("Octave:_-3_to_+3"); }
+    else { r.push("Chaos_in_eighths_(lit_=_now)"); r.push("Density_in_eighths"); }
+    r.push("-"); r.push("-");
+    r.push(shiftHeld ? "-" : "Pad_1_replay,_2_new,_3_Repeats_(steps_through),_8_undo");
+    return r;
+}
+
+// ---- 0.2.0 the User profile (P7): a 10 x 10 table the user fills by LEARNING (notes played in while learn is on, or
+// the selected clip) and by EDITING (the window's MATRIX, Push: hold a state). One table per device, saved with the
+// Set in [pattr edits] (rule 11 shape; not in the slots: a slot on User plays the device's table). Init and Random
+// leave it alone; every change is one undo step ("utab" in the engine's undo).
+var EDITS_FMT = 7602, editsTask = null, editsLast = "", editsIn = false, uWhy = "";
+function userSet(a, why) {
+    matUserSet(a);
+    if (profNow() === MAT_USER) pend = null;              // the next step is drawn again with the new chances
+    editsSave();
+    if (why) uSay(why);
+    devView(false); devPads(false);
+}
+function userCopy() { return matUserTab.slice(); }
+function uRows() { var n = 0, r, j; for (r = 0; r < MAT_NS; r++) for (j = 0; j < MAT_NS; j++) if (matUserTab[r * MAT_NS + j] !== 8) { n++; break; } return n; }
+function uWhy0() { var n = uRows(); return n ? "user table|" + n + " of 10 rows set" : "user table|all moves equal"; }
+// the status ("us <learning 0|1> <line 1> | <line 2>"): MATRIX page, the window, the Max window
+function uSay(s) { uWhy = s; if (booted) vout("us", learnOn ? 1 : 0, s.split("|")[0], "|", s.split("|")[1] || ""); }
+function editsSave() {
+    if (!booted || editsIn) return;
+    if (!editsTask) editsTask = new Task(function () {
+        var a = [EDITS_FMT].concat(matUserTab), s = a.join(" ");
+        if (s === editsLast) return;
+        editsLast = s;
+        outlet(5, a);
+    }, ME);
+    editsTask.cancel(); editsTask.schedule(120);
+}
+// [pattr edits] answers (at load, after an undo of Live's, or the echo of our own write)
+function edits() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length < MAT_NS * MAT_NS + 1 || (a[0] | 0) !== EDITS_FMT) return;   // an empty pattr answers a single 0
+    var s = a.slice(0, MAT_NS * MAT_NS + 1).join(" ");
+    if (s === editsLast && ready) return;                // our own write coming back
+    editsLast = s;
+    editsIn = true;
+    try { matUserSet(a.slice(1)); } finally { editsIn = false; }
+    if (profNow() === MAT_USER) pend = null;
+    post(DEVICE_NAME + ": user table restored — " + uRows() + " of 10 rows set\n");
+    if (ready) { uSay(uWhy0()); devView(true); devPads(true); }
+}
+// one cell (the window, Push): one undo step
+function uCell(f, t, v) {
+    var a = userCopy();
+    a[f * MAT_NS + t] = clamp(Math.round(num(v, 0)), 0, MAT_UMAX);
+    undoNote("utab", a);
+    userSet(a, "edited|" + (f + 1) + " > " + (t + 1) + ": " + a[f * MAT_NS + t]);
+}
+// the window: "wcell <from> <to> <weight> [1]" (the trailing 1 = the same drag: joins the step its drag began)
+function wcell(f, t, v, cont) {
+    if (!ready) return;
+    f = clamp(f | 0, 0, MAT_NS - 1); t = clamp(t | 0, 0, MAT_NS - 1); v = clamp(Math.round(num(v, 0)), 0, MAT_UMAX);
+    if (matUserTab[f * MAT_NS + t] === v) return;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null, key = "cell " + f + " " + t;
+    if (+cont && wDrag && wDrag === top && wDrag.w === key) {
+        var a = userCopy(); a[f * MAT_NS + t] = v;
+        userSet(a, "edited|" + (f + 1) + " > " + (t + 1) + ": " + v);
+        wDrag.n.utab = a; redoStack = [];
+        return;
+    }
+    undoBegin(); uCell(f, t, v); wDrag = undoCommit();
+    if (wDrag) wDrag.w = key;
+    devPads(true);
+}
+// the window's learn notes button: moves the Learn Notes parameter (so its light, the [gate] and the engine follow)
+function wlearn(v) { if (!ready) return; P.learn = (+v) ? 1 : 0; ctl("learn", P.learn); learnSet(P.learn); }
+// clear: every move equal again (8), one undo step
+function uclear() {
+    if (!ready) return;
+    undoBegin(); undoNote("utab", matUserFlat()); userSet(matUserFlat(), "cleared|all moves equal"); undoCommit();
+    devPads(true);
+}
+// a learn that found moves: the table, and Profile to User, in ONE undo step (the step opened by the caller)
+function uLearned(counts, src) {
+    var n = matMoves(counts), t = matTable(counts);
+    undoNote("utab", t);
+    userSet(t, src + " learned|" + n + (n === 1 ? " move" : " moves"));
+    if (profNow() !== MAT_USER) slotHost.set("prof", MAT_USER, false);
+}
+// ---- learning from notes played in: "learn" (Learn Notes) on = start counting (the instrument hears what is played:
+// the patch's [gate] opens), each note-on = one move from the note before; off = the table and Profile User, one undo
+// step. Notes are taken as states with the settings now (Scale, Root, Octave, Transpose: the inverse of playing) ----
+var learnOn = 0, lCounts = null, lLast = -1, lNotes = 0, lHeld = {}, lUndo = null;
+function learnSet(v) {
+    v = v ? 1 : 0;
+    if (v === learnOn) return;
+    learnOn = v;
+    if (v) {
+        lCounts = matCount([], false); lLast = -1; lNotes = 0; lUndo = userCopy();
+        uSay("learning|0 moves");
+        return;
+    }
+    for (var k in lHeld) if (lHeld.hasOwnProperty(k)) midi(0x80, k | 0, 0);   // the [gate] closed: end what was let through
+    lHeld = {};
+    var n = lCounts ? matMoves(lCounts) : 0;
+    if (n > 0 && ready) { undoBegin(); undoOpen.p.utab = lUndo; uLearned(lCounts, "notes"); undoCommit(); devPads(true); }
+    else uSay(lNotes ? "too few notes|play 2 or more" : "no notes came|play 2 or more");
+    lCounts = null; lUndo = null;
+}
+function nin(pitch, vel) {
+    if (!learnOn || !lCounts) return;
+    pitch = clamp(pitch | 0, 0, 127);
+    if (!((vel | 0) > 0)) { delete lHeld[pitch]; return; }
+    lHeld[pitch] = 1;
+    var S = scaleNow(), st = matStateOf(pitch, S.sc, S.root, clamp(gi("oct", 0), -3, 3), clamp(gi("trans", 0), -7, 7));
+    if (lLast >= 0) lCounts[lLast * MAT_NS + st]++;
+    lLast = st; lNotes++;
+    if (lNotes > 1) { var t = matTable(lCounts); matUserSet(t); if (profNow() === MAT_USER) pend = null; devView(false); }   // heard as it learns when Profile is User
+    var n = matMoves(lCounts);
+    uSay("learning|" + n + (n === 1 ? " move" : " moves"));
+}
+// ---- learning from the selected clip: "learnclip" (Learn Clip). The clip shown in Live's clip view (else the
+// highlighted slot's clip), MIDI only, its notes as a line (the top note of a chord, muted notes left out) that loops.
+// The LiveAPI work runs from a Task; every object made for it is pointed away afterwards (rule 23 C) ----
+var clipTask = null;
+function learnclip() {
+    if (!ready) return;
+    if (!clipTask) clipTask = new Task(clipRun, ME);
+    clipTask.cancel(); clipTask.schedule(0);
+}
+function isArr(x) { return !!x && typeof x === "object" && typeof x.length === "number"; }
+function clipNotes(c, len) {                              // [{p, t, m}]: get_notes_extended (Live 11+), else get_notes
+    var r = null, out = [], i;
+    try { r = c.call("get_notes_extended", 0, 128, 0, len); } catch (e) { r = null; }
+    if (isArr(r)) r = Array.prototype.join.call(r, " ");
+    if (r && /notes/.test(String(r)) && String(r).charAt(0) === "{") {
+        var d = JSON.parse(String(r)), ns = d.notes || [];
+        for (i = 0; i < ns.length; i++) out.push({p: ns[i].pitch | 0, t: +ns[i].start_time, m: ns[i].mute ? 1 : 0});
+        return out;
+    }
+    var a = c.call("get_notes", 0, 0, len, 128);        // "notes n note p t d v m ... done"
+    if (!isArr(a)) a = String(a).split(" ");
+    for (i = 0; i < a.length; i++) if (String(a[i]) === "note") { out.push({p: a[i + 1] | 0, t: +a[i + 2], m: (+a[i + 5]) ? 1 : 0}); i += 5; }
+    return out;
+}
+function clipRun() {
+    var made = [], res = "";
+    function api(p) { var a = new LiveAPI(p); made.push(a); return a; }
+    try {
+        var c = api("live_set view detail_clip");
+        if (!parseInt(c.id, 10)) { var hs = api("live_set view highlighted_clip_slot"); if (parseInt(hs.id, 10) && +hs.get("has_clip")) c = api(String(hs.unquotedpath || hs.path).replace(/"/g, "") + " clip"); }
+        if (!parseInt(c.id, 10)) res = "no clip|pick a MIDI clip";
+        else if (!(+c.get("is_midi_clip"))) res = "not MIDI|pick a MIDI clip";
+        else {
+            var len = Math.max(1, +c.get("length") || 4), line = matClipLine(clipNotes(c, len)), S = scaleNow(), st = [], i;
+            for (i = 0; i < line.length; i++) st.push(matStateOf(line[i].p, S.sc, S.root, clamp(gi("oct", 0), -3, 3), clamp(gi("trans", 0), -7, 7)));
+            if (st.length < 2) res = "too few notes|" + st.length + " in the clip";
+            else { slots.finish(false); undoBegin(); uLearned(matCount(st, true), "clip"); undoCommit(); res = ""; devPads(true); }
+        }
+    } catch (e) { post(DEVICE_NAME + ": learn clip failed: " + e + "\n"); res = "learn failed|see Max window"; }
+    for (var k = 0; k < made.length; k++) { try { made[k].path = "live_set"; } catch (e2) {} }
+    if (res) uSay(res);
+    post(DEVICE_NAME + ": learn clip — " + uWhy.replace("|", ", ") + "\n");
+}
+// notes played in: [midiin] bytes ("mb b"), parsed here (running status kept); only note-ons / offs are used
+var mbSt = 0, mbD = [];
+function mb(b) {
+    b = b | 0;
+    if (b >= 0xF8) return;                                // clock / real time: never part of a message
+    if (b >= 0x80) { mbSt = b < 0xF0 ? b : 0; mbD = []; return; }
+    if (!mbSt) return;
+    mbD.push(b);
+    var t = mbSt & 0xF0, need = (t === 0xC0 || t === 0xD0) ? 1 : 2;
+    if (mbD.length < need) return;
+    if (t === 0x90) nin(mbD[0], mbD[1]);
+    else if (t === 0x80) nin(mbD[0], 0);
+    mbD = [];
+}
+
+// ---- PRINT (0.2.2, rule 35; Jose 5 Dec 12:30 R4: ONE clip of the line, one voice, no Voice companion; from Siroco
+// 0.1.7) ----
+// What prints = what plays from a transport start: the device runs OFFLINE from song time 0 for Clip Bars through the
+// same path as playing (devRestart + devTick, look-ahead 0: the same chain from the Seed and Start State, Profile,
+// Chaos, Density, Repeats with their ties, Gate, accents, swing, Reset Every), the notes are collected instead of sent,
+// and everything is put back afterwards (chain, steps, playhead, held notes): printing changes nothing you hear. The
+// clip goes into the first empty clip slot of this track (a new scene when none is free), named "Matacabras n bars".
+// The LiveAPI work runs from one Task; each object made for it is pointed away afterwards (rule 23 C); jobs queue, so
+// two prints both land. The result is said on the SOUND page, in the window and in the Max window.
+var printQ = [], printTask = null, pstat = "";
+function printBars() { return clamp(gi("cbars", 4), 1, 32); }
+function pSay(s) { pstat = s; if (booted) outlet(1, "pst", s); post(DEVICE_NAME + ": print — " + s + "\n"); }
+function matRender(bars) {
+    var end = bars * BAR, out = [], i;
+    var keep = {chain: chain, pend: pend, nk: nk, cnt: cnt, doneH: doneH, rq: rq, prevPitch: prevPitch, tieNext: tieNext,
+                curState: curState, phQ: phQ.slice(), phNow: phNow, phEv: phEv, phFrom: phFrom, held: held, offs: offs, T: T};
+    printing = true; printed = []; printKey = {}; held = {}; offs = {};
+    try {
+        T = 0; devRestart(0, true);
+        for (var t = 0; t < end; t += 5) { T = t; devTick(t); }
+        for (var k in held) if (held.hasOwnProperty(k) && printKey[k]) printKey[k].off = held[k];   // ties lengthen through held
+        out = printed;
+    } finally {
+        printing = false; printed = []; printKey = {};
+        chain = keep.chain; pend = keep.pend; nk = keep.nk; cnt = keep.cnt; doneH = keep.doneH; rq = keep.rq;
+        prevPitch = keep.prevPitch; tieNext = keep.tieNext; curState = keep.curState; phQ = keep.phQ; phNow = keep.phNow;
+        phEv = keep.phEv; phFrom = keep.phFrom; held = keep.held; offs = keep.offs; T = keep.T;
+    }
+    var res = [], last = {};
+    for (i = 0; i < out.length; i++) if (out[i].t >= 0 && out[i].t < end) res.push({t: out[i].t, p: out[i].p, v: out[i].v, d: Math.max(1, Math.min(out[i].off, end) - out[i].t)});
+    res.sort(function (a, b) { return a.t - b.t || a.p - b.p; });
+    var fin = [];
+    for (i = 0; i < res.length; i++) {
+        var e = res[i], pv = last[e.p];
+        if (pv && pv.t === e.t) continue;
+        if (pv && pv.t + pv.d > e.t) pv.d = Math.max(1, e.t - pv.t);   // a pitch never overlaps itself in a clip
+        last[e.p] = e; fin.push(e);
+    }
+    return fin;
+}
+function printclip() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var bars = printBars(), notes = matRender(bars);
+    if (!notes.length) { pSay("nothing to print"); return; }
+    printQ.push({bars: bars, beats: bars * 4, notes: notes});
+    if (!printTask) printTask = new Task(printRun, ME);
+    printTask.cancel(); printTask.schedule(0);
+}
+function printRun() { var q = printQ; printQ = []; for (var i = 0; i < q.length; i++) printOne(q[i]); }
+function pf(x) { return (Math.round(x * 10000) / 10000).toFixed(4); }
+function printOne(j) {
+    var made = [], res = "print failed";
+    function api(p) { var a = new LiveAPI(p); made.push(a); return a; }
+    try {
+        var me = api("this_device"), full = String(me.unquotedpath || me.path).replace(/"/g, ""), path = full.split(" ").slice(0, 3).join(" ");
+        if (!/^live_set tracks \d+ devices \d+$/.test(full)) throw new Error("not on a track of its own (in a rack?): " + full);   // rule 35
+        var tr = api(path), n = tr.getcount("clip_slots"), slot = -1, i, s;
+        for (i = 0; i < n; i++) { s = api(path + " clip_slots " + i); if (!(+s.get("has_clip"))) { slot = i; break; } }
+        if (slot < 0) { api("live_set").call("create_scene", -1); slot = n; }
+        s = api(path + " clip_slots " + slot);
+        s.call("create_clip", j.beats);
+        var c = api(path + " clip_slots " + slot + " clip");
+        if (parseInt(c.id, 10)) {
+            c.set("name", DEVICE_NAME + " " + j.bars + (j.bars === 1 ? " bar" : " bars"));
+            // 11 Dec 2026 (Jose, release pass: Live printed "set_notes is deprecated since Live 11.0" on Print): Live 11+'s
+            // add_new_notes with a dictionary (as Bora 0.5.25, seen in Live); the old calls only if it throws (an older Live).
+            var nArr = [], nAdded = false;
+            for (i = 0; i < j.notes.length; i++) nArr.push({pitch: j.notes[i].p, start_time: +pf(j.notes[i].t / 480), duration: +pf(j.notes[i].d / 480), velocity: j.notes[i].v, mute: 0});
+            try { if (nArr.length) c.call("add_new_notes", {notes: nArr}); nAdded = true; } catch (eN) {}
+            if (!nAdded) {
+                c.call("set_notes"); c.call("notes", j.notes.length);
+                for (i = 0; i < j.notes.length; i++) c.call("note", j.notes[i].p, pf(j.notes[i].t / 480), pf(j.notes[i].d / 480), j.notes[i].v, 0);
+                c.call("done");
+            }
+            res = j.notes.length + " notes > slot " + (slot + 1);
+        } else res = "print failed: no clip made (a MIDI track?)";
+    } catch (e) { post(DEVICE_NAME + ": print failed: " + e + "\n"); }
+    for (var k = 0; k < made.length; k++) { try { made[k].path = "live_set"; } catch (e2) {} }
+    pSay(res);
+}
+// ---- end src/mat_glue.js ----
+
+function notifydeleted() {
+    var chs = {};
+    for (var k in held) if (held.hasOwnProperty(k)) chs[Math.floor(k / 128)] = 1;
+    try { allOff(); for (var c in chs) midi(0xB0 + (+c), 123, 0); } catch (e) {}
+    if (initTask) { initTask.cancel(); try { initTask.freepeer(); } catch (e) {} initTask = null; }
+    if (uiTask) { uiTask.cancel(); try { uiTask.freepeer(); } catch (e) {} uiTask = null; }
+    if (storeTask) { storeTask.cancel(); try { storeTask.freepeer(); } catch (e) {} storeTask = null; }
+    if (editsTask) { editsTask.cancel(); try { editsTask.freepeer(); } catch (e) {} editsTask = null; }
+    if (clipTask) { clipTask.cancel(); try { clipTask.freepeer(); } catch (e) {} clipTask = null; }
+    if (printTask) { printTask.cancel(); try { printTask.freepeer(); } catch (e) {} printTask = null; }
+}
+function anything() {}
+</script><script id='view_matrix' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// mat_matrix.js (jsui) - Matacabras MATRIX view: the profile's 10 x 10 table as a heat map (STATE Spec "Views").
+// Row = the state the chain is on (from, 1 at the top), column = the state it goes to (to). A cell's brightness = the
+// chance of that move after Chaos (weight / row sum), so turning Chaos flattens the map live. The row of the state
+// playing is outlined. Beside it: the profile, Chaos and the axis names.
+// in : ln <profile> <chaos> <repeats> <density> <start> <seed> <10 pitches> <rate> | mx <100 weights> |
+//      ph <state> <from> <event> | cur <state> <from> <event> <playing> | vis <0|1>
+// Draws only on a change, and nothing while the page is hidden (rule 5). Display only: no clicks.
+autowatch = 0;
+inlets = 1;
+outlets = 2; // 0 unused, 1 the version reply
+var BUILD_VERSION = "0.2.15"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("mat_matrix.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Matacabras folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(1, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+var ACC = [0.85, 0.62, 0.35], WHITE = [0.92, 0.93, 0.95], DIMT = [0.56, 0.57, 0.60], CELL = [0.19, 0.20, 0.22];
+var TXT = [0.84, 0.86, 0.88];
+var NS = 10, PROF = ["Stable", "Steps", "Jazz", "Glacial", "Drone", "User"];
+var W = [], CUR = 0, PROFILE = 0, CHAOS = 0, shownOn = 1, dirty = false;
+(function () { for (var i = 0; i < NS * NS; i++) W.push(8); })();
+function redraw() { if (shownOn || (typeof VM_ON !== "undefined" && VM_ON)) VMG.redraw(); if (!shownOn) dirty = true; }   // 6 Dec 2026 (Parhelio 0.2.50): record while hidden; VM_ON = the recorder's flag (vm_rewrite), absent un-rewritten
+function ln() { var a = arrayfromargs(arguments); PROFILE = a[0] | 0; CHAOS = a[1] | 0; redraw(); }
+function mx() { var a = arrayfromargs(arguments); for (var i = 0; i < NS * NS && i < a.length; i++) W[i] = +a[i]; redraw(); }
+function ph(s) { if ((s | 0) >= 0 && (s | 0) !== CUR) { CUR = s | 0; redraw(); } }
+function cur(s) { if ((s | 0) >= 0 && (s | 0) !== CUR) { CUR = s | 0; redraw(); } }
+function vis(x) { shownOn = x ? 1 : 0; if (shownOn && dirty) { dirty = false; VMG.redraw(); } }
+function bang() {}
+function anything() {}
+function col(c, a) { VMG.set_source_rgba(c[0], c[1], c[2], a); }
+function size() { var w = 206, h = 143; try { var s = VM_sz(); if (s && s[0] > 0) { w = s[0]; h = s[1]; } } catch (e) {} return [w, h]; }
+function rowSum(r) { var t = 0; for (var j = 0; j < NS; j++) t += W[r * NS + j]; return t; }
+function geo(w, h) {
+    var lab = 12, c = Math.floor(Math.min((h - lab - 1) / NS, (w * 0.66 - lab) / NS));
+    return {c: c, x0: lab, y0: lab, side: lab + NS * c + 6};
+}
+function vm_paint0() {
+    var z = size(), w = z[0], h = z[1], G = geo(w, h), r, j;
+    VMG.select_font_face("Ableton Sans Medium");
+    VMG.set_font_size(8);
+    for (r = 0; r < NS; r++) {
+        var t = rowSum(r);
+        for (j = 0; j < NS; j++) {
+            var p = t > 0 ? W[r * NS + j] / t : 0;
+            col(CELL, 1); VMG.rectangle(G.x0 + j * G.c + 0.5, G.y0 + r * G.c + 0.5, G.c - 1, G.c - 1); VMG.fill();
+            col(ACC, Math.min(1, p * 2.6)); VMG.rectangle(G.x0 + j * G.c + 0.5, G.y0 + r * G.c + 0.5, G.c - 1, G.c - 1); VMG.fill();
+        }
+    }
+    for (j = 0; j < NS; j++) {                             // the axes: 1-10 down the left (from), across the top (to)
+        col(j === CUR ? TXT : DIMT, 1);
+        VMG.move_to(0, G.y0 + j * G.c + G.c * 0.5 + 3); VMG.show_text(String(j + 1));
+        col(DIMT, 1);
+        VMG.move_to(G.x0 + j * G.c + G.c * 0.5 - (j === 9 ? 4.5 : 2.2), 9); VMG.show_text(String(j + 1));
+    }
+    col(WHITE, 1); VMG.set_line_width(1.5);          // the row of the state playing
+    VMG.rectangle(G.x0 - 0.25, G.y0 + CUR * G.c - 0.25, NS * G.c + 0.5, G.c + 0.5); VMG.stroke();
+    var sx = G.side;                                       // beside the map: what it is
+    VMG.set_font_size(9);
+    col(TXT, 1); VMG.move_to(sx, G.y0 + 10); VMG.show_text(PROF[PROFILE] || "");
+    col(DIMT, 1); VMG.move_to(sx, G.y0 + 24); VMG.show_text("chaos " + CHAOS + " %");
+    VMG.set_font_size(8);
+    VMG.move_to(sx, G.y0 + 48); VMG.show_text("row = from");
+    VMG.move_to(sx, G.y0 + 60); VMG.show_text("column = to");
+    VMG.move_to(sx, G.y0 + 72); VMG.show_text("bright = likely");
+}
+
+
+// ---- vm shim (Mirror device views, family code vm_rewrite.py): records this box's drawing for Mirror ----
+var VM_ON = 0, VM_DEV = 0, VM_NAME = "", VM_OPS = null, VM_LAST = "", VM_DRAW = 1, VM_T = null, VM_PEND = 0, VM_MS = 40,
+    VM_SZC = null, VM_TM = {}, VM_FS = 10, VM_FB = 0, VM_CAP = {butt: 0, round: 1, square: 2}, VM_JOIN = {miter: 0, round: 1, bevel: 2};
+function VM_r(a) { if (VM_OPS) for (var i = 0; i < a.length; i++) VM_OPS.push(typeof a[i] === "number" ? Math.round(a[i] * 1000) / 1000 : a[i]); }
+var VMG = {
+    redraw: function () { if (!VM_DRAW) return; mgraphics.redraw(); if (VM_ON) VM_soon(); },   // a repaint asked for = a recording soon (none from inside a recording)
+    set_source_rgba: function (r, g, b, a) {
+        if (r && r.length) { a = r[3]; b = r[2]; g = r[1]; r = r[0]; }   // a colour given as one array
+        VM_r([1, r, g, b, a === undefined ? 1 : a]); if (VM_DRAW) mgraphics.set_source_rgba(r, g, b, a === undefined ? 1 : a);
+    },
+    set_source_rgb: function (r, g, b) { VM_r([1, r, g, b, 1]); if (VM_DRAW) mgraphics.set_source_rgb(r, g, b); },
+    set_line_width: function (w) { VM_r([2, w]); if (VM_DRAW) mgraphics.set_line_width(w); },
+    move_to: function (x, y) { VM_r([3, x, y]); if (VM_DRAW) mgraphics.move_to(x, y); },
+    line_to: function (x, y) { VM_r([4, x, y]); if (VM_DRAW) mgraphics.line_to(x, y); },
+    curve_to: function (a, b, c, d, e, f) { VM_r([5, a, b, c, d, e, f]); if (VM_DRAW) mgraphics.curve_to(a, b, c, d, e, f); },
+    rectangle: function (x, y, w, h) { VM_r([6, x, y, w, h]); if (VM_DRAW) mgraphics.rectangle(x, y, w, h); },
+    rectangle_rounded: function (x, y, w, h, rx, ry) { VM_r([7, x, y, w, h, rx, ry === undefined ? rx : ry]); if (VM_DRAW) mgraphics.rectangle_rounded(x, y, w, h, rx, ry === undefined ? rx : ry); },
+    ellipse: function (x, y, w, h) { VM_r([8, x, y, w, h]); if (VM_DRAW) mgraphics.ellipse(x, y, w, h); },
+    arc: function (x, y, r, a0, a1) { VM_r([9, x, y, r, a0, a1]); if (VM_DRAW) mgraphics.arc(x, y, r, a0, a1); },
+    fill: function () { VM_r([10]); if (VM_DRAW) mgraphics.fill(); },
+    stroke: function () { VM_r([11]); if (VM_DRAW) mgraphics.stroke(); },
+    fill_preserve: function () { VM_r([19]); if (VM_DRAW) mgraphics.fill_preserve(); },
+    stroke_preserve: function () { VM_r([20]); if (VM_DRAW) mgraphics.stroke_preserve(); },
+    set_font_size: function (s) { VM_FS = Number(s) || VM_FS; VM_r([12, s]); if (VM_DRAW) mgraphics.set_font_size(s); },
+    select_font_face: function (f) { VM_FB = /bold/i.test(String(f)) ? 1 : 0; VM_r([13, VM_FB]); if (VM_DRAW) mgraphics.select_font_face(f); },
+    text_measure: function (t) {                // recorder 3: outside Max's paint text_measure fails: the width measured on screen, else a guess
+        var k = VM_FS + "|" + VM_FB + "|" + t, r;
+        if (VM_DRAW) { r = mgraphics.text_measure(t); if (r && r.length) VM_TM[k] = [r[0], r[1]]; return r; }
+        return VM_TM[k] || [String(t).length * VM_FS * (VM_FB ? 0.6 : 0.55), VM_FS];
+    },
+    text_path: function (t) { VM_r([14, String(t)]); if (VM_DRAW) mgraphics.text_path(t); },
+    show_text: function (t) { VM_r([14, String(t), 10]); if (VM_DRAW) mgraphics.show_text(t); },   // recorded as text_path + fill: the same picture
+    scale: function (x, y) { VM_r([15, x, y]); if (VM_DRAW) mgraphics.scale(x, y); },
+    translate: function (x, y) { VM_r([16, x, y]); if (VM_DRAW) mgraphics.translate(x, y); },
+    set_line_cap: function (c) { VM_r([17, VM_CAP[c] || 0]); if (VM_DRAW) mgraphics.set_line_cap(c); },
+    set_line_join: function (j) { VM_r([18, VM_JOIN[j] || 0]); if (VM_DRAW) mgraphics.set_line_join(j); }
+};
+function VM_sz() {                              // recorder 3: mgraphics.size, kept from Max's own paint for the recording (outside it Max reports none)
+    var s = null;
+    if (VM_DRAW) { try { s = mgraphics.size; } catch (e) {} if (s && s[0] > 0) { VM_SZC = [s[0], s[1]]; return s; } }
+    if (VM_SZC) return [VM_SZC[0], VM_SZC[1]];   // recorder 3.1 (Bora chat 3 Dec): Max reporting no size (a mouse message to a display never drawn) = the kept size
+    return VM_DRAW ? s : [0, 0];
+}
+function VM_size() { var s = VM_sz(); return (s && s[0] > 0) ? [s[0], s[1]] : [0, 0]; }
+function vmon(on, dev, name, w, h) {             // the adapter: a Mirror shows this box (on 1, the device's id, the box's varname, its size from the layout table) or not
+    VM_ON = Number(on) ? 1 : 0; if (dev !== undefined) VM_DEV = dev | 0; if (name !== undefined) VM_NAME = String(name); VM_LAST = "";
+    if (!VM_SZC && Number(w) > 0 && Number(h) > 0) VM_SZC = [Number(w), Number(h)];   // recorder 3: a display never painted yet has a size
+    if (VM_ON) VM_soon(); else if (VM_T) { VM_T.cancel(); VM_PEND = 0; }
+}
+function VM_soon() {                             // at most one recording every VM_MS; the last change always gets one
+    if (VM_PEND) return;
+    if (!VM_T) VM_T = new Task(VM_rec, this);
+    VM_PEND = 1; VM_T.schedule(VM_MS);
+}
+function VM_rec() {                              // paint() once more, recorded and not drawn (visible on the device or not)
+    VM_PEND = 0;
+    if (!VM_ON) return;
+    var ops = [], z, key;
+    VM_OPS = ops; VM_DRAW = 0;
+    z = VM_size();                               // recorder 3: from the on-screen paint / the adapter (Max reports none here)
+    try { vm_paint0(); } catch (e) { VM_OPS = null; VM_DRAW = 1; return; } finally { VM_OPS = null; VM_DRAW = 1; }
+    key = z.join(",") + ":" + ops.join(",");
+    if (key === VM_LAST || !VM_DEV || !VM_NAME || !(z[0] > 0 && z[1] > 0)) return;   // the name comes from the adapter (a script may have its own "box"); no size = nothing sent
+    VM_LAST = key;
+    messnamed("thopa_vpush_srf", ["dvp", VM_DEV, VM_NAME, z[0], z[1]].concat(ops));
+}
+function vmouse(ev, x, y, shift) {               // Mirror's mouse on this box (x, y 0-1): this script's own handlers
+    var z = VM_size(), px = Number(x) * z[0], py = Number(y) * z[1], sh = Number(shift) ? 1 : 0, e = String(ev);
+    if (e === "c" && typeof onclick === "function") onclick(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "d" && typeof ondrag === "function") ondrag(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "u" && typeof ondrag === "function") ondrag(px, py, 0, 0, sh, 0, 0, 0);
+    else if (e === "k" && typeof ondblclick === "function") ondblclick(px, py, 1, 0, sh, 0, 0, 0);
+}
+function paint() { VM_sz(); vm_paint0(); }     // on screen: exactly as before (the size kept for the recording, recorder 3)
+function notifydeleted() {                       // family rule 7: no Task fires after the device is gone
+    VM_ON = 0; if (VM_T) { try { VM_T.cancel(); VM_T.freepeer(); } catch (e) {} VM_T = null; }
+    if (typeof vm_nd0 === "function") vm_nd0();
+}
+// ---- end vm shim ----
+</script><script id='view_ledges' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// mat_view.js (jsui) - Matacabras PLAY view: the ten states as ledges, the root at the bottom (STATE Spec "Views").
+// Left: each state's note. Middle: the ledges, the one playing lit, the last 8 states as a fading trail (oldest left).
+// Right: the chances OUT of the current state as bars beside each ledge (where the chain may go next).
+// in : ln <profile> <chaos> <repeats> <density> <start> <seed> <10 pitches> <rate> | mx <100 weights> |
+//      ph <state> <from> <event> (a step) | cur <state> <from> <event> <playing> (a refresh) | vis <0|1>
+// Draws only on a change, and nothing while the page is hidden (rule 5). Display only: no clicks.
+autowatch = 0;
+inlets = 1;
+outlets = 2; // 0 unused, 1 the version reply
+var BUILD_VERSION = "0.2.15"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("mat_view.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Matacabras folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(1, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+var ACC = [0.85, 0.62, 0.35], ACC_DARK = [0.33, 0.24, 0.13], WHITE = [0.92, 0.93, 0.95], DIMT = [0.56, 0.57, 0.60];
+var LINE = [0.27, 0.28, 0.30], CELL = [0.19, 0.20, 0.22], TXT = [0.84, 0.86, 0.88];
+var NS = 10, NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+var PITCH = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76], W = [], CUR = 0, PLAYING = 0, EV = -1, START = 0, TRAIL = [];
+var shownOn = 1, dirty = false;
+(function () { for (var i = 0; i < NS * NS; i++) W.push(8); })();
+function redraw() { if (shownOn || (typeof VM_ON !== "undefined" && VM_ON)) VMG.redraw(); if (!shownOn) dirty = true; }   // 6 Dec 2026 (Parhelio 0.2.50): record while hidden; VM_ON = the recorder's flag (vm_rewrite), absent un-rewritten
+function ln() {
+    var a = arrayfromargs(arguments);
+    START = a[4] | 0;
+    for (var i = 0; i < NS; i++) PITCH[i] = a[6 + i] | 0;
+    redraw();
+}
+function mx() { var a = arrayfromargs(arguments); for (var i = 0; i < NS * NS && i < a.length; i++) W[i] = +a[i]; redraw(); }
+function ph(s, from, ev) {
+    s = s | 0;
+    if (s < 0) { PLAYING = 0; EV = -1; redraw(); return; }
+    CUR = s; PLAYING = 1; EV = ev | 0;
+    TRAIL.push(s); if (TRAIL.length > 8) TRAIL.shift();
+    redraw();
+}
+function cur(s, from, ev, playing) { if ((s | 0) >= 0) CUR = s | 0; PLAYING = playing ? 1 : 0; EV = ev | 0; redraw(); }
+function vis(x) { shownOn = x ? 1 : 0; if (shownOn && dirty) { dirty = false; VMG.redraw(); } }
+function bang() {}
+function anything() {}
+function noteName(p) { return NAMES[((p % 12) + 12) % 12] + (Math.floor(p / 12) - 2); }
+function col(c, a) { VMG.set_source_rgba(c[0], c[1], c[2], a); }
+function size() { var w = 176, h = 143; try { var s = VM_sz(); if (s && s[0] > 0) { w = s[0]; h = s[1]; } } catch (e) {} return [w, h]; }
+// the chances out of a state, 0-1
+function chances(s) {
+    var t = 0, j, out = [];
+    for (j = 0; j < NS; j++) t += W[s * NS + j];
+    for (j = 0; j < NS; j++) out.push(t > 0 ? W[s * NS + j] / t : 0);
+    return out;
+}
+// the layout (the window draws the same thing bigger: mat_win.js has its own copy of these numbers)
+function geo(w, h) {
+    var rh = h / NS, nx = 0, lx = Math.round(w * 0.17), lw = Math.round(w * 0.52), bx = lx + lw + 6;
+    return {rh: rh, nx: nx, lx: lx, lw: lw, bx: bx, bw: w - bx - 1};
+}
+function rowY(i, h) { return h - (i + 1) * (h / NS); }
+function vm_paint0() {
+    var z = size(), w = z[0], h = z[1], G = geo(w, h), i, ch = chances(CUR), fs = Math.max(7.5, Math.min(9, G.rh * 0.62));
+    VMG.select_font_face("Ableton Sans Medium");
+    VMG.set_font_size(fs);
+    VMG.set_line_width(1);
+    for (i = 0; i < NS; i++) {
+        var y = rowY(i, h), on = i === CUR, ledgeY = y + G.rh * 0.62;
+        col(on ? ACC : DIMT, 1);                           // the note of the state
+        VMG.move_to(G.nx + 1, y + G.rh * 0.5 + fs * 0.36);
+        VMG.show_text(noteName(PITCH[i]));
+        // the ledge: a step that sits further right the higher it is (a cliff); lit = the one playing
+        var x0 = G.lx + (i / (NS - 1)) * G.lw * 0.25, x1 = G.lx + G.lw;
+        col(on ? (PLAYING ? ACC : ACC_DARK) : CELL, 1);
+        VMG.rectangle(x0, ledgeY, x1 - x0, Math.max(2, G.rh * 0.28)); VMG.fill();
+        if (i === START) { col(DIMT, 1); VMG.rectangle(x0 - 4, ledgeY, 2, Math.max(2, G.rh * 0.28)); VMG.fill(); }
+        // the chance of going there next: a bar, the brighter the likelier
+        var bw = Math.max(0, Math.min(1, ch[i] * 2)) * G.bw;
+        col(ACC, 0.35 + 0.65 * Math.min(1, ch[i] * 3));
+        if (bw > 0.5) { VMG.rectangle(G.bx, y + G.rh * 0.25, bw, Math.max(2, G.rh * 0.5)); VMG.fill(); }
+    }
+    // the trail: the last 8 states, oldest faint on the left, the newest on the right
+    if (TRAIL.length) {
+        var tx = function (k) { return G.lx + G.lw * 0.3 + (k + 8 - TRAIL.length) * (G.lw * 0.68 / 7); };
+        var ty = function (s) { return rowY(s, h) + G.rh * 0.62 - 3; };
+        for (i = 1; i < TRAIL.length; i++) {
+            col(WHITE, 0.15 + 0.6 * i / TRAIL.length);
+            VMG.move_to(tx(i - 1), ty(TRAIL[i - 1])); VMG.line_to(tx(i), ty(TRAIL[i])); VMG.stroke();
+        }
+        for (i = 0; i < TRAIL.length; i++) {
+            var last = i === TRAIL.length - 1;
+            col(last ? WHITE : ACC, last ? (PLAYING ? 1 : 0.5) : 0.2 + 0.6 * (i + 1) / TRAIL.length);
+            var r = last ? 3 : 2;
+            VMG.ellipse(tx(i) - r, ty(TRAIL[i]) - r, 2 * r, 2 * r); VMG.fill();
+        }
+    }
+    col(LINE, 1);                                          // the bars' baseline
+    VMG.move_to(G.bx - 0.5, 0); VMG.line_to(G.bx - 0.5, h); VMG.stroke();
+}
+
+
+// ---- vm shim (Mirror device views, family code vm_rewrite.py): records this box's drawing for Mirror ----
+var VM_ON = 0, VM_DEV = 0, VM_NAME = "", VM_OPS = null, VM_LAST = "", VM_DRAW = 1, VM_T = null, VM_PEND = 0, VM_MS = 40,
+    VM_SZC = null, VM_TM = {}, VM_FS = 10, VM_FB = 0, VM_CAP = {butt: 0, round: 1, square: 2}, VM_JOIN = {miter: 0, round: 1, bevel: 2};
+function VM_r(a) { if (VM_OPS) for (var i = 0; i < a.length; i++) VM_OPS.push(typeof a[i] === "number" ? Math.round(a[i] * 1000) / 1000 : a[i]); }
+var VMG = {
+    redraw: function () { if (!VM_DRAW) return; mgraphics.redraw(); if (VM_ON) VM_soon(); },   // a repaint asked for = a recording soon (none from inside a recording)
+    set_source_rgba: function (r, g, b, a) {
+        if (r && r.length) { a = r[3]; b = r[2]; g = r[1]; r = r[0]; }   // a colour given as one array
+        VM_r([1, r, g, b, a === undefined ? 1 : a]); if (VM_DRAW) mgraphics.set_source_rgba(r, g, b, a === undefined ? 1 : a);
+    },
+    set_source_rgb: function (r, g, b) { VM_r([1, r, g, b, 1]); if (VM_DRAW) mgraphics.set_source_rgb(r, g, b); },
+    set_line_width: function (w) { VM_r([2, w]); if (VM_DRAW) mgraphics.set_line_width(w); },
+    move_to: function (x, y) { VM_r([3, x, y]); if (VM_DRAW) mgraphics.move_to(x, y); },
+    line_to: function (x, y) { VM_r([4, x, y]); if (VM_DRAW) mgraphics.line_to(x, y); },
+    curve_to: function (a, b, c, d, e, f) { VM_r([5, a, b, c, d, e, f]); if (VM_DRAW) mgraphics.curve_to(a, b, c, d, e, f); },
+    rectangle: function (x, y, w, h) { VM_r([6, x, y, w, h]); if (VM_DRAW) mgraphics.rectangle(x, y, w, h); },
+    rectangle_rounded: function (x, y, w, h, rx, ry) { VM_r([7, x, y, w, h, rx, ry === undefined ? rx : ry]); if (VM_DRAW) mgraphics.rectangle_rounded(x, y, w, h, rx, ry === undefined ? rx : ry); },
+    ellipse: function (x, y, w, h) { VM_r([8, x, y, w, h]); if (VM_DRAW) mgraphics.ellipse(x, y, w, h); },
+    arc: function (x, y, r, a0, a1) { VM_r([9, x, y, r, a0, a1]); if (VM_DRAW) mgraphics.arc(x, y, r, a0, a1); },
+    fill: function () { VM_r([10]); if (VM_DRAW) mgraphics.fill(); },
+    stroke: function () { VM_r([11]); if (VM_DRAW) mgraphics.stroke(); },
+    fill_preserve: function () { VM_r([19]); if (VM_DRAW) mgraphics.fill_preserve(); },
+    stroke_preserve: function () { VM_r([20]); if (VM_DRAW) mgraphics.stroke_preserve(); },
+    set_font_size: function (s) { VM_FS = Number(s) || VM_FS; VM_r([12, s]); if (VM_DRAW) mgraphics.set_font_size(s); },
+    select_font_face: function (f) { VM_FB = /bold/i.test(String(f)) ? 1 : 0; VM_r([13, VM_FB]); if (VM_DRAW) mgraphics.select_font_face(f); },
+    text_measure: function (t) {                // recorder 3: outside Max's paint text_measure fails: the width measured on screen, else a guess
+        var k = VM_FS + "|" + VM_FB + "|" + t, r;
+        if (VM_DRAW) { r = mgraphics.text_measure(t); if (r && r.length) VM_TM[k] = [r[0], r[1]]; return r; }
+        return VM_TM[k] || [String(t).length * VM_FS * (VM_FB ? 0.6 : 0.55), VM_FS];
+    },
+    text_path: function (t) { VM_r([14, String(t)]); if (VM_DRAW) mgraphics.text_path(t); },
+    show_text: function (t) { VM_r([14, String(t), 10]); if (VM_DRAW) mgraphics.show_text(t); },   // recorded as text_path + fill: the same picture
+    scale: function (x, y) { VM_r([15, x, y]); if (VM_DRAW) mgraphics.scale(x, y); },
+    translate: function (x, y) { VM_r([16, x, y]); if (VM_DRAW) mgraphics.translate(x, y); },
+    set_line_cap: function (c) { VM_r([17, VM_CAP[c] || 0]); if (VM_DRAW) mgraphics.set_line_cap(c); },
+    set_line_join: function (j) { VM_r([18, VM_JOIN[j] || 0]); if (VM_DRAW) mgraphics.set_line_join(j); }
+};
+function VM_sz() {                              // recorder 3: mgraphics.size, kept from Max's own paint for the recording (outside it Max reports none)
+    var s = null;
+    if (VM_DRAW) { try { s = mgraphics.size; } catch (e) {} if (s && s[0] > 0) { VM_SZC = [s[0], s[1]]; return s; } }
+    if (VM_SZC) return [VM_SZC[0], VM_SZC[1]];   // recorder 3.1 (Bora chat 3 Dec): Max reporting no size (a mouse message to a display never drawn) = the kept size
+    return VM_DRAW ? s : [0, 0];
+}
+function VM_size() { var s = VM_sz(); return (s && s[0] > 0) ? [s[0], s[1]] : [0, 0]; }
+function vmon(on, dev, name, w, h) {             // the adapter: a Mirror shows this box (on 1, the device's id, the box's varname, its size from the layout table) or not
+    VM_ON = Number(on) ? 1 : 0; if (dev !== undefined) VM_DEV = dev | 0; if (name !== undefined) VM_NAME = String(name); VM_LAST = "";
+    if (!VM_SZC && Number(w) > 0 && Number(h) > 0) VM_SZC = [Number(w), Number(h)];   // recorder 3: a display never painted yet has a size
+    if (VM_ON) VM_soon(); else if (VM_T) { VM_T.cancel(); VM_PEND = 0; }
+}
+function VM_soon() {                             // at most one recording every VM_MS; the last change always gets one
+    if (VM_PEND) return;
+    if (!VM_T) VM_T = new Task(VM_rec, this);
+    VM_PEND = 1; VM_T.schedule(VM_MS);
+}
+function VM_rec() {                              // paint() once more, recorded and not drawn (visible on the device or not)
+    VM_PEND = 0;
+    if (!VM_ON) return;
+    var ops = [], z, key;
+    VM_OPS = ops; VM_DRAW = 0;
+    z = VM_size();                               // recorder 3: from the on-screen paint / the adapter (Max reports none here)
+    try { vm_paint0(); } catch (e) { VM_OPS = null; VM_DRAW = 1; return; } finally { VM_OPS = null; VM_DRAW = 1; }
+    key = z.join(",") + ":" + ops.join(",");
+    if (key === VM_LAST || !VM_DEV || !VM_NAME || !(z[0] > 0 && z[1] > 0)) return;   // the name comes from the adapter (a script may have its own "box"); no size = nothing sent
+    VM_LAST = key;
+    messnamed("thopa_vpush_srf", ["dvp", VM_DEV, VM_NAME, z[0], z[1]].concat(ops));
+}
+function vmouse(ev, x, y, shift) {               // Mirror's mouse on this box (x, y 0-1): this script's own handlers
+    var z = VM_size(), px = Number(x) * z[0], py = Number(y) * z[1], sh = Number(shift) ? 1 : 0, e = String(ev);
+    if (e === "c" && typeof onclick === "function") onclick(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "d" && typeof ondrag === "function") ondrag(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "u" && typeof ondrag === "function") ondrag(px, py, 0, 0, sh, 0, 0, 0);
+    else if (e === "k" && typeof ondblclick === "function") ondblclick(px, py, 1, 0, sh, 0, 0, 0);
+}
+function paint() { VM_sz(); vm_paint0(); }     // on screen: exactly as before (the size kept for the recording, recorder 3)
+function notifydeleted() {                       // family rule 7: no Task fires after the device is gone
+    VM_ON = 0; if (VM_T) { try { VM_T.cancel(); VM_T.freepeer(); } catch (e) {} VM_T = null; }
+    if (typeof vm_nd0 === "function") vm_nd0();
+}
+// ---- end vm shim ----
+</script><script id='view_ustat' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// mat_ustat.js (jsui) - Matacabras's User table status on the MATRIX page (0.2.0, P7). (c) thopa 2026. All rights
+// reserved. ES5 only. (0.2.8: the idle heading "user table" is the page's label, so it is not drawn again here.) Two lines: what the User table holds / what the last learn did ("clip learned", "31 moves";
+// "no clip", "pick a MIDI clip"), the first in the accent while learning, else text white (label grey for a failure); each trimmed
+// with "." to its box (it measures itself). Redraws only when the text changes. View only.
+// in : us <learning 0|1> <line 1 ...> | <line 2 ...> (from the engine's view outlet; every other message is ignored)
+autowatch = 0;
+inlets = 1;
+outlets = 1; // 0 the version reply
+var BUILD_VERSION = "0.2.15"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("mat_ustat.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Matacabras folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(0, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+
+var DIM = [0.56, 0.57, 0.60], TXT = [0.84, 0.86, 0.88], ACC = [0.85, 0.62, 0.35];
+var L1 = "", L2 = "", ON = 0;
+
+function us() {
+    var a = arrayfromargs(arguments), on = a.shift() ? 1 : 0, s = a.join(" "), i = s.indexOf(" | "), l1, l2;
+    if (i < 0) { i = s.indexOf("|"); l1 = i < 0 ? s : s.slice(0, i); l2 = i < 0 ? "" : s.slice(i + 1); }
+    else { l1 = s.slice(0, i); l2 = s.slice(i + 3); }
+    l1 = l1.replace(/^\s+|\s+$/g, ""); l2 = l2.replace(/^\s+|\s+$/g, "");
+    if (l1 !== L1 || l2 !== L2 || on !== ON) { L1 = l1; L2 = l2; ON = on; VMG.redraw(); }
+}
+function anything() {}
+function size() {
+    var w = 96, h = 69;
+    try { var s = VM_sz(); if (s && s[0] > 0) { w = s[0]; h = s[1]; } } catch (e) {}
+    return [w, h];
+}
+function fit(t, w) {
+    var ext = VMG.text_measure(t);
+    while (t.length > 1 && ext[0] > w - 2) { t = t.slice(0, -2) + "."; ext = VMG.text_measure(t); }
+    return t;
+}
+function line(t, y, c) {
+    VMG.set_source_rgba(c[0], c[1], c[2], 1);
+    VMG.move_to(1, y);
+    VMG.text_path(t);
+    VMG.fill();
+}
+function vm_paint0() {
+    var z = size(), t1 = L1 || "user table", t2 = L2;
+    if (t1 === "user table") { t1 = t2; t2 = ""; }        // 0.2.8 (oc-layout 6 Dec): the page's label says "user table" already
+    VMG.select_font_face("Ableton Sans Medium");
+    VMG.set_font_size(9);
+    line(fit(t1, z[0]), 12, ON ? ACC : (/fail|too few|no clip|not MIDI|no notes/.test(t1) ? DIM : TXT));
+    VMG.set_font_size(8.5);
+    if (t2) line(fit(t2, z[0]), 26, DIM);
+    VMG.set_font_size(8);                           // where to edit it (rule 19: findable)
+    if (z[1] >= 60) { line(fit("edit: window", z[0]), 43, DIM); line(fit("or hold a state", z[0]), 54, DIM); line(fit("pad on Push", z[0]), 65, DIM); }
+}
+
+
+// ---- vm shim (Mirror device views, family code vm_rewrite.py): records this box's drawing for Mirror ----
+var VM_ON = 0, VM_DEV = 0, VM_NAME = "", VM_OPS = null, VM_LAST = "", VM_DRAW = 1, VM_T = null, VM_PEND = 0, VM_MS = 40,
+    VM_SZC = null, VM_TM = {}, VM_FS = 10, VM_FB = 0, VM_CAP = {butt: 0, round: 1, square: 2}, VM_JOIN = {miter: 0, round: 1, bevel: 2};
+function VM_r(a) { if (VM_OPS) for (var i = 0; i < a.length; i++) VM_OPS.push(typeof a[i] === "number" ? Math.round(a[i] * 1000) / 1000 : a[i]); }
+var VMG = {
+    redraw: function () { if (!VM_DRAW) return; mgraphics.redraw(); if (VM_ON) VM_soon(); },   // a repaint asked for = a recording soon (none from inside a recording)
+    set_source_rgba: function (r, g, b, a) {
+        if (r && r.length) { a = r[3]; b = r[2]; g = r[1]; r = r[0]; }   // a colour given as one array
+        VM_r([1, r, g, b, a === undefined ? 1 : a]); if (VM_DRAW) mgraphics.set_source_rgba(r, g, b, a === undefined ? 1 : a);
+    },
+    set_source_rgb: function (r, g, b) { VM_r([1, r, g, b, 1]); if (VM_DRAW) mgraphics.set_source_rgb(r, g, b); },
+    set_line_width: function (w) { VM_r([2, w]); if (VM_DRAW) mgraphics.set_line_width(w); },
+    move_to: function (x, y) { VM_r([3, x, y]); if (VM_DRAW) mgraphics.move_to(x, y); },
+    line_to: function (x, y) { VM_r([4, x, y]); if (VM_DRAW) mgraphics.line_to(x, y); },
+    curve_to: function (a, b, c, d, e, f) { VM_r([5, a, b, c, d, e, f]); if (VM_DRAW) mgraphics.curve_to(a, b, c, d, e, f); },
+    rectangle: function (x, y, w, h) { VM_r([6, x, y, w, h]); if (VM_DRAW) mgraphics.rectangle(x, y, w, h); },
+    rectangle_rounded: function (x, y, w, h, rx, ry) { VM_r([7, x, y, w, h, rx, ry === undefined ? rx : ry]); if (VM_DRAW) mgraphics.rectangle_rounded(x, y, w, h, rx, ry === undefined ? rx : ry); },
+    ellipse: function (x, y, w, h) { VM_r([8, x, y, w, h]); if (VM_DRAW) mgraphics.ellipse(x, y, w, h); },
+    arc: function (x, y, r, a0, a1) { VM_r([9, x, y, r, a0, a1]); if (VM_DRAW) mgraphics.arc(x, y, r, a0, a1); },
+    fill: function () { VM_r([10]); if (VM_DRAW) mgraphics.fill(); },
+    stroke: function () { VM_r([11]); if (VM_DRAW) mgraphics.stroke(); },
+    fill_preserve: function () { VM_r([19]); if (VM_DRAW) mgraphics.fill_preserve(); },
+    stroke_preserve: function () { VM_r([20]); if (VM_DRAW) mgraphics.stroke_preserve(); },
+    set_font_size: function (s) { VM_FS = Number(s) || VM_FS; VM_r([12, s]); if (VM_DRAW) mgraphics.set_font_size(s); },
+    select_font_face: function (f) { VM_FB = /bold/i.test(String(f)) ? 1 : 0; VM_r([13, VM_FB]); if (VM_DRAW) mgraphics.select_font_face(f); },
+    text_measure: function (t) {                // recorder 3: outside Max's paint text_measure fails: the width measured on screen, else a guess
+        var k = VM_FS + "|" + VM_FB + "|" + t, r;
+        if (VM_DRAW) { r = mgraphics.text_measure(t); if (r && r.length) VM_TM[k] = [r[0], r[1]]; return r; }
+        return VM_TM[k] || [String(t).length * VM_FS * (VM_FB ? 0.6 : 0.55), VM_FS];
+    },
+    text_path: function (t) { VM_r([14, String(t)]); if (VM_DRAW) mgraphics.text_path(t); },
+    show_text: function (t) { VM_r([14, String(t), 10]); if (VM_DRAW) mgraphics.show_text(t); },   // recorded as text_path + fill: the same picture
+    scale: function (x, y) { VM_r([15, x, y]); if (VM_DRAW) mgraphics.scale(x, y); },
+    translate: function (x, y) { VM_r([16, x, y]); if (VM_DRAW) mgraphics.translate(x, y); },
+    set_line_cap: function (c) { VM_r([17, VM_CAP[c] || 0]); if (VM_DRAW) mgraphics.set_line_cap(c); },
+    set_line_join: function (j) { VM_r([18, VM_JOIN[j] || 0]); if (VM_DRAW) mgraphics.set_line_join(j); }
+};
+function VM_sz() {                              // recorder 3: mgraphics.size, kept from Max's own paint for the recording (outside it Max reports none)
+    var s = null;
+    if (VM_DRAW) { try { s = mgraphics.size; } catch (e) {} if (s && s[0] > 0) { VM_SZC = [s[0], s[1]]; return s; } }
+    if (VM_SZC) return [VM_SZC[0], VM_SZC[1]];   // recorder 3.1 (Bora chat 3 Dec): Max reporting no size (a mouse message to a display never drawn) = the kept size
+    return VM_DRAW ? s : [0, 0];
+}
+function VM_size() { var s = VM_sz(); return (s && s[0] > 0) ? [s[0], s[1]] : [0, 0]; }
+function vmon(on, dev, name, w, h) {             // the adapter: a Mirror shows this box (on 1, the device's id, the box's varname, its size from the layout table) or not
+    VM_ON = Number(on) ? 1 : 0; if (dev !== undefined) VM_DEV = dev | 0; if (name !== undefined) VM_NAME = String(name); VM_LAST = "";
+    if (!VM_SZC && Number(w) > 0 && Number(h) > 0) VM_SZC = [Number(w), Number(h)];   // recorder 3: a display never painted yet has a size
+    if (VM_ON) VM_soon(); else if (VM_T) { VM_T.cancel(); VM_PEND = 0; }
+}
+function VM_soon() {                             // at most one recording every VM_MS; the last change always gets one
+    if (VM_PEND) return;
+    if (!VM_T) VM_T = new Task(VM_rec, this);
+    VM_PEND = 1; VM_T.schedule(VM_MS);
+}
+function VM_rec() {                              // paint() once more, recorded and not drawn (visible on the device or not)
+    VM_PEND = 0;
+    if (!VM_ON) return;
+    var ops = [], z, key;
+    VM_OPS = ops; VM_DRAW = 0;
+    z = VM_size();                               // recorder 3: from the on-screen paint / the adapter (Max reports none here)
+    try { vm_paint0(); } catch (e) { VM_OPS = null; VM_DRAW = 1; return; } finally { VM_OPS = null; VM_DRAW = 1; }
+    key = z.join(",") + ":" + ops.join(",");
+    if (key === VM_LAST || !VM_DEV || !VM_NAME || !(z[0] > 0 && z[1] > 0)) return;   // the name comes from the adapter (a script may have its own "box"); no size = nothing sent
+    VM_LAST = key;
+    messnamed("thopa_vpush_srf", ["dvp", VM_DEV, VM_NAME, z[0], z[1]].concat(ops));
+}
+function vmouse(ev, x, y, shift) {               // Mirror's mouse on this box (x, y 0-1): this script's own handlers
+    var z = VM_size(), px = Number(x) * z[0], py = Number(y) * z[1], sh = Number(shift) ? 1 : 0, e = String(ev);
+    if (e === "c" && typeof onclick === "function") onclick(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "d" && typeof ondrag === "function") ondrag(px, py, 1, 0, sh, 0, 0, 0);
+    else if (e === "u" && typeof ondrag === "function") ondrag(px, py, 0, 0, sh, 0, 0, 0);
+    else if (e === "k" && typeof ondblclick === "function") ondblclick(px, py, 1, 0, sh, 0, 0, 0);
+}
+function paint() { VM_sz(); vm_paint0(); }     // on screen: exactly as before (the size kept for the recording, recorder 3)
+function notifydeleted() {                       // family rule 7: no Task fires after the device is gone
+    VM_ON = 0; if (VM_T) { try { VM_T.cancel(); VM_T.freepeer(); } catch (e) {} VM_T = null; }
+    if (typeof vm_nd0 === "function") vm_nd0();
+}
+// ---- end vm shim ----
+</script><script>var EXPORTS=["p", "init", "bang", "pos", "res", "tempo", "playst", "wset", "wcell", "wjump", "wlearn", "uclear", "dice", "roll", "rollMode", "initall", "padundo", "padredo", "pad", "padhold", "padup", "padshift", "paddel", "padoct", "padrnd", "padscene", "padscenehold", "slot", "replay", "newseed", "nin", "edsync", "wask", "rndseed", "wd", "matCycle", "userSet", "userCopy", "P", "DEFAULTS", "DEV_SLOT_IDS", "MAT_UMAX"];var META={"prof": {"name": "Profile", "cls": "live.menu", "enum": ["Stable", "Steps", "Jazz", "Glacial", "Drone", "User"], "mn": 0, "mx": 5, "unit": null, "units": null, "init": 0, "info": "Profile (Stable, Steps, Jazz, Glacial, Drone, User): which state tends to go where. Stable falls back to the root and the 5th, Steps walks up and down by one, Jazz pulls to the 7th and resolves, Glacial stays and creeps, Drone barely moves. User = your own table, learned from notes or a clip (MATRIX page) or edited. MATRIX shows the whole table. On Push: row 3."}, "chaos": {"name": "Chaos", "cls": "live.numbox", "enum": null, "mn": 0, "mx": 100, "unit": 5, "units": null, "init": 0, "info": "Chaos (0-100 %): flattens the profile's chances towards pure random. 0 = the profile as it is, 100 = every state as likely as any other. On Push: row 4 in eighths."}, "rate": {"name": "Rate", "cls": "live.menu", "enum": ["1/1", "1/2", "1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"], "mn": 0, "mx": 7, "unit": null, "units": null, "init": 5, "info": "Rate (1/1 to 1/32, T = triplet): how often the chain jumps (one step = one note or rest). On Push: Shift + row 4."}, "rep": {"name": "Repeats", "cls": "live.menu", "enum": ["retrigger", "tie", "changes only"], "mn": 0, "mx": 2, "unit": null, "units": null, "init": 0, "info": "Repeats: what a step that lands on the same note does. retrigger = a new note every step; tie = the note is held on; changes only = only a new note sounds. On Push: row 8 pad 3 steps through them."}, "dens": {"name": "Density", "cls": "live.numbox", "enum": null, "mn": 0, "mx": 100, "unit": 5, "units": null, "init": 100, "info": "Density (0-100 %): the chance a step sounds. The chain moves on every step either way, so the line is the same, only sparser. On Push: row 5 in eighths."}, "start": {"name": "Start State", "cls": "live.menu", "enum": ["deg 1", "deg 2", "deg 3", "deg 4", "deg 5", "deg 6", "deg 7", "deg 8", "deg 9", "deg 10"], "mn": 0, "mx": 9, "unit": null, "units": null, "init": 0, "info": "Start State (deg 1-10): where the line starts on replay, on transport start and on Reset Every. deg 1 = the root; with a 7-note scale deg 8 = the octave."}, "seed": {"name": "Seed", "cls": "live.numbox", "enum": null, "mn": 0, "mx": 65535, "unit": 0, "units": null, "init": 1, "info": "Seed (0-65535): the number the chain's chances are drawn from. The same Seed, Start State and settings give the same line, always. A new Seed starts the line again from the Start State. new = another Seed."}, "gate": {"name": "Gate", "cls": "live.numbox", "enum": null, "mn": 5, "mx": 100, "unit": 5, "units": null, "init": 50, "info": "Gate (5-100 %): how long each note lasts, as a share of the step. A tie holds its note whatever the Gate."}, "vel": {"name": "Velocity", "cls": "live.numbox", "enum": null, "mn": 1, "mx": 127, "unit": 0, "units": null, "init": 100, "info": "Velocity (1-127): how hard the notes play."}, "acc": {"name": "Accent", "cls": "live.numbox", "enum": null, "mn": 0, "mx": 40, "unit": 9, "units": "+%d vel", "init": 0, "info": "Accent (0-40): added to Velocity when the chain leaps 3 states or more. 0 = every note at Velocity."}, "swing": {"name": "Swing", "cls": "live.numbox", "enum": null, "mn": 50, "mx": 75, "unit": 5, "units": null, "init": 50, "info": "Swing (50-75 %): 50 = straight. Higher = every second step lands later (66 = triplet feel)."}, "reset": {"name": "Reset Every", "cls": "live.menu", "enum": ["off", "1 bar", "2 bars", "4 bars", "8 bars", "16 bars"], "mn": 0, "mx": 5, "unit": null, "units": null, "init": 0, "info": "Reset Every (off, 1-16 bars): on this bar line the line starts again from the Start State with the same Seed (a loop). off = the chain runs on."}, "oct": {"name": "Octave", "cls": "live.numbox", "enum": null, "mn": -3, "mx": 3, "unit": 9, "units": "%d oct", "init": 0, "info": "Octave (-3 to +3): moves the whole line by octaves (0 = C3 for root C). On Push: Shift + row 5, or Octave up / down."}, "trans": {"name": "Transpose", "cls": "live.numbox", "enum": null, "mn": -7, "mx": 7, "unit": 9, "units": "%d deg", "init": 0, "info": "Transpose (-7 to +7 degrees): moves the line along the scale before the notes are chosen, so the states reach other degrees (+2 = state 1 plays the 3rd)."}, "root": {"name": "Root", "cls": "live.menu", "enum": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"], "mn": 0, "mx": 11, "unit": null, "units": null, "init": 0, "info": "Root (C to B): the note state 1 plays (Octave 0 = C3 for C). Not used while Scale is Live (the Set's root is)."}, "scale": {"name": "Scale", "cls": "live.menu", "enum": ["chromatic", "major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harm minor", "pent major", "pent minor", "whole tone", "Live"], "mn": 0, "mx": 11, "unit": null, "units": null, "init": 1, "info": "Scale (chromatic, major, minor, the modes, pentatonics, whole tone, Live): the notes the ten states are degrees of. State 1 is the Root; with a 7-note scale state 8 is the octave, 9 the 9th, 10 the 10th. Live = the Set's own scale and root (chromatic while the Set's scale is off)."}, "cbars": {"name": "Clip Bars", "cls": "live.numbox", "enum": null, "mn": 1, "mx": 32, "unit": 9, "units": "%d bars", "init": 4, "info": "Clip Bars (1-32 bars): how long the clip Print writes is. Not stored in the slots."}, "ramt": {"name": "Rnd Amount", "cls": "live.numbox", "enum": null, "mn": 0, "mx": 100, "unit": 5, "units": null, "init": 30, "info": "Random amount (0-100 %): how far vary and drift move the numbers, and how likely a menu changes."}, "pat": {"name": "Pattern", "cls": "live.numbox", "enum": null, "mn": 1, "mx": 8, "unit": 9, "units": "P%d", "init": 1, "info": "Pattern: the slot recalled last (1-8). Automate or MIDI-map it to recall slots; empty slots are ignored."}, "chon": {"name": "Chain On", "cls": "live.text", "enum": ["off", "on"], "mn": 0, "mx": 1, "unit": null, "units": null, "init": 0, "info": "Chain on: steps through your stored slots From..To on its own, on the beat grid."}, "chev": {"name": "Chain Every", "cls": "live.menu", "enum": ["1 bt", "2 bt", "1 bar", "2 bar", "4 bar", "8 bar"], "mn": 0, "mx": 5, "unit": null, "units": null, "init": 3, "info": "Chain every: how often the chain moves to the next slot, 1 beat to 8 bars."}, "chdir": {"name": "Chain Dir", "cls": "live.menu", "enum": ["fwd", "bwd", "ping", "rnd"], "mn": 0, "mx": 3, "unit": null, "units": null, "init": 0, "info": "Chain direction: fwd, bwd, ping (back and forth) or rnd. Empty slots are skipped."}, "chfrom": {"name": "Chain From", "cls": "live.numbox", "enum": null, "mn": 1, "mx": 8, "unit": 9, "units": "P%d", "init": 1, "info": "Chain from: the first slot of the chain."}, "chto": {"name": "Chain To", "cls": "live.numbox", "enum": null, "mn": 1, "mx": 8, "unit": 9, "units": "P%d", "init": 8, "info": "Chain to: the last slot the chain plays before it goes back to From."}, "chmorph": {"name": "Chain Morph", "cls": "live.numbox", "enum": null, "mn": 0, "mx": 100, "unit": 5, "units": null, "init": 0, "info": "Morph: 0 % jumps. Higher values glide the numbers to the next slot over that % of the Every interval; menus and switches change at the start. Turning a knob during a glide takes it out."}, "rmode": {"name": "Rnd Mode", "cls": "live.tab", "enum": ["new", "vary", "drift"], "mn": 0, "mx": 2, "unit": null, "units": null, "init": 1, "info": "Random mode: new = every control anywhere in its random range; vary = around the slot stored or recalled last (press again: another variation of the same slot); drift = from where it is now (each press moves further)."}};var SECT=[{"id": "play", "vars": ["prof", "chaos", "rate", "rep", "dens", "start", "seed"]}, {"id": "sound", "vars": ["gate", "swing", "reset", "vel", "acc", "oct", "trans", "root", "scale"]}, {"id": "slots", "vars": ["chev", "chfrom", "chto", "chdir", "chmorph", "pat", "chon"]}];var TXT={"dice": "Random: roll Profile, Chaos (0-60 %), Density (60-100 %) and Start State as Rnd Mode (SLOTS page) says, as far as the amount beside it. Never Seed, Root, Scale or Rate. One undo step. On Push: Shift + tap Select; Shift + hold Select = the Random page.", "initbtn": "Init: every setting back to its default in one undo step (Seed 1 included). The stored slots stay. On Push: Shift + Delete + any pad.", "replaybtn": "replay: the line starts again from the Start State with the same Seed, so it plays the identical line again (on its next step). Transport start does the same. On Push: row 8 pad 1.", "newbtn": "new: another Seed and another Start State, so another line, from its next step (one undo step). On Push: row 8 pad 2.", "learn": "learn notes: while on, every note you play into the device is counted as a move from the note before (as states of the Scale, Root, Octave and Transpose now) and you hear it. Off = the moves become the User table and Profile goes to User (one undo step). Fewer than two notes = nothing changes.", "uclearbtn": "clear: the User table back to every move equal (8 everywhere, as Chaos 100). One undo step. The factory profiles are never changed."};
+var ENGINE_SRC = document.getElementById('engine').textContent;
+var RD = Date, THIS = {}, LAST_POST = '';
+var tasksAll = [];
+function TaskStub(fn, self) { var id = null; this.schedule = function (ms) { clearTimeout(id); id = setTimeout(function () { fn.call(self); }, ms || 0); };
+  this.cancel = function () { clearTimeout(id); }; this.repeat = function () {}; this.freepeer = function () { clearTimeout(id); }; }
+function outletStub(n) { var a = Array.prototype.slice.call(arguments, 1); if (a.length === 1 && Array.isArray(a[0])) a = a[0]; route(n, a); }
+function postStub(s) { s = Array.prototype.slice.call(arguments).join(' ').replace(/\s+$/, ''); LAST_POST = s; var el = document.getElementById('status'); if (el) el.textContent = s; }
+var E = null;
+THIS.patcher = { getnamed: function (n) { return {
+  getvalueof: function () { return E.P[n]; },
+  message: function (ty, v) { E.P[n] = v; E.p(n, v); uiSet(n, v); } }; } };
+E = (new Function('outlet', 'Task', 'post', 'arrayfromargs', 'messnamed', 'Date',
+  'var autowatch, inlets, outlets;\n' + ENGINE_SRC + '\nreturn {' + EXPORTS.map(function (k) { return k + ':' + k; }).join(',') + '};')).call(THIS,
+  outletStub, TaskStub, postStub, function (a) { return Array.prototype.slice.call(a); }, function () {}, { now: function () { return RD.now(); } });
+for (var dk in E.DEFAULTS) E.p(dk, E.DEFAULTS[dk][0]);     // Live's instantiation burst, before init
+E.p('seeded', 1);
+E.init.call(THIS);
+
+// ---- the device's own view scripts, run unchanged on canvases (an mgraphics shim) ----
+var DPR = Math.min(2, window.devicePixelRatio || 1);
+var VIEW = {};
+function makeView(id, srcId, cvId, w, h, scale) {
+  var cv = document.getElementById(cvId), ctx = cv.getContext('2d');
+  cv.width = Math.round(w * scale * DPR); cv.height = Math.round(h * scale * DPR);
+  cv.style.width = Math.round(w * scale) + 'px'; cv.style.height = Math.round(h * scale) + 'px';
+  var V = { id: id, cv: cv, ctx: ctx, w: w, h: h, scale: scale, dirty: true, fn: null }, cx = 0, cy = 0, fs = 10, pend = null, fb = false;
+  function col(r, g, b, a) { var s = 'rgba(' + Math.round(r * 255) + ',' + Math.round(g * 255) + ',' + Math.round(b * 255) + ',' + (a === undefined ? 1 : a) + ')'; ctx.fillStyle = s; ctx.strokeStyle = s; }
+  function font() { ctx.font = fs + 'px system-ui, -apple-system, "Segoe UI", sans-serif'; }
+  var mg = { size: [w, h], relative_coords: 0, autofill: 0, init: function () {},
+    redraw: function () { V.dirty = true; drawSoon(); },
+    set_source_rgba: function (r, g, b, a) { col(r, g, b, a); }, set_source_rgb: function (r, g, b) { col(r, g, b, 1); },
+    set_line_width: function (x) { ctx.lineWidth = x; }, set_line_cap: function () {}, set_line_join: function () {},
+    move_to: function (x, y) { cx = x; cy = y; ctx.moveTo(x, y); }, line_to: function (x, y) { ctx.lineTo(x, y); },
+    curve_to: function (a, b, c, d, e, f) { ctx.bezierCurveTo(a, b, c, d, e, f); },
+    rectangle: function (x, y, ww, hh) { ctx.rect(x, y, ww, hh); },
+    rectangle_rounded: function (x, y, ww, hh) { ctx.rect(x, y, ww, hh); },
+    ellipse: function (x, y, ww, hh) { ctx.moveTo(x + ww, y + hh / 2); ctx.ellipse(x + ww / 2, y + hh / 2, ww / 2, hh / 2, 0, 0, 6.2831853); },
+    arc: function (x, y, r, a0, a1) { ctx.arc(x, y, r, a0, a1); },
+    fill: function () { if (pend) { font(); ctx.fillText(pend.t, pend.x, pend.y); pend = null; } else ctx.fill(); ctx.beginPath(); },
+    stroke: function () { ctx.stroke(); ctx.beginPath(); },
+    fill_preserve: function () { ctx.fill(); }, stroke_preserve: function () { ctx.stroke(); },
+    select_font_face: function (f) { fb = /bold/i.test(String(f)); }, set_font_size: function (s) { fs = +s || fs; },
+    show_text: function (t) { font(); ctx.fillText(String(t), cx, cy); },
+    text_path: function (t) { pend = { t: String(t), x: cx, y: cy }; },
+    text_measure: function (t) { font(); return [ctx.measureText(String(t)).width, fs]; },
+    scale: function (x, y) { ctx.scale(x, y); }, translate: function (x, y) { ctx.translate(x, y); } };
+  var src = document.getElementById(srcId).textContent;
+  V.fn = (new Function('mgraphics', 'arrayfromargs', 'post', 'outlet', 'Task', 'messnamed',
+    'var autowatch, inlets, outlets;\n' + src + '\nreturn {ln: typeof ln === "function" ? ln : null, mx: typeof mx === "function" ? mx : null, ph: typeof ph === "function" ? ph : null,' +
+    ' cur: typeof cur === "function" ? cur : null, us: typeof us === "function" ? us : null, paint: paint};'))(
+    mg, function (a) { return Array.prototype.slice.call(a); }, function () {}, function () {}, TaskStub, function () {});
+  V.paint = function () {
+    ctx.setTransform(scale * DPR, 0, 0, scale * DPR, 0, 0);
+    ctx.fillStyle = '#1c1d20'; ctx.fillRect(0, 0, w, h); ctx.beginPath();
+    ctx.textBaseline = 'alphabetic'; V.fn.paint(); V.dirty = false;
+  };
+  VIEW[id] = V; return V;
+}
+var dq = false;
+function drawSoon() { if (dq) return; dq = true; requestAnimationFrame(function () { dq = false; for (var k in VIEW) if (VIEW[k].dirty) VIEW[k].paint(); }); }
+// ---- audio: a small synth (saw + triangle one octave down, a low-pass that closes) ----
+var AC = null, master = null, voices = {}, playing = false, w0 = 0, songAt0 = 0, bpm = 120, clock = null, noteLog = [], READY = false;
+function audio() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = 0.2; master.connect(AC.destination);
+}
+function songNow() { return songAt0 + (performance.now() - w0) * bpm * 8 / 1000; }           // 480 ticks per quarter
+function atTime(target) { return Math.max(AC.currentTime, AC.currentTime + (target - songNow()) / (bpm * 8)); }
+function noteOn(at, n, v) {
+  var o = AC.createOscillator(), o2 = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), fr = 440 * Math.pow(2, (n - 69) / 12);
+  o.type = 'sawtooth'; o.frequency.value = fr; o2.type = 'triangle'; o2.frequency.value = fr / 2;
+  f.type = 'lowpass'; f.Q.value = 3; f.frequency.setValueAtTime(700 + v * 22, at); f.frequency.exponentialRampToValueAtTime(380, at + 0.3);
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v / 127, at + 0.004);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(master); o.start(at); o2.start(at);
+  (voices[n] = voices[n] || []).push({ o: o, o2: o2, g: g });
+}
+function noteOff(at, n) {
+  var l = voices[n]; if (!l || !l.length) return;
+  var v = l.shift(); v.g.gain.setValueAtTime(v.g.gain.value, at); v.g.gain.linearRampToValueAtTime(0, at + 0.04); v.o.stop(at + 0.06); v.o2.stop(at + 0.06);
+}
+function allOffNow() {
+  if (!AC) return;
+  var t = AC.currentTime;
+  for (var n in voices) while (voices[n].length) { var v = voices[n].shift(); try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(0, t); v.o.stop(t + 0.02); v.o2.stop(t + 0.02); } catch (e) {} }
+}
+// ---- the engine's outlets: 0 raw bytes now, 1 the views + window, 4 the pads, 6 the scheduler (target ticks, status, pitch, velocity) ----
+var bytes0 = [], MX = [], UX = [], PADS = { cells: [], labs: [], rows: [], mode: 0 }, WS = null;
+function route(n, a) {
+  if (n === 6) {
+    if (a[0] === 'clear') { allOffNow(); return; }
+    if (typeof a[0] !== 'number') return;
+    var st = a[1] & 0xF0;
+    if (st === 0x90 && a[3] > 0) noteLog.push([Math.round(a[0] * 10000) / 10000, a[2], a[3]]);
+    if (!AC) return;
+    var at = atTime(a[0]);
+    if (st === 0x90 && a[3] > 0) noteOn(at, a[2], a[3]); else if (st === 0x80 || st === 0x90) noteOff(at, a[2]);
+    return;
+  }
+  if (n === 0) {                         // immediate bytes: a note-off now, or "all notes off" (CC 123)
+    var b = a[0];
+    if (b >= 0x80) bytes0 = [b]; else bytes0.push(b);
+    if (bytes0.length === 3) {
+      var s0 = bytes0[0] & 0xF0;
+      if (s0 === 0xB0 && bytes0[1] === 123) allOffNow(); else if ((s0 === 0x80 || s0 === 0x90) && AC) noteOff(AC.currentTime, bytes0[1]);
+      bytes0 = [];
+    }
+    return;
+  }
+  if (n === 1) { toViews(a); winMsg(a); return; }
+  if (n === 4) { padMsg(a); }
+}
+function toViews(a) {
+  var name = a[0], rest = a.slice(1);
+  for (var k in VIEW) { var f = VIEW[k].fn[name]; if (f) { f.apply(null, rest); VIEW[k].dirty = true; } }
+  drawSoon();
+}
+function winMsg(a) {
+  var m = a[0];
+  if (m === 'mx') MX = a.slice(1);
+  else if (m === 'ux') UX = a.slice(1);
+  else if (m === 'wp') uiSet(a[1], a[2]);
+  else if (m === 'wall') { for (var i = 1; i + 1 < a.length; i += 2) uiSet(a[i], a[i + 1]); if (!READY) onReady(); }
+  else if (m === 'wv') { rmodeUI(a[1]); uiSet('ramt', a[2]); }
+  else if (m === 'wu') { document.getElementById('undo').disabled = !a[1]; document.getElementById('redo').disabled = !a[2]; }
+  else if (m === 'ws') slotsUI(a);
+}
+// ---- the song clock: the engine reads Live's song position; here the page is the song ----
+function play() {
+  audio(); if (AC.state === 'suspended') AC.resume();
+  if (playing) return;
+  playing = true; w0 = performance.now(); songAt0 = 0; noteLog = [];
+  E.tempo(bpm); E.res(480); E.playst(1);
+  E.pos(0); E.bang(); E.pos(0.5); E.bang();                 // two bangs at once: the start is not at the mercy of the first timer tick
+  clock = setInterval(function () { E.pos(songNow()); E.bang(); }, 5);
+  document.getElementById('play').textContent = 'stop'; document.getElementById('play').className = 'on';
+}
+function stop() {
+  if (!playing) return;
+  playing = false; clearInterval(clock);
+  E.playst(0); E.bang(); E.bang(); allOffNow();
+  document.getElementById('play').textContent = 'play'; document.getElementById('play').className = '';
+}
+function setTempo(v) {
+  v = Math.max(30, Math.min(300, +v || 120));
+  if (playing) { songAt0 = songNow(); w0 = performance.now(); }
+  bpm = v; E.tempo(bpm); document.getElementById('bpm').value = v;
+}
+// ---- controls, named as the device names them ----
+var CTL = {};
+function fmt(M, v) {
+  v = Math.round(v * 10) / 10;
+  if (M.enum) return M.enum[Math.round(v)] === undefined ? String(v) : M.enum[Math.round(v)];
+  if (M.units) return M.units.replace('%d', v);
+  if (M.unit === 5) return v + ' %';
+  return String(v);
+}
+function setVal(k, v, cont) { if (E.DEV_SLOT_IDS.hasOwnProperty(k)) E.wset(k, v, cont ? 1 : 0); else E.p(k, v); }
+function uiSet(k, v) {
+  var c = CTL[k]; if (!c) return;
+  v = +v;
+  if (c.kind === 'sel') c.el.value = String(Math.round(v));
+  else if (c.kind === 'tog') { c.el.className = v ? 'tg on' : 'tg'; c.el.textContent = META[k].enum[v ? 1 : 0]; }
+  else if (c.kind === 'num') c.el.value = v;
+  else { if (document.activeElement !== c.el) c.el.value = v; c.rd.textContent = fmt(META[k], v); }
+}
+function info(txt) { document.getElementById('info').textContent = txt || ''; }
+function addCtl(card, k) {
+  var M = META[k], row = document.createElement('label'), nm = document.createElement('span'), el, c = { M: M };
+  row.className = 'row'; nm.className = 'nm'; nm.textContent = M.name; row.appendChild(nm);
+  if (M.cls === 'live.text') {
+    el = document.createElement('button'); el.className = 'tg'; c.kind = 'tog'; el.textContent = M.enum[0];
+    el.onclick = function () { setVal(k, +E.P[k] ? 0 : 1); uiSet(k, E.P[k]); };
+  } else if (M.enum) {
+    el = document.createElement('select'); c.kind = 'sel';
+    M.enum.forEach(function (e, i) { var op = document.createElement('option'); op.value = i; op.textContent = e; el.appendChild(op); });
+    el.onchange = function () { setVal(k, +el.value); };
+  } else if (M.mx - M.mn > 255) {
+    el = document.createElement('input'); el.type = 'number'; el.min = M.mn; el.max = M.mx; c.kind = 'num';
+    el.onchange = function () { setVal(k, Math.max(M.mn, Math.min(M.mx, Math.round(+el.value || 0)))); };
+  } else {
+    el = document.createElement('input'); el.type = 'range'; el.min = M.mn; el.max = M.mx; el.step = (M.unit === 5 && M.mx === 100) ? 1 : 1; c.kind = 'rng';
+    var rd = document.createElement('span'); rd.className = 'rd'; c.rd = rd;
+    var first = true;
+    el.addEventListener('pointerdown', function () { first = true; });
+    el.addEventListener('input', function () { setVal(k, +el.value, !first); first = false; rd.textContent = fmt(M, +el.value); });
+    el.addEventListener('change', function () { first = true; });
+  }
+  el.id = 'c_' + k; c.el = el; CTL[k] = c; row.appendChild(el); if (c.rd) row.appendChild(c.rd);
+  row.addEventListener('mouseenter', function () { info(M.name + ': ' + M.info); }); row.addEventListener('focusin', function () { info(M.name + ': ' + M.info); });
+  card.appendChild(row); uiSet(k, M.init);
+}
+function addBtn(parent, label, key, fn, cls) {
+  var b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn;
+  if (key && TXT[key]) { b.addEventListener('mouseenter', function () { info(label + ': ' + TXT[key]); }); b.title = TXT[key]; }
+  parent.appendChild(b); return b;
+}
+// random mode tabs
+function rmodeUI(m) { var t = document.querySelectorAll('#rmodes button'); for (var i = 0; i < t.length; i++) t[i].className = (i === (+m | 0)) ? 'on' : ''; }
+// slots
+function slotsUI(a) {
+  WS = a; var mask = a[1], cur = a[2], armed = a[3], box = document.getElementById('slotbtns');
+  if (!box.children.length) for (var i = 0; i < 8; i++) (function (i) {
+    var b = document.createElement('button'); b.className = 'slot'; b.onclick = function () { E.slot(i); }; box.appendChild(b);
+  })(i);
+  for (var j = 0; j < 8; j++) {
+    var b2 = box.children[j], nm = a[4 + j];
+    b2.textContent = (j + 1) + (nm && nm !== '-' ? ' ' + nm : '');
+    b2.className = 'slot' + ((mask & (1 << j)) ? ' has' : '') + (j === cur ? ' cur' : '') + (armed ? ' armed' : '');
+  }
+  document.getElementById('storeb').className = armed ? 'on' : '';
+}
+// the matrix: click a cell to edit it (Profile = User), as the device's window does
+var MW = 206, MH = 136;
+function matrixCell(e) {
+  var cv = VIEW.matrix.cv, r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * MW, y = (e.clientY - r.top) / r.height * MH;
+  var lab = 12, c = Math.floor(Math.min((MH - lab - 1) / 10, (MW * 0.66 - lab) / 10));     // the same cell size mat_matrix.js computes
+  var col = Math.floor((x - lab) / c), row = Math.floor((y - lab) / c);
+  return (col >= 0 && col < 10 && row >= 0 && row < 10) ? [row, col] : null;
+}
+function matrixInit() {
+  var cv = VIEW.matrix.cv, tip = document.getElementById('mtip');
+  cv.addEventListener('click', function (e) {
+    var rc = matrixCell(e); if (!rc) return;
+    if (+E.P.prof !== 5) { tip.textContent = 'Profile is ' + META.prof.enum[+E.P.prof] + ': its table is read-only. Set Profile to User to edit cells.'; return; }
+    E.wcell(rc[0], rc[1], E.matCycle(UX[rc[0] * 10 + rc[1]] | 0));
+    tip.textContent = 'deg ' + (rc[0] + 1) + ' > deg ' + (rc[1] + 1) + ': weight ' + UX[rc[0] * 10 + rc[1]] + ' (0 > 10 > 20 > 40 > 0)';
+  });
+  cv.addEventListener('mousemove', function (e) {
+    var rc = matrixCell(e), t = '';
+    if (rc) { var row = MX.slice(rc[0] * 10, rc[0] * 10 + 10), sum = 0, i; for (i = 0; i < 10; i++) sum += row[i] || 0;
+      t = 'deg ' + (rc[0] + 1) + ' > deg ' + (rc[1] + 1) + ': ' + (sum > 0 ? Math.round(100 * (row[rc[1]] || 0) / sum) : 0) + ' % (after Chaos)' + (+E.P.prof === 5 ? '. Click to change.' : ''); }
+    tip.textContent = t || 'Row = the state the chain is on (from), column = where it goes (to). Brighter = more likely.';
+  });
+}
+// ---- the Push pads: what they show and what a press does ----
+var PADCOL = { 0: '#1d1e21', 1: '#47382a', 2: '#82602f', 3: '#d99e59', 4: '#f4f5f7', 5: '#5d6066', 6: '#8e9cff', 7: '#6fe3c4' };
+var padEls = [], padHeld = {};
+function padsBuild() {
+  var grid = document.getElementById('pads'), i, r, c, h = document.createElement('div');
+  h.className = 'pn'; grid.appendChild(h);
+  for (c = 0; c < 8; c++) { var hn = document.createElement('div'); hn.className = 'pn'; hn.textContent = c + 1; grid.appendChild(hn); }
+  for (r = 0; r < 8; r++) {
+    var rn = document.createElement('div'); rn.className = 'pn'; rn.textContent = r + 1; grid.appendChild(rn);
+    for (c = 0; c < 8; c++) (function (r, c) {
+      var b = document.createElement('button'); b.className = 'pad'; b.id = 'pad_' + r + '_' + c; b.title = 'row ' + (r + 1) + ', pad ' + (c + 1);
+      var tm = null, held = false, imm = false;
+      b.onpointerdown = function () {
+        held = false; imm = false;
+        if (PADS.mode === 1) { imm = true; E.pad(c, r, 1); return; }          // the random page / init armed: every press at once
+        tm = setTimeout(function () { held = true; E.padhold(c, r); }, 450);
+      };
+      b.onpointerup = b.onpointerleave = function () {
+        if (imm) { imm = false; return; }
+        if (tm === null) return;
+        clearTimeout(tm); tm = null;
+        if (held) { E.padup(c, r); held = false; } else E.pad(c, r, 1);
+      };
+      grid.appendChild(b); padEls[r * 8 + c] = b;
+    })(r, c);
+  }
+}
+function padsDraw() {
+  for (var i = 0; i < 64; i++) {
+    var b = padEls[i]; if (!b) continue;
+    b.style.background = PADCOL[PADS.cells[i] | 0] || PADCOL[0];
+    var lb = (PADS.labs[i] || '-').replace(/_/g, ' ');
+    b.textContent = lb === '-' ? '' : lb;
+    b.style.color = (PADS.cells[i] | 0) >= 3 && (PADS.cells[i] | 0) !== 5 && (PADS.cells[i] | 0) !== 6 ? '#111' : '#cfd3d9';
+  }
+  var rows = document.getElementById('padrows'); rows.innerHTML = '';
+  for (var r = 0; r < 8; r++) { var d = document.createElement('div'); d.textContent = (r + 1) + '  ' + ((PADS.rows[r] || '-').replace(/_/g, ' ')); rows.appendChild(d); }
+}
+function padMsg(a) {
+  var m = a[0];
+  if (m === 'cells') PADS.cells = a.slice(1);
+  else if (m === 'labs') PADS.labs = a.slice(1);
+  else if (m === 'rows') PADS.rows = a.slice(1);
+  else if (m === 'mode') PADS.mode = +a[1] | 0;
+  else return;
+  if (!padq) { padq = true; requestAnimationFrame(function () { padq = false; padsDraw(); }); }
+}
+var padq = false;
+// ---- the tour ----
+var TOUR = [
+  ['Stable: a line that keeps coming home', 'Press play. Stable falls back to the root and the 5th, so the line keeps returning to the same two notes. In MATRIX the bright cells are the likely moves (row = from, column = to); the outlined row is the state playing.', { prof: 0, chaos: 0, scale: 1 }],
+  ['Steps: up and down by one', 'Steps walks the scale one state at a time, so the bright cells sit beside the diagonal. Listen for a line that climbs and falls in small steps.', { prof: 1, chaos: 10, scale: 8, gate: 45 }],
+  ['Chaos flattens the table', 'Jazz at 60 % Chaos: the table has washed out towards grey. Drag Chaos to 0 and back, and listen to the line go from pulled and resolving to anywhere.', { prof: 2, chaos: 60, scale: 3 }],
+  ['Seed: the same line, always', 'Press replay: the same line again from the Start State. Press new: another Seed and Start State, another line. Same Seed and settings, same line.', { prof: 0, chaos: 20, seed: 1 }],
+  ['Density: the same line, sparser', 'The chain moves on every step either way; Density only decides which steps sound. Drag it between 100 and 50 and listen: the same notes with gaps.', { prof: 1, dens: 50, scale: 8 }],
+  ['Repeats: tie the drone', 'Drone barely moves, so notes repeat. With Repeats on tie a repeated note is held on, not struck again. Try retrigger and changes only.', { prof: 4, rep: 1, rate: 3, oct: -1, gate: 100, scale: 2 }],
+  ['User: your own moves', 'Profile is User, with a small table set: deg 1 > 3, deg 3 > 5 or 1, deg 5 > 3. Click cells in MATRIX to change a weight (0, 10, 20, 40) and listen to the line follow. On Push you hold a state pad and tap others.', { prof: 5, scale: 1 }, 'userDemo'],
+  ['Random: new, vary, drift', 'rnd rolls Profile, Chaos, Density and Start State. vary stays near where they were, as far as Rnd Amount; drift moves on from where they are; new rolls them anywhere. undo takes a roll back.', { prof: 0, rmode: 1, ramt: 30 }]];
+var stopI = 0;
+function userDemo() {
+  var a = E.userCopy(), r, c;
+  for (r = 0; r < 10; r++) for (c = 0; c < 10; c++) a[r * 10 + c] = 8;
+  var rowsSet = { 0: { 2: 40 }, 2: { 0: 20, 4: 20 }, 4: { 2: 40 } };
+  for (r in rowsSet) { for (c = 0; c < 10; c++) a[r * 10 + c] = 0; for (c in rowsSet[r]) a[r * 10 + (+c)] = rowsSet[r][c]; }
+  E.userSet(a, 'set|tour: 3 rows');
+}
+function tour(i) {
+  stopI = Math.max(0, Math.min(TOUR.length - 1, i));
+  var t = TOUR[stopI];
+  if (READY) {
+    E.initall();
+    for (var k in t[2]) { if (k === 'rmode' || k === 'ramt') { E.wset(k, t[2][k]); rmodeUI(E.P.rmode); uiSet('ramt', E.P.ramt); } else setVal(k, t[2][k]); }
+    if (t[3] === 'userDemo') userDemo();
+  }
+  document.getElementById('tt').textContent = (stopI + 1) + ' / ' + TOUR.length + ' · ' + t[0];
+  document.getElementById('tx').textContent = t[1];
+}
+function setMode(guided) {
+  document.getElementById('tour').style.display = guided ? '' : 'none';
+  document.getElementById('mg').className = guided ? 'on' : ''; document.getElementById('mf').className = guided ? '' : 'on';
+}
+function onReady() {
+  READY = true; E.edsync(); E.wask(); tour(0);
+  window.MAT_READY = 1;
+}
+window.addEventListener('load', function () {
+  makeView('matrix', 'view_matrix', 'cv_matrix', MW, MH, 2.8);
+  makeView('ledges', 'view_ledges', 'cv_ledges', 176, MH, 2.8);
+  makeView('ustat', 'view_ustat', 'cv_ustat', 96, 66, 3);
+  matrixInit();
+  SECT.forEach(function (S) { var card = document.getElementById('card_' + S.id); S.vars.forEach(function (k) { addCtl(card, k); }); if (S.id === 'play') { var pb = document.getElementById('playbtns'); pb.style.display = ''; card.appendChild(pb); } });
+  padsBuild(); padsDraw();
+  var rb = document.getElementById('rmodes');
+  META.rmode.enum.forEach(function (n, i) { var b = document.createElement('button'); b.textContent = n; b.onclick = function () { E.wset('rmode', i); rmodeUI(i); }; rb.appendChild(b); });
+  var ra = document.getElementById('c_ramt_host');
+  var ramt = document.createElement('input'); ramt.type = 'range'; ramt.min = 0; ramt.max = 100; ramt.id = 'c_ramt'; var rrd = document.createElement('span'); rrd.className = 'rd';
+  ramt.oninput = function () { E.wset('ramt', +ramt.value); rrd.textContent = ramt.value + ' %'; };
+  CTL.ramt = { kind: 'rng', el: ramt, rd: rrd, M: META.ramt }; ra.appendChild(ramt); ra.appendChild(rrd); uiSet('ramt', META.ramt.init); rmodeUI(META.rmode.init);
+  ['rmodes', 'c_ramt_host'].forEach(function (id) { document.getElementById(id).addEventListener('mouseenter', function () { info('Random: ' + META.rmode.info + ' ' + META.ramt.info); }); });
+  document.getElementById('rndb').onclick = function () { E.dice(); };
+  document.getElementById('rndb').addEventListener('mouseenter', function () { info('rnd: ' + TXT.dice); });
+  document.getElementById('initb').onclick = function () { E.initall(); };
+  document.getElementById('initb').addEventListener('mouseenter', function () { info('init: ' + TXT.initbtn); });
+  document.getElementById('undo').onclick = function () { E.padundo(); }; document.getElementById('redo').onclick = function () { E.padredo(); };
+  document.getElementById('play').onclick = function () { playing ? stop() : play(); };
+  document.getElementById('bpm').onchange = function () { setTempo(this.value); };
+  document.getElementById('replayb').onclick = function () { E.replay(); }; document.getElementById('newb').onclick = function () { E.newseed(); };
+  document.getElementById('replayb').addEventListener('mouseenter', function () { info('replay: ' + TXT.replaybtn); });
+  document.getElementById('newb').addEventListener('mouseenter', function () { info('new: ' + TXT.newbtn); });
+  var lb = document.getElementById('learnb'), learning = false;
+  lb.onclick = function () { learning = !learning; E.wlearn(learning ? 1 : 0); lb.className = learning ? 'on' : ''; };
+  lb.addEventListener('mouseenter', function () { info('learn notes: ' + TXT.learn); });
+  document.getElementById('clearb').onclick = function () { E.uclear(); };
+  document.getElementById('clearb').addEventListener('mouseenter', function () { info('clear: ' + TXT.uclearbtn); });
+  document.getElementById('storeb').onclick = function () { E.wset('storebtn', WS && WS[3] ? 0 : 1); };
+  document.getElementById('storeb').addEventListener('mouseenter', function () { info('store: press it, then a slot. Slots hold every setting of the device.'); });
+  var kb = document.getElementById('keys'), KN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  for (var n = 60; n <= 72; n++) (function (n) {
+    var b = document.createElement('button'); b.className = 'key' + (KN[n % 12].length > 1 ? ' blk' : ''); b.textContent = KN[n % 12];
+    var on = false;
+    b.onpointerdown = function () { audio(); if (AC.state === 'suspended') AC.resume(); on = true; noteOn(AC.currentTime, n, 100); E.nin(n, 100); };
+    b.onpointerup = b.onpointerleave = function () { if (!on) return; on = false; noteOff(AC.currentTime + 0.15, n); E.nin(n, 0); };
+    kb.appendChild(b);
+  })(n);
+  // Shift / Delete (latched), Select (hold), Octave up / down: the Push buttons the pad layer reads
+  var sh = document.getElementById('shiftb'), de = document.getElementById('delb'), se = document.getElementById('selb');
+  sh.onclick = function () { var on = sh.className !== 'on'; sh.className = on ? 'on' : ''; E.padshift(on ? 1 : 0); };
+  de.onclick = function () { var on = de.className !== 'on'; de.className = on ? 'on' : ''; E.paddel(on ? 1 : 0); };
+  se.onpointerdown = function () { E.padrnd(1); se.className = 'on'; }; se.onpointerup = se.onpointerleave = function () { if (se.className === 'on') { E.padrnd(0); se.className = ''; } };
+  document.getElementById('ocdn').onclick = function () { E.padoct(-1); }; document.getElementById('ocup').onclick = function () { E.padoct(1); };
+  document.getElementById('mg').onclick = function () { setMode(true); }; document.getElementById('mf').onclick = function () { setMode(false); };
+  document.getElementById('tback').onclick = function () { tour(stopI - 1); }; document.getElementById('tnext').onclick = function () { tour(stopI + 1); };
+  setMode(true); tour(0);
+  for (var vk in VIEW) VIEW[vk].dirty = true; drawSoon();
+});
+</script></body></html>

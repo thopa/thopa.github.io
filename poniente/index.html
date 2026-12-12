@@ -1,0 +1,2433 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<meta name='color-scheme' content='dark'><meta name='theme-color' content='#131416'><title>Poniente — Virtual, v0.1.21</title><style>
+*{box-sizing:border-box}body{margin:0;background:#131416;color:#dfe3e8;font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px}h1{margin:0;color:#ED8C47;font-size:24px}.v{color:#8b8f96;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#8b8f96}button:disabled{opacity:.4;cursor:default}button.on{background:#ED8C47;color:#111;border-color:#ED8C47}
+.dice{background:#ED8C47;color:#111;border:0}.dice.v{background:#8ce5d9}.dice.d{background:#d1dbe6}
+select,input[type=number]{background:#303338;color:#dfe3e8;border:1px solid #45484e;border-radius:4px;padding:3px 5px;font:inherit;max-width:150px}
+input[type=range]{accent-color:#ED8C47;width:110px;vertical-align:middle}
+.tour{background:#1c1e22;border:1px solid #2d3036;border-radius:8px;padding:10px 14px;margin:10px 0}.tour b{color:#ED8C47}
+.seg button{border-radius:0}.seg button:first-child{border-radius:6px 0 0 6px}.seg button:last-child{border-radius:0 6px 6px 0}
+.wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}canvas{width:min(800px,100%);height:auto;background:#131416;border-radius:8px;border:1px solid #2d3036}
+.side{min-width:240px;flex:1}.side h3{margin:8px 0 4px;font-size:12px;color:#8b8f96;font-weight:600;letter-spacing:.06em}
+#now{font-variant-numeric:tabular-nums;color:#a6abb2;font-size:13px;margin-top:6px;min-height:20px}
+#mask{display:flex;flex-wrap:wrap;gap:4px}.mc{padding:4px 8px;min-width:34px;background:#303338;color:#8b8f96}.mc.on{background:#ED8C47;color:#111}
+#reg{display:flex;flex-wrap:wrap;gap:3px;max-width:290px}.rb{width:16px;height:16px;border-radius:3px;background:#303338;border:1px solid #45484e}.rb.on{background:#ED8C47}.rb.fl{outline:1.5px solid #fff}
+#ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin:14px 0}
+section{background:#181a1d;border:1px solid #2d3036;border-radius:8px;padding:8px 12px}section h2{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:#ED8C47}
+.grid{display:grid;grid-template-columns:1fr;gap:3px}.c{display:flex;align-items:center;gap:6px;font-size:13px;color:#a6abb2}.c label{width:104px;flex:none}.c.dim{opacity:.4}
+.c .val{min-width:56px;color:#dfe3e8;font-variant-numeric:tabular-nums}.c select{flex:1}.tg{padding:3px 10px}.bar2{display:flex;gap:6px;margin:0 0 6px}.bar2 button{padding:3px 10px}
+.vt{border-collapse:collapse;margin-bottom:6px}.vt th{color:#8b8f96;font-weight:600;font-size:12px}.vt td{padding:1px 3px;text-align:center}.vt td.rl{text-align:left;color:#a6abb2;font-size:12px;padding-right:6px}
+.vt input[type=range]{width:64px}.vc{justify-content:center}.vt .c .val{min-width:0;font-size:12px}.vt td .c{flex-direction:column;gap:0}
+section.sec-VOICES{grid-column:span 2}
+#info{min-height:22px;color:#a6abb2;font-size:12.5px;margin:2px 0 8px}
+#keys{display:flex;gap:2px;flex-wrap:wrap;margin:6px 0}.k{width:30px;height:46px;padding:0;font-size:9px;background:#d9dde2;color:#222;border-radius:3px 3px 5px 5px;align-self:flex-end}.k.blk{height:32px;background:#303338;border-color:#45484e}.k.on{background:#ED8C47;color:#111}
+#slots{display:flex;gap:4px;flex-wrap:wrap}.slot{padding:4px 8px;min-width:64px;font-size:12.5px}.slot.cur{border-color:#ED8C47;color:#ED8C47}.slot.empty{opacity:.55}
+.push{background:#181a1d;border:1px solid #2d3036;border-radius:8px;padding:10px 14px;margin:14px 0}.push h2{margin:0 0 6px;font-size:12px;letter-spacing:.08em;color:#ED8C47}
+#pgrid{display:grid;grid-template-columns:20px repeat(8,50px) 34px minmax(220px,1fr);gap:4px;align-items:center}
+.ph{color:#8b8f96;font-size:11.5px;text-align:center}.pad{width:50px;height:42px;padding:0;border-radius:5px;border:1px solid #2d3036;font-size:9.5px;line-height:1.05;overflow:hidden;background:#1d1e21}
+.sc{width:34px;height:42px;padding:0;font-size:11px;border-radius:5px;background:#26282c}.rt{font-size:11.5px;color:#a6abb2;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:6px}
+.note{color:#8b8f96;font-size:12.5px}footer{margin-top:22px;color:#6f737a;font-size:11px}footer pre{white-space:pre-wrap;font:10.5px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#7d8189;max-height:240px;overflow:auto;background:#181a1d;padding:8px;border-radius:6px}
+@media(max-width:900px){#pgrid{grid-template-columns:20px repeat(8,38px) 30px 1fr}.pad{width:38px;height:34px}}
+</style></head><body><main>
+<h1>Poniente — Virtual, v0.1.21</h1><div class='v'>A four-tap copier. This page runs Poniente's own engine, unchanged. The sound is a simple built-in synth, not the device's. No Live here: Print and the clip tools are not on this page.</div>
+<div class='bar'><span class='seg'><button id='mg' class='on'>Guided</button><button id='mf'>Free</button></span></div>
+<div class='tour' id='tour'><b id='tt'></b><div id='tx'></div><div class='bar'><button id='tback'>back</button><button id='tnext'>next</button></div></div>
+<div class='bar'><button id='play'>play</button><label>tempo <input id='bpm' type='number' min='40' max='240' value='120' style='width:70px'></label>
+<label>input line <select id='inmode'><option value='melody'>melody</option><option value='keys'>keys only</option><option value='off'>off</option></select></label>
+<button id='newmel' title='a new looping line'>new line</button><label><input id='hear' type='checkbox' checked> hear what goes in</label><button id='sus' title='sustain pedal: freezes while down (Pedal Freeze is on)'>pedal</button></div>
+<div class='bar'><button class='dice' id='rnew' title='Rnd: new values inside each control&apos;s range'>new</button><button class='dice v' id='rvary' title='Rnd: values near where they were'>vary</button><button class='dice d' id='rdrift' title='Rnd: a small step from where they are now'>drift</button>
+<label>amount <input id='ramt' type='range' min='0' max='100' step='1' value='30'> <span id='ramtv'></span></label>
+<button id='init' title='Init: every setting back to its default, the mask all on, in one undo step. The memory (what was played in) and the stored slots stay: clear (SOURCE) empties the memory. On Push: Shift + Delete + any pad.'>init</button><button id='undo'>undo</button><button id='redo'>redo</button></div>
+<div class='bar' style='margin-top:0'><span class='note'>slots</span><div id='slots'></div><button id='storeb' title='Press store, then click a slot: every setting of the device is saved into it. Slots are saved with your Live Set. From MIDI: map store and Pattern, press store, then move Pattern to the slot.'>store</button></div>
+<div class='wrap'><div style='flex:3;min-width:300px'><canvas id='cv' width='800' height='240'></canvas><div id='now'></div></div>
+<div class='side'><h3>MASK (click a cell)</h3><div id='mask'></div><div id='regwrap' style='display:none'><h3>REGISTER BITS</h3><div id='reg'></div></div>
+<p class='note'>Ring: the last 64 steps, newest at 12 o'clock, older ones clockwise; brighter = higher; empty = a rest. Hands A-D point at the steps the voices read. Right: the last 16 notes of each voice.</p></div></div>
+<div id='info' class='note'>Hover or focus a control for its Info text.</div>
+<div id='ctl'></div>
+<div class='note'>Play notes into the device (a rest of the line is silent): <div id='keys'></div></div>
+<div class='push'><h2>PUSH PADS</h2><div id='pgrid'></div>
+<div class='bar'><button id='shift' title='Shift (latches here)'>Shift</button><button id='del' title='Delete (latches here)'>Delete</button><button id='sel' title='Select: with Shift on, tap = roll again, hold = the Random page'>Select</button><button id='ocdn'>Octave -</button><button id='ocup'>Octave +</button>
+<span class='note'>Rows 1-8 from the top, pads 1-8 from the left. Tap a pad; hold 0.2 s on a voice pad (row 5, pads 1-4) to edit that voice on rows 6-7. Rows 1-3 play notes in. Shift + Delete = init armed; Shift + hold Select = the Random page.</span></div></div>
+<footer><details><summary>Licence notices</summary><pre id='notice'>Poniente - licence notices
+
+Poniente is written from scratch in Max js. Three parts follow MIT-licensed code; their notices:
+
+The Byte Beat formulas
+
+Copyright 2015, 2013 Tim Churches, Émilie Gillet
+
+Author: Tim Churches (tim.churches@gmail.com)
+Loosely based on Peaks unbuffered processor code by: Émilie Gillet (Mutable Instruments)
+Byte beat equations: as indicated in the body of the code below.
+BitWiz equations used with permission of Jonatan Liljedahl &lt;lijon@kymatica.com&gt; (BitWiz author)
+Equation Composer equations from Microbe Modular Equation Composer - see https://github.com/clone45/EquationComposer
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+See http://creativecommons.org/licenses/MIT/ for more information.
+
+The number series tables
+
+Copyright (c) 2016 Tim Churches
+Utilising some code from https://github.com/xaocdevices/batumi/blob/alternate/lfo.cc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The four-tap copier idea
+
+Copyright (c) 2014-2017 Max Stadler, Patrick Dowling
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the &quot;Software&quot;), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</pre></details></footer>
+</main><script id='engine' type='text/plain'>// (c) thopa 2026. All rights reserved.
+// pon_engine.js - Poniente engine (Max js, ES5). The family frame (forked from Umbral 0.4.27): parameters + load guard
+// (rule 8), the clock from Live's song position with the transport state machine (rule 6), note bookkeeping with
+// note-offs on stop / device off / delete (rule 7), notes scheduled ahead through the patch (rule 32), slots / chain /
+// morph (pon_slots.js pasted at @slots, [pattr presets] + Slots Token), Random, Init, device undo / redo (rule 24),
+// and the device's own part: pon_core.js pasted at @core (pure logic, Node-tested) and pon_glue.js at @device
+// (devSync, devApply, devTick, devRestart, devStop, devView, devPads, devPad...).
+// Driven by [metro 5] + [transport] (song position); [metro 100] -> "wd" (watchdog).
+// Poniente 0.1.4: Print (rule 35, pon_glue.js printclip). Poniente 0.1.0 (forked from Siroco 0.1.1): the four-tap copier (pon_core.js), the memory saved in [pattr memory]
+// (outlet 5) and in the slots. Not yet (STATE Next 3): Print.
+autowatch = 0;
+inlets = 1;
+outlets = 7; // 0 midi bytes NOW -> [midiout] (note-offs at a stop / jump / off, CC 123: never a note-on), 1 the view
+             // jsui and the window, 2 [pattr presets], 3 slot view + store, 4 the Push pad adapter, 5 [pattr
+             // memory] (the memory + register, pon_glue.js), 6 the scheduler (rule 32): "<target> <status> <pitch> <vel>" (target = song ticks, 480 per
+             // quarter) / "clear" -> [transport] -> [expr] -> [pipe] -> [midiout]
+var BUILD_VERSION = "0.1.21"; (function () { var a = (typeof jsarguments === "undefined") ? [] : jsarguments, d = "unknown", i; for (i = 1; i < a.length; i++) if (/^v\d+\.\d+\.\d+$/.test(String(a[i]))) d = String(a[i]).substring(1); if (d !== BUILD_VERSION) post("pon_engine.js: loaded version " + BUILD_VERSION + " but the device is " + d + " — another Poniente folder is on the Max search path; remove it\n"); })(); function version() { if (!arguments.length) outlet(6, "version", BUILD_VERSION); } // W-019 version guard, W-021 version reply (build.py)
+var DEVICE_NAME = "Poniente";
+
+var P = {};
+var T = 0, running = false, lastWall = 0;
+var ready = false, booted = false;
+var ME = this;
+
+function clamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+function num(v, d) { v = +v; return (v != v) ? d : v; }
+function g(name, d) { var x = P[name]; return (x === undefined || x === null) ? d : x; }
+function gi(name, d) { return Math.round(num(g(name, d), d)); }
+function nowMs() { return Date.now(); }
+// Swing (the family's: 50 % = straight .. 75 %)
+function swingAmt() { return clamp(num(g("swing", 50), 50), 50, 75) / 100; }
+function vout() { if (ready) outlet.apply(ME, [1].concat(Array.prototype.slice.call(arguments))); }   // the view + window
+function pout() { if (ready) outlet.apply(ME, [4].concat(Array.prototype.slice.call(arguments))); }   // the pads
+
+// ---- the core (src/pon_core.js, pasted in here by build.py) ----
+// ---- begin src/pon_core.js ----
+// pon_core.js - Poniente core (pure ES5, no Max globals; pasted into the engine by build.py, loaded by the Node tests).
+// (c) thopa 2026. All rights reserved. The byte-beat formulas and the series tables are MIT (notice in the README).
+// A quantised four-tap copier (STATE Spec "Engine"): one value per clock goes into a 256-step memory; four voices
+// A-D read it at four delays; each voice is quantised to a scale and plays a note. Freeze loops the last values.
+var PON_N = 256, PON_REST = -1;
+var PON_SCALES = [
+    [0,1,2,3,4,5,6,7,8,9,10,11], [0,2,4,5,7,9,11], [0,2,3,5,7,8,10], [0,2,3,5,7,9,10], [0,1,3,5,7,8,10],
+    [0,2,4,6,7,9,11], [0,2,4,5,7,9,10], [0,2,3,5,7,8,11], [0,2,4,7,9], [0,3,5,7,10], [0,2,4,6,8,10]
+];
+var PON_SRC_BASE = 60;   // a built-in source's value 0 = Root in the octave of C3 (Octave 0)
+
+function ponInt(x, lo, hi, d) { x = Math.round(+x); if (x != x) x = d; return x < lo ? lo : (x > hi ? hi : x); }
+// the device's seeded generator: 32-bit LCG kept under 2^53 without Math.imul (skill section 4)
+function ponRng(s) { return (s * 1664525 + 1013904223) % 4294967296; }
+
+// ---- the memory: 256 steps of {p: pitch 0-127 or REST, v: velocity}. w = write count, r = read point ----
+function PonMem() { this.p = []; this.v = []; this.w = 0; this.r = 0; this.clear(); }
+PonMem.prototype.clear = function () { for (var i = 0; i < PON_N; i++) { this.p[i] = PON_REST; this.v[i] = 0; } this.r = this.w; };
+PonMem.prototype.write = function (p, v) {
+    var i = this.w % PON_N;
+    this.p[i] = p < 0 ? PON_REST : ponInt(p, 0, 127, 60);
+    this.v[i] = p < 0 ? 0 : ponInt(v, 1, 127, 100);
+    this.w += 1;
+    if (this.w >= 1048576) this.w -= 1048576;            // keep it small; a multiple of 256, so nothing moves
+    this.r = this.w;
+};
+// frozen: the read point walks the last `len` values and wraps (nothing is written)
+PonMem.prototype.freezeStep = function (len) {
+    len = ponInt(len, 1, PON_N - 1, 16);
+    if (this.r >= this.w || this.r < this.w - len) this.r = this.w - len;
+    this.r += 1;
+};
+PonMem.prototype.read = function (o) {
+    var i = ((this.r - 1 - o) % PON_N + PON_N) % PON_N;
+    return {p: this.p[i], v: this.v[i]};
+};
+// i steps back from the newest WRITTEN value (the view: 0 = the newest)
+PonMem.prototype.back = function (i) { var k = ((this.w - 1 - i) % PON_N + PON_N) % PON_N; return {p: this.p[k], v: this.v[k]}; };
+// stored as numbers (rule 1): code = pitch + 1 + 129 x velocity (0 = rest), all below 2^15
+function ponCode(p, v) { return p < 0 ? 0 : (ponInt(p, 0, 127, 0) + 1 + 129 * ponInt(v, 1, 127, 100)); }
+function ponDecode(c) {
+    c = Math.round(+c); if (c != c || c <= 0 || c > 129 * 128) return {p: PON_REST, v: 0};
+    var v = Math.floor(c / 129), p = c - 129 * v - 1;
+    if (p < 0 || p > 127 || v < 1) return {p: PON_REST, v: 0};
+    return {p: p, v: v};
+}
+// the slot / Set image: [code of step 0..255], then w % 256 and (w - r) (how far the frozen read point is behind)
+PonMem.prototype.save = function () {
+    var a = [], i;
+    for (i = 0; i < PON_N; i++) a.push(ponCode(this.p[i], this.v[i]));
+    a.push(this.w % PON_N); a.push(ponInt(this.w - this.r, 0, PON_N - 1, 0));
+    return a;
+};
+PonMem.prototype.load = function (a) {
+    if (!a || a.length < PON_N + 2) return false;
+    for (var i = 0; i < PON_N; i++) { var d = ponDecode(a[i]); this.p[i] = d.p; this.v[i] = d.v; }
+    this.w = PON_N + ponInt(a[PON_N], 0, PON_N - 1, 0);
+    this.r = this.w - ponInt(a[PON_N + 1], 0, PON_N - 1, 0);
+    return true;
+};
+
+// ---- the four taps: Spread = voice k reads k x (Index + 1) + Index; Line = Index + k ----
+function ponOffsets(spacing, index) {
+    var x = ponInt(index, 0, 63, 0), o = [], k;
+    for (k = 0; k < 4; k++) o.push(spacing ? x + k : k * (x + 1) + x);
+    return o;
+}
+
+// ---- the quantiser. Scale sc (semitones), root 0-11; offMask bit k = mask cell k is OFF; the cell k applies to
+// degree (k + rot) mod n. No degree allowed = every degree allowed.
+function ponAllowed(n, offMask, rot) {
+    var a = [], d, k;
+    n = ponInt(n, 1, 12, 7); rot = ((ponInt(rot, 0, 11, 0) % n) + n) % n; offMask = ponInt(offMask, 0, 4095, 0);
+    for (d = 0; d < n; d++) { k = ((d - rot) % n + n) % n; if (!(offMask & (1 << k))) a.push(d); }
+    if (!a.length) for (d = 0; d < n; d++) a.push(d);
+    return a;
+}
+// the pitch to {o, i}: octave o and the index i into `allowed`: nearest scale note (ties down), then down to the
+// nearest allowed degree
+function ponQuant(p, sc, root, allowed) {
+    var n = sc.length, base = Math.floor((p - root) / 12), best = null, bd = 1e9, o, d, q, dist;
+    for (o = base - 1; o <= base + 1; o++) for (d = 0; d < n; d++) {
+        q = root + 12 * o + sc[d]; dist = Math.abs(q - p);
+        if (dist < bd || (dist === bd && q < best.q)) { bd = dist; best = {o: o, d: d, q: q}; }
+    }
+    o = best.o; d = best.d;
+    for (var g = 0; g < 2 * n + 1; g++) {
+        var i = allowed.indexOf(d);
+        if (i >= 0) return {o: o, i: i};
+        d -= 1; if (d < 0) { d = n - 1; o -= 1; }
+    }
+    return {o: o, i: 0};
+}
+// one voice's note: the stored pitch quantised, moved by `deg` allowed degrees, then octaves and semitones; 0-127
+function ponNote(p, sc, root, allowed, deg, oct, trans) {
+    var q = ponQuant(p, sc, root, allowed), A = allowed.length, i = q.i + ponInt(deg, -24, 24, 0);
+    var o = q.o + Math.floor(i / A); i = ((i % A) + A) % A;
+    var x = root + 12 * (o + ponInt(oct, -8, 8, 0)) + sc[allowed[i]] + ponInt(trans, -24, 24, 0);
+    return x < 0 ? 0 : (x > 127 ? 127 : x);
+}
+// a built-in source's 12-bit value (0-4095) to a pitch: Range octaves above Root
+function ponSrcPitch(v, root, range) {
+    return PON_SRC_BASE + ponInt(root, 0, 11, 0) + Math.floor(ponInt(v, 0, 4095, 0) * ponInt(range, 1, 5, 2) * 12 / 4096);
+}
+
+// ---- Register: Length 3-32 bits; each clock the top bit goes round to the bottom, flipped with chance Flip ----
+function PonReg(seed) { this.bits = 0; this.reseed(seed || 1); }
+PonReg.prototype.reseed = function (s) {
+    var x = ponRng((s >>> 0) % 4294967296 || 1);
+    x = ponRng(x); this.bits = x >>> 0;
+};
+PonReg.prototype.step = function (len, flip, u) {           // u: 0 <= u < 1, the draw for this clock
+    len = ponInt(len, 3, 32, 16);
+    var top = len === 32 ? (this.bits >>> 31) & 1 : (this.bits >>> (len - 1)) & 1;
+    if (u < ponInt(flip, 0, 100, 50) / 100) top ^= 1;
+    var m = len === 32 ? 4294967295 : (Math.pow(2, len) - 1);
+    this.bits = ((((this.bits << 1) >>> 0) | top) >>> 0) % (m + 1);
+    return ponRegValue(this.bits, len);
+};
+function ponRegValue(bits, len) { return len < 12 ? ((bits << (12 - len)) & 4095) : ((bits >>> (len - 12)) & 4095); }
+
+// ---- Byte Beat (MIT): 16 formulas on a step counter t (one step per clock) and three parameters 1-255. Unsigned
+// 32-bit arithmetic as the original target computes it: a division by 0 gives 0, x % 0 gives x, a shift by 32 or
+// more gives 0. The value: the low 4 bits of the 16-bit result, x 256 (0-3840, 16 levels), as the original.
+function u32(x) { return x >>> 0; }
+function bmul(a, b) { a = a >>> 0; b = b >>> 0; var hi = (a >>> 16) * b % 4294967296, lo = (a & 65535) * b; return (hi * 65536 % 4294967296 + lo) % 4294967296; }
+function bdiv(a, b) { a = a >>> 0; b = b >>> 0; return b === 0 ? 0 : Math.floor(a / b); }
+function bmod(a, b) { a = a >>> 0; b = b >>> 0; return b === 0 ? a : a % b; }
+function bshr(a, n) { return n >= 32 || n < 0 ? 0 : (a >>> 0) >>> n; }
+function bshl(a, n) { return n >= 32 || n < 0 ? 0 : (a << n) >>> 0; }
+function ponByteBeat(eq, t, p0, p1, p2, last) {
+    var T = t >>> 0, s = 0, a, b, c;
+    switch (eq) {
+    case 0: s = (bmul(T, 3) & bshr(T, 10)) | (bmul(T, p0) & bshr(T, 10)) | (bmul(T, 10) & bmul(bshr(T, 8), p1) & p2); s &= 255; break;
+    case 1: s = (bmul(T, p0) & bshr(T, 4)) | (bmul(T, p2) & bshr(T, 7)) | (bmul(T, p1) & bshr(T, 10)); s &= 255; break;
+    case 2: a = u32(bshr(T, p0) | T | bshr(T, p0)); b = bmul(a, p2) & u32(bmul(5, T) | bshr(T, p2));
+            s = u32(b | u32(T ^ bmod(T, p1))) & 255; break;
+    case 3: s = bshr(T, p2 >> 4) & bdiv(bshl(T, 3), bmod(bmul(bmul(T, p1), bshr(T, 11)), 3 + bmod(bshr(T, 16 - (p0 >> 4)), 22))); break;
+    case 4: a = bmul(u32(bmul(T & p0, p1) - 1668899), bmul(bmod(bshr(T, 15), 15), T));
+            s = bshr(bshr(u32(T - a), bmod(bshr(T, 12), 16)), p2 % 15); break;
+    case 5: s = bmul(bshr(bmod(T, p0), 2) & p1, bshr(T, p2 >> 5)); break;
+    case 6: a = u32(u32(bdiv(p2 + 1, T) ^ p0) | u32(T ^ (922 + p0)));
+            s = bmul(bdiv(bmul(u32(p0 - a), p2 + 1), p0), bshr(u32(T + p1), p1 % 19)); break;
+    case 7: s = u32(bmul(bdiv(T, 40 + p0), u32(u32(T + T) | (4 - (p1 + 20)))) + bmul(T, p2 >> 5)); break;
+    case 8: a = bmod(bshr(T, (p0 >> 12) % 12), bshr(T, (p1 % 12) + 1)); b = u32(a - bshr(T, bmod(bshr(T, p2 % 10), 12)));
+            s = bshl(bdiv(b, bmod(bshr(T, (p0 >> 2) % 15), 15)), 4); break;
+    case 9: s = bmod(u32(T + last + bdiv(p1, p0)), u32(p0 | u32(T + p2))); break;
+    case 10: s = bmul(u32(bdiv(last, T) | bdiv(T, 100 * (p1 + 1))), u32(T | p2)); break;
+    case 11: a = bmul(bshr(T, 3), u32((p0 - 643) | (u32(bmod(325, T) | p1) & T)));
+             b = bmod(bdiv(bmul(bshr(T, 6), 35), p2), T); s = bshr(u32(a - b), 6); break;
+    case 12: s = u32((bshr(T, 7) & bshr(T, 7)) | bshr(T, 8)); break;
+    case 13: s = u32((T & (p0 + 2)) - bdiv(bdiv(bdiv(T, p1), last), p2)); break;
+    case 14: s = u32(u32(u32(p0 ^ bshr(T, p1 >> 3)) - bshr(T, p2 >> 2)) - bmod(T, T & p1)); break;
+    case 15: a = bshr(u32(p0 + T), p1 % 12); b = u32(bmod(last, bshr(u32(p0 + T), p0 % 4)) + 11 + p2);
+             s = u32(a | bshr(u32(b ^ T), p2 >> 12)); break;
+    }
+    return (s >>> 0) & 65535;
+}
+function ponBBValue(sample) { return ((sample << 8) & 65535) & 4095; }
+function PonBB() { this.t = 0; this.last = 13; }
+PonBB.prototype.step = function (eq, p0, p1, p2) {
+    this.t = (this.t + 1) % 4294967296;
+    var s = ponByteBeat(ponInt(eq, 1, 16, 1) - 1, this.t, ponInt(p0, 1, 255, 8), ponInt(p1, 1, 255, 12), ponInt(p2, 1, 255, 14), this.last);
+    this.last = s;
+    return ponBBValue(s);
+};
+
+// ---- Series (MIT tables, 128 terms each): 0 pi digits, 1 van Eck, 2 sum of squared digits, 3 Dress, 4 infinity
+// infinity, 5 digit sum 10, 6 digit sum 4, 7 digit sum 5, 8 fractal countdown, 9 fractal interspersion ----
+var PON_SEQ = [
+    [3,1,4,1,5,9,2,6,5,3,5,8,9,7,9,3,2,3,8,4,6,2,6,4,3,3,8,3,2,7,9,5,0,2,8,8,4,1,9,7,1,6,9,3,9,9,3,7,5,1,0,5,8,2,0,9,7,4,9,4,4,5,9,2,3,0,7,8,1,6,4,0,6,2,8,6,2,0,8,9,9,8,6,2,8,0,3,4,8,2,5,3,4,2,1,1,7,0,6,7,9,8,2,1,4,8,0,8,6,5,1,3,2,8,2,3,0,6,6,4,7,0,9,3,8,4,4,6],
+    [0,0,1,0,2,0,2,2,1,6,0,5,0,2,6,5,4,0,5,3,0,3,2,9,0,4,9,3,6,14,0,6,3,5,15,0,5,3,5,2,17,0,6,11,0,3,8,0,3,3,1,42,0,5,15,20,0,4,32,0,3,11,18,0,4,7,0,3,7,3,2,31,0,6,31,3,6,3,2,8,33,0,9,56,0,3,8,7,19,0,5,37,0,3,8,8,1,46,0,6,23,0,3,9,21,0,4,42,56,25,0,5,21,8,18,52,0,6,18,4,13,0,5,11,62,0,4,7],
+    [0,1,4,9,16,25,36,49,64,81,1,2,5,10,17,26,37,50,65,82,4,5,8,13,20,29,40,53,68,85,9,10,13,18,25,34,45,58,73,90,16,17,20,25,32,41,52,65,80,97,25,26,29,34,41,50,61,74,89,106,36,37,40,45,52,61,72,85,100,117,49,50,53,58,65,74,85,98,113,130,64,65,68,73,80,89,100,113,128,145,81,82,85,90,97,106,117,130,145,162,1,2,5,10,17,26,37,50,65,82,2,3,6,11,18,27,38,51,66,83,5,6,9,14,21,30,41,54],
+    null,
+    null,
+    [0,1,2,3,4,5,6,7,8,9,1,2,3,4,5,6,7,8,9,10,2,3,4,5,6,7,8,9,10,11,3,4,5,6,7,8,9,10,11,12,4,5,6,7,8,9,10,11,12,13,5,6,7,8,9,10,11,12,13,14,6,7,8,9,10,11,12,13,14,15,7,8,9,10,11,12,13,14,15,16,8,9,10,11,12,13,14,15,16,17,9,10,11,12,13,14,15,16,17,18,1,2,3,4,5,6,7,8,9,10,2,3,4,5,6,7,8,9,10,11,3,4,5,6,7,8,9,10],
+    [0,1,2,3,1,2,3,4,2,3,4,5,3,4,5,6,1,2,3,4,2,3,4,5,3,4,5,6,4,5,6,7,2,3,4,5,3,4,5,6,4,5,6,7,5,6,7,8,3,4,5,6,4,5,6,7,5,6,7,8,6,7,8,9,1,2,3,4,2,3,4,5,3,4,5,6,4,5,6,7,2,3,4,5,3,4,5,6,4,5,6,7,5,6,7,8,3,4,5,6,4,5,6,7,5,6,7,8,6,7,8,9,4,5,6,7,5,6,7,8,6,7,8,9,7,8,9,10],
+    [0,1,2,3,4,1,2,3,4,5,2,3,4,5,6,3,4,5,6,7,4,5,6,7,8,1,2,3,4,5,2,3,4,5,6,3,4,5,6,7,4,5,6,7,8,5,6,7,8,9,2,3,4,5,6,3,4,5,6,7,4,5,6,7,8,5,6,7,8,9,6,7,8,9,10,3,4,5,6,7,4,5,6,7,8,5,6,7,8,9,6,7,8,9,10,7,8,9,10,11,4,5,6,7,8,5,6,7,8,9,6,7,8,9,10,7,8,9,10,11,8,9,10,11,12,1,2,3],
+    [1,2,3,1,4,2,5,3,1,6,4,2,7,5,3,1,8,6,4,2,9,7,5,3,1,10,8,6,4,2,11,9,7,5,3,1,12,10,8,6,4,2,13,11,9,7,5,3,1,14,12,10,8,6,4,2,15,13,11,9,7,5,3,1,16,14,12,10,8,6,4,2,17,15,13,11,9,7,5,3,1,18,16,14,12,10,8,6,4,2,19,17,15,13,11,9,7,5,3,1,20,18,16,14,12,10,8,6,4,2,21,19,17,15,13,11,9,7,5,3,1,22,20,18,16,14,12,10],
+    [1,2,3,1,2,4,3,5,1,2,4,6,3,5,7,1,2,4,6,8,3,5,7,9,1,2,4,6,8,10,3,5,7,9,11,1,2,4,6,8,10,12,3,5,7,9,11,13,1,2,4,6,8,10,12,14,3,5,7,9,11,13,15,1,2,4,6,8,10,12,14,16,3,5,7,9,11,13,15,17,1,2,4,6,8,10,12,14,16,18,3,5,7,9,11,13,15,17,19,1,2,4,6,8,10,12,14,16,18,20,3,5,7,9,11,13,15,17,19,21,1,2,4,6,8,10,12,14]
+];
+function ponPopcount(x) { var c = 0; x = x >>> 0; while (x) { c += x & 1; x = x >>> 1; } return c; }
+function ponTerm(n, k, s) {
+    if (n === 3) return ponPopcount(s * k);
+    if (n === 4) {                                       // the infinity series: a(2m) = -a(m), a(2m + 1) = a(m) + 1, + 12
+        var sk = (s * k) >>> 0, v = 0;
+        for (var b = 31; b >= 0; b--) v = ((sk >>> b) & 1) ? v + 1 : -v;
+        return 12 + v;
+    }
+    var t = PON_SEQ[n] || PON_SEQ[0];
+    return t[ponInt(k, 0, 127, 0)];
+}
+// one clock: the term at k, then k moves (loop: Start .. Start + Length - 1 and round; pendulum: back and forth)
+function PonSeries() { this.k = 0; this.up = true; this.started = false; }
+PonSeries.prototype.reset = function () { this.started = false; };
+PonSeries.prototype.step = function (n, mod, start, len, pend, stride) {
+    var i = ponInt(start, 0, 126, 0), j = Math.min(127, i + ponInt(len, 2, 128, 8) - 1);
+    if (!this.started || this.k < i || this.k > j) { this.k = i; this.up = true; this.started = true; }
+    var m = ponInt(mod, 2, 121, 24), x = ponTerm(ponInt(n, 0, 9, 0), this.k, ponInt(stride, 1, 127, 1));
+    var v = Math.floor((((x % m) + m) % m) * 4096 / m);
+    if (!pend) { this.k = this.k >= j ? i : this.k + 1; }
+    else if (j > i) {
+        if (this.up) { if (this.k >= j) { this.up = false; this.k -= 1; } else this.k += 1; }
+        else { if (this.k <= i) { this.up = true; this.k += 1; } else this.k -= 1; }
+    }
+    return v;
+};
+// ---- end src/pon_core.js ----
+
+// ---- slots / chain / morph (src/pon_slots.js, pasted in here by build.py) ----
+// ---- begin src/pon_slots.js ----
+// Poniente — slots, chain and morph (pure ES5, no Max globals; pasted into pon_engine.js at build as the core is,
+// and loaded by the Node tests). Behaviour: claude/remolino-plan.md "v0.2 — slots and lanes" / Slots, after
+// Virazón 0.9.9 (this repo's first commit 45e5ee2, its engine's "patterns" / "CHAIN" / "saving with the Set").
+//
+// A DevSlots works on parameter names and values only; the engine (W-017) gives it a host:
+//   host.get(name)            current value of a pattern setting
+//   host.set(name, v, clock)  apply a value (control + engine; clock = 1 when called from the clock: defer UI writes)
+//   host.write(blob)          send the blob (array of numbers) to [pattr presets] "Poniente Slots"
+//   host.token()              the hidden float "Slots Token" now (0 = a new device)
+//   host.setToken(t)          write it
+//   host.pattern(n)           optional: show Pattern = n + 1 (no recall)
+//   host.ui()                 optional: slot view changed (mask(), cur, armed)
+//   host.recalled(n)          optional: slot n was recalled (Poniente: back to step 1)
+//   host.random()             optional: 0 <= x < 1 for the chain's rnd (tests inject a seeded one; else Math.random)
+// defs = the engine's DEFAULTS (name -> [value, kind 0 float / 1 int / 2 enum]).
+//
+// What a slot holds: every setting that has a stable id in DEV_SLOT_IDS (all row and global parameters, and since
+// W-018 the 4 lanes' Source / Shape / Min / Max).
+// Not stored (no id): View Page / View Row, Pattern, Slots Token, the chain's own settings, buttons, lane targets,
+// Run state, counter positions. A setting added later gets a NEW id appended (W-018: lane Source / Shape / Min /
+// Max); ids never change or get reused (rule 10). test/slots.test.js fails while a parameter has no id.
+// Recall changes settings only (host.set); counter positions stay (the engine's set() never moves pos).
+//
+// Persistence (rules 3, 4, 10, as Virazón): the blob is written ONLY by store() and by an undo / hot-swap of the
+// token (tokenChanged without a matching blob: keep what we have under a fresh token, as Virazón). Never at load,
+// recall, chain, morph, edit or automation. Every store draws a new random token (1..999998, never the current
+// one), so no write repeats the last one (the diff guard: nothing rewrites a blob under the same token). Format v1, numbers only, all < 2^24:
+//   DEV_SLOT_FMT, 1, token, NSLOT, N, id1..idN, then per slot: flag (0 empty / 1 stored), v1..vN
+// Load: by id (an unknown id is ignored; a setting whose id the blob lacks gets its default); only the blob whose
+// token equals Slots Token is used; others are kept pending (the token may arrive later, or come back by undo).
+// Before pick() (the load guard) every arriving blob is only collected; pick() chooses; a second load (init) keeps
+// the slots.
+//
+// Chain: Chain On / Every / Dir / From / To on the song position's beat grid (T in ticks, 480 per beat, 4/4);
+// Every = Virazón's list 1 beat, 2 beats, 1, 2, 4, 8 bars (index 0..5, default 2 = 1 bar). Dir fwd / bwd / ping /
+// rnd (rnd never repeats the current slot when there are two or more). Empty slots in From..To are skipped
+// (From > To = swapped). The step happens when T crosses into a new Every interval; sync(T) re-aligns (transport
+// start, song jump, Every changed, Chain On turned on).
+// Morph: Chain Morph 0..100 % of the Every interval (default 0 = jump), only while running and when that is at
+// least DEV_SLOT_MIN_GLIDE ticks. Only values that differ glide. Numbers glide (int params round each step, floats
+// to 0.01); menus (enum), switches and channels change at the start: kind 2 plus DEV_SLOT_JUMP (Channel and the
+// resets sets — an int bitmask, eight toggles). Store / recall / edit cancel a glide by jumping to its target (an
+// edited setting keeps the value the user gave it); a store mid-glide stores the target. The same morph applies to
+// a slot click while playing.
+// Choices where the plan is silent: the Pattern parameter with store armed stores on that slot (the engine may
+// debounce, as Virazón's 150 ms); choosing an empty slot from Pattern puts Pattern back (as Virazón); store while
+// not ready (before the load guard) is ignored.
+
+var DEV_SLOT_N = 8;
+var DEV_SLOT_FMT = 7601;                 // marks a Poniente slots blob
+var DEV_SLOT_VER = 1;
+var DEV_SLOT_EVERY = [480, 960, 1920, 3840, 7680, 15360];   // 1 beat, 2 beats, 1, 2, 4, 8 bars (480 per beat)
+var DEV_SLOT_MIN_GLIDE = 5;              // ticks: a shorter morph is a jump (the engine clock's step)
+var DEV_SLOT_JUMP = /^(mask|m\d+|mw|mr|rb1|rb2|index|hlen|mrot|bbeq|bbp\d|smod|sstart|slen|sstride|rlen)$/;
+var DEV_SLOT_IDS = {"source":1,"clock":2,"rate":3,"swing":4,"hold":5,"index":6,"spacing":7,"freeze":8,"hlen":9,"gate":10,"glen":11,"repeats":12,"velsrc":13,"von1":14,"von2":15,"von3":16,"von4":17,"vtr1":18,"vtr2":19,"vtr3":20,"vtr4":21,"voct1":22,"voct2":23,"voct3":24,"voct4":25,"vvel1":26,"vvel2":27,"vvel3":28,"vvel4":29,"root":30,"scale":31,"mrot":32,"oct":33,"trans":34,"range":35,"rlen":36,"rflip":37,"bbeq":38,"bbp0":39,"bbp1":40,"bbp2":41,"series":42,"smod":43,"sstart":44,"slen":45,"sdir":46,"sstride":47,"mask":48,"m1":49,"m2":50,"m3":51,"m4":52,"m5":53,"m6":54,"m7":55,"m8":56,"m9":57,"m10":58,"m11":59,"m12":60,"m13":61,"m14":62,"m15":63,"m16":64,"m17":65,"m18":66,"m19":67,"m20":68,"m21":69,"m22":70,"m23":71,"m24":72,"m25":73,"m26":74,"m27":75,"m28":76,"m29":77,"m30":78,"m31":79,"m32":80,"m33":81,"m34":82,"m35":83,"m36":84,"m37":85,"m38":86,"m39":87,"m40":88,"m41":89,"m42":90,"m43":91,"m44":92,"m45":93,"m46":94,"m47":95,"m48":96,"m49":97,"m50":98,"m51":99,"m52":100,"m53":101,"m54":102,"m55":103,"m56":104,"m57":105,"m58":106,"m59":107,"m60":108,"m61":109,"m62":110,"m63":111,"m64":112,"m65":113,"m66":114,"m67":115,"m68":116,"m69":117,"m70":118,"m71":119,"m72":120,"m73":121,"m74":122,"m75":123,"m76":124,"m77":125,"m78":126,"m79":127,"m80":128,"m81":129,"m82":130,"m83":131,"m84":132,"m85":133,"m86":134,"m87":135,"m88":136,"m89":137,"m90":138,"m91":139,"m92":140,"m93":141,"m94":142,"m95":143,"m96":144,"m97":145,"m98":146,"m99":147,"m100":148,"m101":149,"m102":150,"m103":151,"m104":152,"m105":153,"m106":154,"m107":155,"m108":156,"m109":157,"m110":158,"m111":159,"m112":160,"m113":161,"m114":162,"m115":163,"m116":164,"m117":165,"m118":166,"m119":167,"m120":168,"m121":169,"m122":170,"m123":171,"m124":172,"m125":173,"m126":174,"m127":175,"m128":176,"m129":177,"m130":178,"m131":179,"m132":180,"m133":181,"m134":182,"m135":183,"m136":184,"m137":185,"m138":186,"m139":187,"m140":188,"m141":189,"m142":190,"m143":191,"m144":192,"m145":193,"m146":194,"m147":195,"m148":196,"m149":197,"m150":198,"m151":199,"m152":200,"m153":201,"m154":202,"m155":203,"m156":204,"m157":205,"m158":206,"m159":207,"m160":208,"m161":209,"m162":210,"m163":211,"m164":212,"m165":213,"m166":214,"m167":215,"m168":216,"m169":217,"m170":218,"m171":219,"m172":220,"m173":221,"m174":222,"m175":223,"m176":224,"m177":225,"m178":226,"m179":227,"m180":228,"m181":229,"m182":230,"m183":231,"m184":232,"m185":233,"m186":234,"m187":235,"m188":236,"m189":237,"m190":238,"m191":239,"m192":240,"m193":241,"m194":242,"m195":243,"m196":244,"m197":245,"m198":246,"m199":247,"m200":248,"m201":249,"m202":250,"m203":251,"m204":252,"m205":253,"m206":254,"m207":255,"m208":256,"m209":257,"m210":258,"m211":259,"m212":260,"m213":261,"m214":262,"m215":263,"m216":264,"m217":265,"m218":266,"m219":267,"m220":268,"m221":269,"m222":270,"m223":271,"m224":272,"m225":273,"m226":274,"m227":275,"m228":276,"m229":277,"m230":278,"m231":279,"m232":280,"m233":281,"m234":282,"m235":283,"m236":284,"m237":285,"m238":286,"m239":287,"m240":288,"m241":289,"m242":290,"m243":291,"m244":292,"m245":293,"m246":294,"m247":295,"m248":296,"m249":297,"m250":298,"m251":299,"m252":300,"m253":301,"m254":302,"m255":303,"m256":304,"mw":305,"mr":306,"rb1":307,"rb2":308};
+// FACTORY slots (Jose, 5 Dec 2026 12:44): a new device (token 0: no blob of its own) starts with these
+// 8 named presets in its slots instead of empty ones. Each is [name, {setting: value}] (build.py: device.py FACTORY,
+// every slot setting written out). In the blob a slot's flag says what it is: 0 empty, 1 stored by the user, 2 + k =
+// factory preset k as shipped (its name is shown). A store over a slot makes it the user's (flag 1, no name). Old
+// blobs (flags 0 / 1) load as before; an older device reads any flag above 0 as "stored". Init keeps the slots
+// (rule 27), factory or not.
+var DEV_FACTORY = [["Canon",{"source":0,"clock":0,"rate":1,"swing":50,"hold":0,"index":0,"spacing":0,"freeze":0,"hlen":16,"gate":80,"glen":1,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":0,"vtr3":0,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":0,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":2,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":16,"rflip":50,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Stack",{"source":0,"clock":1,"rate":1,"swing":50,"hold":0,"index":0,"spacing":1,"freeze":0,"hlen":16,"gate":80,"glen":2,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":0,"vtr3":0,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":0,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":2,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":16,"rflip":50,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Thirds",{"source":0,"clock":0,"rate":3,"swing":50,"hold":0,"index":0,"spacing":0,"freeze":0,"hlen":16,"gate":60,"glen":1,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":2,"vtr3":4,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":-1,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":1,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":16,"rflip":50,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Loop",{"source":0,"clock":0,"rate":3,"swing":50,"hold":0,"index":1,"spacing":1,"freeze":1,"hlen":8,"gate":50,"glen":1,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":0,"vtr3":0,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":0,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":2,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":16,"rflip":50,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Drone",{"source":0,"clock":0,"rate":0,"swing":50,"hold":0,"index":2,"spacing":0,"freeze":0,"hlen":16,"gate":100,"glen":1,"repeats":1,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":0,"vtr3":0,"vtr4":0,"voct1":0,"voct2":-1,"voct3":-1,"voct4":-2,"vvel1":80,"vvel2":70,"vvel3":65,"vvel4":60,"root":0,"scale":3,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":16,"rflip":50,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Ripple",{"source":1,"clock":0,"rate":3,"swing":50,"hold":0,"index":2,"spacing":0,"freeze":0,"hlen":16,"gate":50,"glen":1,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":0,"vtr3":0,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":0,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":9,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":8,"rflip":10,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Glitch",{"source":2,"clock":0,"rate":5,"swing":50,"hold":0,"index":4,"spacing":1,"freeze":0,"hlen":16,"gate":30,"glen":1,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":0,"vtr3":0,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":0,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":10,"mrot":0,"oct":0,"trans":0,"range":3,"rlen":16,"rflip":50,"bbeq":6,"bbp0":33,"bbp1":7,"bbp2":90,"series":0,"smod":24,"sstart":0,"slen":8,"sdir":0,"sstride":1}],["Digits",{"source":3,"clock":0,"rate":2,"swing":50,"hold":0,"index":1,"spacing":0,"freeze":0,"hlen":16,"gate":80,"glen":1,"repeats":0,"velsrc":0,"von1":1,"von2":1,"von3":1,"von4":1,"vtr1":0,"vtr2":2,"vtr3":0,"vtr4":0,"voct1":0,"voct2":0,"voct3":0,"voct4":0,"vvel1":110,"vvel2":95,"vvel3":85,"vvel4":75,"root":0,"scale":1,"mrot":0,"oct":0,"trans":0,"range":2,"rlen":16,"rflip":50,"bbeq":1,"bbp0":8,"bbp1":12,"bbp2":14,"series":0,"smod":10,"sstart":0,"slen":16,"sdir":0,"sstride":1}]];
+// Poniente 0.1.3: a factory preset holds no phrase. These keys (the memory and the register, device.py FACTORY_KEEP)
+// are left out of a factory slot, so recalling one leaves what you played in the memory alone; a slot you store
+// holds them as before (STATE P12). Kept out again when a factory slot (flag 2 + k) comes back from the Set.
+var DEV_FACTORY_KEEP = /^(m\d+|mw|mr|rb1|rb2)$/;
+
+function devSlotClamp(x, a, b) { return x < a ? a : (x > b ? b : x); }
+
+function DevSlots(defs, host) {
+    this.defs = defs;
+    this.host = host;
+    this.slots = []; this.fname = [];
+    for (var i = 0; i < DEV_SLOT_N; i++) { this.slots.push(null); this.fname.push(-1); }
+    this.cur = 0;
+    this.armed = false;
+    this.ready = false;
+    this.picked = false;
+    this.seen = []; this.allSeen = []; this.pending = null;
+    this.saving = false; this.applying = false;
+    this.lastWritten = "";
+    this.writes = 0;
+    this.morph = null;
+    this.chainIdx = 0; this.pingDir = 1;
+    this.opt = {on: 0, every: 2, dir: 0, from: 1, to: DEV_SLOT_N, morph: 0};
+    var n = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && DEV_SLOT_IDS.hasOwnProperty(k)) n.push(k);
+    n.sort();
+    this.names = n;
+    this.byId = {};
+    for (var j = 0; j < n.length; j++) this.byId[DEV_SLOT_IDS[n[j]]] = n[j];
+}
+
+// parameters in defs that a slot would silently miss (no stable id), minus the given exclusions (regexp)
+DevSlots.missingIds = function (defs, exclude) {
+    var m = [];
+    for (var k in defs) if (defs.hasOwnProperty(k) && !DEV_SLOT_IDS.hasOwnProperty(k) && !(exclude && exclude.test(k))) m.push(k);
+    return m.sort();
+};
+
+DevSlots.prototype.kind = function (name) { return this.defs[name] ? this.defs[name][1] : 0; };
+DevSlots.prototype.jumps = function (name) { return this.kind(name) === 2 || DEV_SLOT_JUMP.test(name); };
+DevSlots.prototype.dflt = function (name) { return this.defs[name] ? this.defs[name][0] : 0; };
+DevSlots.prototype.rand = function () { return this.host.random ? this.host.random() : Math.random(); };
+DevSlots.prototype.ui = function () { if (this.host.ui) this.host.ui(); };
+// the factory presets into the slots (a new device)
+DevSlots.prototype.factory = function () {
+    for (var i = 0; i < DEV_SLOT_N; i++) {
+        var f = DEV_FACTORY[i];
+        if (!f) { this.slots[i] = null; this.fname[i] = -1; continue; }
+        var v = {};
+        for (var k = 0; k < this.names.length; k++) { var nm = this.names[k]; if (DEV_FACTORY_KEEP.test(nm)) continue; v[nm] = f[1].hasOwnProperty(nm) ? Number(f[1][nm]) : this.dflt(nm); }
+        this.slots[i] = v; this.fname[i] = i;
+    }
+};
+// the name of slot i ("" = none: empty, or stored by the user)
+DevSlots.prototype.name = function (i) { var k = this.slots[i] ? this.fname[i] : -1; return (k >= 0 && DEV_FACTORY[k]) ? String(DEV_FACTORY[k][0]) : ""; };
+DevSlots.prototype.mask = function () {
+    var m = 0;
+    for (var i = 0; i < DEV_SLOT_N; i++) if (this.slots[i]) m |= (1 << i);
+    return m;
+};
+DevSlots.prototype.put = function (name, v, clock) {
+    this.applying = true;
+    try { this.host.set(name, v, clock ? 1 : 0); } finally { this.applying = false; }
+};
+
+// ---- chain / morph settings: on, every (index), dir (0 fwd, 1 bwd, 2 ping, 3 rnd), from, to (1..8), morph (%) ----
+DevSlots.prototype.setOpt = function (key, v, T) {
+    if (!this.opt.hasOwnProperty(key)) return;
+    var old = this.opt[key];
+    this.opt[key] = Number(v) || 0;
+    if (key === "every" || (key === "on" && this.opt.on && !old)) this.sync(T || 0);   // the next boundary
+    if (key === "dir") this.pingDir = 1;
+};
+DevSlots.prototype.every = function () {
+    return DEV_SLOT_EVERY[devSlotClamp(Math.round(this.opt.every) | 0, 0, DEV_SLOT_EVERY.length - 1)];
+};
+DevSlots.prototype.sync = function (T) { this.chainIdx = Math.floor((T || 0) / this.every()); };
+
+// ---- snapshot / store / recall ----
+DevSlots.prototype.snapshot = function () {
+    var v = {};
+    for (var i = 0; i < this.names.length; i++) {
+        var k = this.names[i], x = Number(this.host.get(k));
+        v[k] = (x != x) ? this.dflt(k) : x;
+    }
+    return v;
+};
+DevSlots.prototype.arm = function (on) {
+    this.armed = this.ready ? !!on : false;
+    this.ui();
+};
+// a click on slot n (the slot view): store when armed, else recall (empty = ignored)
+DevSlots.prototype.click = function (n, T, running) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    if (this.armed) { this.store(n); return true; }
+    return this.recall(n, T, running, false);
+};
+// the Pattern parameter moved to n + 1 (automation, MIDI map, Push)
+DevSlots.prototype.patternParam = function (n, T, running) {
+    n = (n | 0);
+    if (!this.ready) return false;
+    if (this.armed && n >= 0 && n < DEV_SLOT_N) { this.store(n); return true; }
+    if (n === this.cur) return false;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) {               // empty: Pattern goes back
+        if (this.host.pattern) this.host.pattern(this.cur);
+        return false;
+    }
+    return this.recall(n, T, running, false);
+};
+DevSlots.prototype.store = function (n) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.ready) return false;
+    this.finish(false);                                  // store what the glide is going to: its target
+    this.slots[n] = this.snapshot();
+    this.fname[n] = -1;                                  // the user's now: no factory name
+    this.armed = false;
+    this.cur = n;
+    if (this.host.pattern) this.host.pattern(n);
+    this.save();
+    this.ui();
+    return true;
+};
+// recall slot n. clock = called from the clock (chain): host.set gets clock = 1 (defer UI writes).
+DevSlots.prototype.recall = function (n, T, running, clock) {
+    n = n | 0;
+    if (n < 0 || n >= DEV_SLOT_N || !this.slots[n]) { this.ui(); return false; }
+    var dst = this.slots[n], i, k, now;
+    this.cur = n;
+    this.finish(clock);                                  // the previous glide lands first
+    var dur = Math.round(this.every() * devSlotClamp(Number(this.opt.morph) || 0, 0, 100) / 100);
+    var glide = running && dur >= DEV_SLOT_MIN_GLIDE;
+    var m = glide ? {t0: T || 0, dur: dur, from: {}, to: {}, keys: []} : null;
+    for (i = 0; i < this.names.length; i++) {
+        k = this.names[i];
+        if (dst[k] === undefined) continue;
+        now = Number(this.host.get(k));
+        if (now === dst[k]) continue;                    // only what differs
+        if (!glide || this.jumps(k)) this.put(k, dst[k], clock);
+        else { m.from[k] = (now != now) ? dst[k] : now; m.to[k] = dst[k]; m.keys.push(k); }
+    }
+    this.morph = (m && m.keys.length) ? m : null;
+    if (this.host.recalled) this.host.recalled(n);      // Poniente: the line starts at step 1
+    if (this.host.pattern) this.host.pattern(n);
+    this.ui();
+    return true;
+};
+// one step of a running glide at song position T
+DevSlots.prototype.morphTick = function (T, clock) {
+    var m = this.morph;
+    if (!m) return;
+    var f = devSlotClamp(((T || 0) - m.t0) / m.dur, 0, 1), i, k, v;
+    for (i = 0; i < m.keys.length; i++) {
+        k = m.keys[i];
+        if (!m.to.hasOwnProperty(k)) continue;
+        v = m.from[k] + (m.to[k] - m.from[k]) * f;
+        if (f === 1) v = m.to[k];
+        else if (this.kind(k) === 1) v = Math.round(v);
+        else v = Math.round(v * 100) / 100;
+        if (Number(this.host.get(k)) !== v) this.put(k, v, clock);
+    }
+    if (f === 1) this.morph = null;
+};
+// a glide cut short (store, recall, edit, transport restart) lands on its targets
+DevSlots.prototype.finish = function (clock) {
+    var m = this.morph;
+    if (!m) return;
+    this.morph = null;
+    for (var i = 0; i < m.keys.length; i++) {
+        var k = m.keys[i];
+        if (m.to.hasOwnProperty(k) && Number(this.host.get(k)) !== m.to[k]) this.put(k, m.to[k], clock);
+    }
+};
+// a real change of a setting by the user (not our own host.set echo): cancels a glide by jumping to its target,
+// the edited setting keeps the user's value
+DevSlots.prototype.edit = function (name) {
+    if (this.applying || !this.morph) return;
+    delete this.morph.to[name];
+    delete this.morph.from[name];
+    this.finish(false);
+};
+// the clock (every engine tick while running): chain step first, then the glide
+DevSlots.prototype.tick = function (T, running) {
+    this.chainTick(T, running);
+    this.morphTick(T, true);
+};
+
+// ---- chain ----
+DevSlots.prototype.chainList = function () {
+    var a = devSlotClamp((this.opt.from | 0) - 1, 0, DEV_SLOT_N - 1), b = devSlotClamp((this.opt.to | 0) - 1, 0, DEV_SLOT_N - 1);
+    if (b < a) { var t = a; a = b; b = t; }
+    var list = [];
+    for (var i = a; i <= b; i++) if (this.slots[i]) list.push(i);
+    return list;
+};
+DevSlots.prototype.chainPick = function () {
+    var list = this.chainList(), n = list.length;
+    if (!n) return -1;
+    var dir = this.opt.dir | 0, idx = list.indexOf(this.cur);
+    if (n === 1) return list[0];
+    if (dir === 3) {
+        var r;
+        do { r = list[devSlotClamp(Math.floor(this.rand() * n), 0, n - 1)]; } while (r === this.cur);
+        return r;
+    }
+    if (idx < 0) return dir === 1 ? list[n - 1] : list[0];
+    if (dir === 1) return list[(idx - 1 + n) % n];
+    if (dir === 2) {
+        if (idx + this.pingDir >= n || idx + this.pingDir < 0) this.pingDir = -this.pingDir;
+        return list[idx + this.pingDir];
+    }
+    return list[(idx + 1) % n];
+};
+DevSlots.prototype.chainTick = function (T, running) {
+    if (!this.opt.on || !this.ready) return;
+    var idx = Math.floor((T || 0) / this.every());
+    if (idx <= this.chainIdx) return;                    // moves when the song crosses an Every boundary
+    this.chainIdx = idx;
+    var nx = this.chainPick();
+    if (nx >= 0 && nx !== this.cur) this.recall(nx, T, running, true);
+};
+
+// ---- saving with the Set ----
+DevSlots.prototype.blob = function () {
+    var N = this.names.length, out = [DEV_SLOT_FMT, DEV_SLOT_VER, Number(this.host.token()) | 0, DEV_SLOT_N, N], i, j;
+    for (j = 0; j < N; j++) out.push(DEV_SLOT_IDS[this.names[j]]);
+    for (i = 0; i < DEV_SLOT_N; i++) {
+        var sl = this.slots[i];
+        out.push(!sl ? 0 : (this.fname[i] >= 0 ? 2 + this.fname[i] : 1));
+        for (j = 0; j < N; j++) {
+            var nm = this.names[j];
+            out.push(!sl ? 0 : Number(sl[nm] !== undefined ? sl[nm] : this.dflt(nm)));
+        }
+    }
+    return out;
+};
+DevSlots.tokenOf = function (a) { return (a && Number(a[0]) === DEV_SLOT_FMT) ? (Number(a[2]) | 0) : -1; };
+// a deliberate store. The token is the DEVICE's: drawn on its first store and kept (family rule 3: one undo can
+// then never leave the parameter with one token and the pattr with another store's blob).
+DevSlots.prototype.save = function () {
+    var old = Number(this.host.token()) | 0, tok = old;
+    if (!(tok > 0)) tok = 1 + Math.floor(this.rand() * 999998);   // drawn ONCE per device, on its first store, and kept
+    this.saving = true;
+    try {
+        if (tok !== old) this.host.setToken(tok);
+        var b = this.blob();
+        if (b.join(" ") === this.lastWritten) return;            // diff guard: the same blob is never written twice
+        this.host.write(b);
+        this.lastWritten = b.join(" ");
+        this.writes++;
+    } finally { this.saving = false; }
+};
+// a blob from [pattr presets] (restore at load, or a later change of the stored value)
+DevSlots.prototype.restore = function (a) {
+    if (this.saving) return;                             // our own write echoed back
+    a = Array.prototype.slice.call(a);
+    if (!this.ready) { this.seen.push(a); return; }
+    if (DevSlots.tokenOf(a) === (Number(this.host.token()) | 0) && DevSlots.tokenOf(a) > 0) this.load(a);
+    else this.pending = a;
+};
+// a load starts (init): wait for pick(); slots stay as they are
+DevSlots.prototype.begin = function () { this.ready = false; this.armed = false; };
+// the load guard passed: choose the blob whose token matches Slots Token (token 0 = a new device = empty slots)
+DevSlots.prototype.pick = function () {
+    var tok = Number(this.host.token()) | 0, chosen = null, i;
+    for (i = 0; i < this.seen.length; i++) if (tok && DevSlots.tokenOf(this.seen[i]) === tok) chosen = this.seen[i];
+    this.allSeen = this.allSeen.concat(this.seen); this.seen = [];
+    if (chosen) this.load(chosen);
+    else {
+        if (!this.picked) this.factory();                                       // a new device: the factory slots; a second init keeps the slots
+        for (i = this.allSeen.length - 1; i >= 0; i--)                         // unmatched: kept pending
+            if (DevSlots.tokenOf(this.allSeen[i]) > 0) { this.pending = this.allSeen[i]; break; }
+    }
+    this.picked = true;
+    this.ready = true;
+    this.armed = false;
+    this.ui();
+};
+// Slots Token changed under the device (undo / redo, hot-swap, the token arriving after the blob)
+DevSlots.prototype.tokenChanged = function (tok) {
+    if (this.saving || !this.ready) return;
+    tok = Number(tok) | 0;
+    if (this.pending && DevSlots.tokenOf(this.pending) === tok) { this.load(this.pending); this.pending = null; return; }
+    for (var i = this.allSeen.length - 1; i >= 0; i--)
+        if (DevSlots.tokenOf(this.allSeen[i]) === tok) { this.load(this.allSeen[i]); return; }
+    this.save();                                         // keep what we have under a fresh token (as Virazón)
+};
+DevSlots.prototype.load = function (a) {
+    if (Number(a[0]) !== DEV_SLOT_FMT) return false;
+    var ns = Number(a[3]) | 0, N = Number(a[4]) | 0, ids = a.slice(5, 5 + N), q = 5 + N, i, j, k;
+    for (i = 0; i < ns; i++) {
+        var flag = Number(a[q++]), v = {};
+        for (j = 0; j < N; j++) {
+            var x = Number(a[q++]), nm = this.byId[Number(ids[j]) | 0];
+            if (nm && x == x) v[nm] = x;
+        }
+        for (k = 0; k < this.names.length; k++) if (v[this.names[k]] === undefined) v[this.names[k]] = this.dflt(this.names[k]);
+        if (i < DEV_SLOT_N) { this.slots[i] = flag ? v : null; this.fname[i] = (flag >= 2 && DEV_FACTORY[flag - 2]) ? flag - 2 : -1; }
+        if (i < DEV_SLOT_N && this.fname[i] >= 0) for (k in v) if (v.hasOwnProperty(k) && DEV_FACTORY_KEEP.test(k)) delete v[k];
+    }
+    for (i = ns; i < DEV_SLOT_N; i++) { this.slots[i] = null; this.fname[i] = -1; }
+    this.ui();
+    return true;
+};
+// the current slot from the restored Pattern parameter at load (no recall over the restored knobs)
+DevSlots.prototype.setCurrent = function (n) { this.cur = devSlotClamp(n | 0, 0, DEV_SLOT_N - 1); this.ui(); };
+
+var DevSlotsLib = {
+    DevSlots: DevSlots, N: DEV_SLOT_N, FMT: DEV_SLOT_FMT, VER: DEV_SLOT_VER, EVERY: DEV_SLOT_EVERY,
+    IDS: DEV_SLOT_IDS, MIN_GLIDE: DEV_SLOT_MIN_GLIDE, tokenOf: DevSlots.tokenOf, missingIds: DevSlots.missingIds
+};
+if (typeof module !== "undefined") module.exports = DevSlotsLib;
+// ---- end src/pon_slots.js ----
+
+// ---- parameters ----
+var DEFAULTS = {"source":[0,2],"clock":[0,2],"rate":[1,2],"index":[0,1],"spacing":[0,2],"swing":[50,1],"hlen":[16,1],"hold":[0,2],"freeze":[0,2],"von1":[1,2],"vtr1":[0,1],"voct1":[0,1],"vvel1":[110,1],"vch1":[1,1],"von2":[1,2],"vtr2":[0,1],"voct2":[0,1],"vvel2":[95,1],"vch2":[1,1],"von3":[1,2],"vtr3":[0,1],"voct3":[0,1],"vvel3":[85,1],"vch3":[1,1],"von4":[1,2],"vtr4":[0,1],"voct4":[0,1],"vvel4":[75,1],"vch4":[1,1],"gate":[80,1],"glen":[1,2],"repeats":[0,2],"velsrc":[0,2],"thru":[0,2],"root":[0,2],"scale":[2,2],"mrot":[0,1],"range":[2,1],"oct":[0,1],"trans":[0,1],"octdn":[0,2],"octup":[0,2],"pedal":[1,2],"rlen":[16,1],"rflip":[50,1],"bbeq":[1,1],"bbp0":[8,1],"bbp1":[12,1],"bbp2":[14,1],"series":[0,2],"sdir":[0,2],"smod":[24,1],"sstart":[0,1],"slen":[8,1],"sstride":[1,1],"cbars":[4,1],"pmode":[0,2],"ramt":[30,1],"pat":[1,1],"chon":[0,2],"chev":[3,2],"chdir":[0,2],"chfrom":[1,1],"chto":[8,1],"chmorph":[0,1],"rmode":[1,2],"mask":[0,2],"m1":[0,2],"m2":[0,2],"m3":[0,2],"m4":[0,2],"m5":[0,2],"m6":[0,2],"m7":[0,2],"m8":[0,2],"m9":[0,2],"m10":[0,2],"m11":[0,2],"m12":[0,2],"m13":[0,2],"m14":[0,2],"m15":[0,2],"m16":[0,2],"m17":[0,2],"m18":[0,2],"m19":[0,2],"m20":[0,2],"m21":[0,2],"m22":[0,2],"m23":[0,2],"m24":[0,2],"m25":[0,2],"m26":[0,2],"m27":[0,2],"m28":[0,2],"m29":[0,2],"m30":[0,2],"m31":[0,2],"m32":[0,2],"m33":[0,2],"m34":[0,2],"m35":[0,2],"m36":[0,2],"m37":[0,2],"m38":[0,2],"m39":[0,2],"m40":[0,2],"m41":[0,2],"m42":[0,2],"m43":[0,2],"m44":[0,2],"m45":[0,2],"m46":[0,2],"m47":[0,2],"m48":[0,2],"m49":[0,2],"m50":[0,2],"m51":[0,2],"m52":[0,2],"m53":[0,2],"m54":[0,2],"m55":[0,2],"m56":[0,2],"m57":[0,2],"m58":[0,2],"m59":[0,2],"m60":[0,2],"m61":[0,2],"m62":[0,2],"m63":[0,2],"m64":[0,2],"m65":[0,2],"m66":[0,2],"m67":[0,2],"m68":[0,2],"m69":[0,2],"m70":[0,2],"m71":[0,2],"m72":[0,2],"m73":[0,2],"m74":[0,2],"m75":[0,2],"m76":[0,2],"m77":[0,2],"m78":[0,2],"m79":[0,2],"m80":[0,2],"m81":[0,2],"m82":[0,2],"m83":[0,2],"m84":[0,2],"m85":[0,2],"m86":[0,2],"m87":[0,2],"m88":[0,2],"m89":[0,2],"m90":[0,2],"m91":[0,2],"m92":[0,2],"m93":[0,2],"m94":[0,2],"m95":[0,2],"m96":[0,2],"m97":[0,2],"m98":[0,2],"m99":[0,2],"m100":[0,2],"m101":[0,2],"m102":[0,2],"m103":[0,2],"m104":[0,2],"m105":[0,2],"m106":[0,2],"m107":[0,2],"m108":[0,2],"m109":[0,2],"m110":[0,2],"m111":[0,2],"m112":[0,2],"m113":[0,2],"m114":[0,2],"m115":[0,2],"m116":[0,2],"m117":[0,2],"m118":[0,2],"m119":[0,2],"m120":[0,2],"m121":[0,2],"m122":[0,2],"m123":[0,2],"m124":[0,2],"m125":[0,2],"m126":[0,2],"m127":[0,2],"m128":[0,2],"m129":[0,2],"m130":[0,2],"m131":[0,2],"m132":[0,2],"m133":[0,2],"m134":[0,2],"m135":[0,2],"m136":[0,2],"m137":[0,2],"m138":[0,2],"m139":[0,2],"m140":[0,2],"m141":[0,2],"m142":[0,2],"m143":[0,2],"m144":[0,2],"m145":[0,2],"m146":[0,2],"m147":[0,2],"m148":[0,2],"m149":[0,2],"m150":[0,2],"m151":[0,2],"m152":[0,2],"m153":[0,2],"m154":[0,2],"m155":[0,2],"m156":[0,2],"m157":[0,2],"m158":[0,2],"m159":[0,2],"m160":[0,2],"m161":[0,2],"m162":[0,2],"m163":[0,2],"m164":[0,2],"m165":[0,2],"m166":[0,2],"m167":[0,2],"m168":[0,2],"m169":[0,2],"m170":[0,2],"m171":[0,2],"m172":[0,2],"m173":[0,2],"m174":[0,2],"m175":[0,2],"m176":[0,2],"m177":[0,2],"m178":[0,2],"m179":[0,2],"m180":[0,2],"m181":[0,2],"m182":[0,2],"m183":[0,2],"m184":[0,2],"m185":[0,2],"m186":[0,2],"m187":[0,2],"m188":[0,2],"m189":[0,2],"m190":[0,2],"m191":[0,2],"m192":[0,2],"m193":[0,2],"m194":[0,2],"m195":[0,2],"m196":[0,2],"m197":[0,2],"m198":[0,2],"m199":[0,2],"m200":[0,2],"m201":[0,2],"m202":[0,2],"m203":[0,2],"m204":[0,2],"m205":[0,2],"m206":[0,2],"m207":[0,2],"m208":[0,2],"m209":[0,2],"m210":[0,2],"m211":[0,2],"m212":[0,2],"m213":[0,2],"m214":[0,2],"m215":[0,2],"m216":[0,2],"m217":[0,2],"m218":[0,2],"m219":[0,2],"m220":[0,2],"m221":[0,2],"m222":[0,2],"m223":[0,2],"m224":[0,2],"m225":[0,2],"m226":[0,2],"m227":[0,2],"m228":[0,2],"m229":[0,2],"m230":[0,2],"m231":[0,2],"m232":[0,2],"m233":[0,2],"m234":[0,2],"m235":[0,2],"m236":[0,2],"m237":[0,2],"m238":[0,2],"m239":[0,2],"m240":[0,2],"m241":[0,2],"m242":[0,2],"m243":[0,2],"m244":[0,2],"m245":[0,2],"m246":[0,2],"m247":[0,2],"m248":[0,2],"m249":[0,2],"m250":[0,2],"m251":[0,2],"m252":[0,2],"m253":[0,2],"m254":[0,2],"m255":[0,2],"m256":[0,2],"mw":[0,2],"mr":[0,2],"rb1":[0,2],"rb2":[0,2]};
+var RND = {"index":[0,8],"spacing":{"c":[0,1]},"hlen":{"c":[4,6,8,12,16]},"gate":[40,100],"repeats":{"c":[0,1]},"vtr2":[-4,4],"vtr3":[-4,4],"vtr4":[-4,4],"voct2":[-1,1],"voct3":[-1,1],"voct4":[-1,1],"vvel1":[60,120],"vvel2":[60,120],"vvel3":[60,120],"vvel4":[60,120],"mrot":[0,6],"range":[1,3],"rlen":{"c":[4,8,12,16]},"rflip":[0,60],"bbeq":[1,16],"bbp0":[1,255],"bbp1":[1,255],"bbp2":[1,255],"series":{"c":[0,1,2,3,4,5,6,7,8,9]},"smod":[5,48],"sstart":[0,64],"slen":[4,32],"sdir":{"c":[0,1]},"sstride":[1,7]};
+var HIDDEN = ["mask"];
+var CHAIN_OPT = {chon: "on", chev: "every", chdir: "dir", chfrom: "from", chto: "to", chmorph: "morph"};
+function differs(a, b) {
+    if (a === b) return false;
+    if (a === undefined || b === undefined) return true;
+    return Math.abs(Number(a) - Number(b)) > 1e-4;
+}
+function p(name, val) {
+    var old = P[name];
+    P[name] = val;
+    if (!booted) return;                                // the instantiation burst: init reads every control itself
+    if (name === "slottok") { if (!flushing && differs(old, val)) slots.tokenChanged(val); return; }
+    if (name === "storebtn") { if (!flushing) slots.arm(+val ? 1 : 0); return; }
+    if (name === "pat") { patParam(val); return; }
+    if (CHAIN_OPT.hasOwnProperty(name)) { slots.setOpt(CHAIN_OPT[name], val, T); return; }
+    if (name === "rmode" || name === "ramt") { winVals(); return; }
+    if (name === "cbars" || name === "pmode") { winPrint(); return; }   // 0.1.4 Print settings: not in the slots, not undone
+    if (!flushing && differs(old, val) && DEV_SLOT_IDS.hasOwnProperty(name)) slots.edit(name);
+    devApply(name);
+    if (DEV_SLOT_IDS.hasOwnProperty(name)) { vout("wp", name, val); devPads(false); }
+}
+
+var initTask = null;
+function init() {
+    ready = false;
+    booted = true;
+    for (var name in DEFAULTS) {
+        if (!DEFAULTS.hasOwnProperty(name)) continue;
+        var o = this.patcher ? this.patcher.getnamed(name) : null;
+        if (o) { var v = o.getvalueof(); P[name] = (v instanceof Array) ? v[0] : v; }
+    }
+    for (var hi = 0; hi < HIDDEN.length; hi++) {
+        var oh = this.patcher ? this.patcher.getnamed(HIDDEN[hi]) : null;
+        if (oh) { var hv = oh.getvalueof(); P[HIDDEN[hi]] = (hv instanceof Array) ? hv[0] : hv; }
+        if (typeof P[HIDDEN[hi]] !== "number" || isNaN(P[HIDDEN[hi]])) P[HIDDEN[hi]] = DEFAULTS[HIDDEN[hi]] ? DEFAULTS[HIDDEN[hi]][0] : 0;   // no value read: its default
+    }
+    var ot = this.patcher ? this.patcher.getnamed("slottok") : null;
+    if (ot) { var tv = ot.getvalueof(); P.slottok = (tv instanceof Array) ? tv[0] : tv; }
+    devSync();
+    slots.begin();
+    lastStore = -1;
+    for (var ck in CHAIN_OPT) if (CHAIN_OPT.hasOwnProperty(ck)) slots.setOpt(CHAIN_OPT[ck], g(ck, DEFAULTS[ck] ? DEFAULTS[ck][0] : 0), T);
+    if (initTask) initTask.cancel();
+    initTask = new Task(function () {
+        slots.setCurrent((num(g("pat", 1), 1) | 0) - 1);
+        outlet(2, "bang");                              // [pattr presets] answers with its blob (prepend restore)
+        slots.pick();
+        outlet(5, "bang");                              // [pattr memory] answers with the memory (prepend memory)
+        ready = true;
+        devReady();
+        devView(true);
+        devPads(true);
+        wask();
+    }, this);
+    initTask.schedule(600);
+}
+
+// ---- clock (Live's song position) ----
+function bang() { tick(); }
+bang.immediate = 1;
+var hasPos = false, everMoved = false, songRaw = 0, songRes = 480, bpm = 120, baseT = 0, lastRaw = -1, lastSongT = 0;
+var playSt = -1, playSeen = false, lastMoveMs = 0, clk = {late: 0, worst: 0, jumps: 0, since: 0};
+// 11 Dec 2026 (Jose): the clock line is for dev builds; build.py --release sets 0 (clean Max window, skill §6)
+var CLOCK_POST = 1;
+function pos(v) { hasPos = true; songRaw = +v; }
+pos.immediate = 1;
+function res(v) { if (v > 0) songRes = +v; }
+res.immediate = 1;
+function tempo(v) { if (v > 0) bpm = +v; }
+tempo.immediate = 1;
+// Live's own play state ([transport] outlet 6): the stop is taken from it at once. Without it (or before it
+// arrives) a song position that has not moved for STOP_MS of WALL time means stopped.
+function playst(v) { playSt = (+v) ? 1 : 0; if (playSt) playSeen = true; }
+playst.immediate = 1;
+var STOP_MS = 300, JUMP_T = 120;
+
+// Every 5 ms. A locate is a song position that disagrees with the wall clock by more than JUMP_T ticks; anything
+// else is lateness, and devTick catches up (the steps in the gap are played late, none is lost).
+function tick() {
+    var now = nowMs(), dWall = now - lastWall;
+    if (ready) devWall(now);                            // input-driven notes end on the wall clock (Notes clock)
+    if (!running) baseT = 0; else baseT += dWall * bpm * 0.008;
+    if (hasPos) {
+        var moved = lastRaw !== -1 && songRaw !== lastRaw;
+        var jumpBack = lastRaw !== -1 && songRaw < lastRaw - 1;
+        lastRaw = songRaw;
+        if (jumpBack) { everMoved = false; lastMoveMs = now; }
+        else if (moved) { everMoved = true; lastMoveMs = now; }
+        var st = playSeen ? playSt : -1;
+        var stopped = st === 0 || !everMoved || (st !== 1 && now - lastMoveMs > STOP_MS) ||
+                      (st === 1 && now - lastMoveMs > 4 * STOP_MS);
+        if (stopped) {
+            if (running) { allOff(); running = false; devStop(); }
+            lastWall = now;
+            return;
+        }
+    }
+    var songT = hasPos ? songRaw * 480 / songRes : baseT;
+    if (!running) restart(songT, true);
+    else {
+        var expect = lastSongT + dWall * bpm * 0.008;
+        if (songT < lastSongT - 0.5 || Math.abs(songT - expect) > JUMP_T) { clk.jumps++; restart(songT, false); }
+        else if (dWall > 20) { clk.late++; if (dWall > clk.worst) clk.worst = dWall; }
+    }
+    lastSongT = songT;
+    lastWall = now;
+    T = songT;
+    clockReport(now);
+    slotsTick();
+    if (ready) devTick(T);
+    offsDue(T + lookTicks(), T);                       // after devTick
+}
+tick.immediate = 1;
+function clockReport(now) {
+    if (now - clk.since < 10000) return;
+    if (CLOCK_POST && (clk.late >= 5 || clk.jumps > 0))
+        post(DEVICE_NAME + ": clock — " + clk.late + " late bangs (worst " + Math.round(clk.worst) + " ms), " + clk.jumps + " jumps in the last 10 s\n");
+    clk.late = 0; clk.worst = 0; clk.jumps = 0; clk.since = now;
+}
+function wd() {
+    if (running && nowMs() - lastWall > 1000) { allOff(); running = false; devStop(); }
+}
+function restart(t, start) {
+    allOff();
+    T = t || 0;
+    deferUI = true;
+    try { slots.finish(true); slots.sync(T); } finally { deferUI = false; }
+    running = true;
+    devRestart(T, start);
+}
+
+// ---- slots on this engine ----
+var uiq = {}, uiTask = null, uiDirty = false, deferUI = false, flushing = false, lastStore = -1;
+var pendingStore = -1, storeTask = null;
+// ---- device undo / redo (rule 24): one roll or one init = one step (panel moves are Live's own undo). Undo = "padundo", redo =
+// "padredo" (Push's Undo / Shift + Undo and the window from 0.2.0; messages to the engine until then). A slot recall,
+// the chain and a morph are not undo steps; a new step clears the redo list.
+var undoStack = [], redoStack = [], undoOpen = null, UNDO_MAX = 32;
+function undoBegin() { undoOpen = {p: {}, n: {}, d: []}; }
+function undoNote(name, v) {
+    if (!undoOpen || name === "slottok" || name === "pat") return;
+    if (!undoOpen.p.hasOwnProperty(name)) undoOpen.p[name] = slotHost.get(name);
+    undoOpen.n[name] = v;
+}
+function undoCommit() {
+    var u = undoOpen, k, any = false;
+    undoOpen = null;
+    if (!u) return null;
+    for (k in u.p) if (u.p.hasOwnProperty(k)) { if (differs(u.p[k], u.n[k])) any = true; else delete u.p[k]; }
+    if (!any) return null;
+    var e = {p: u.p, n: u.n};
+    undoPush(e);
+    return e;
+}
+function undoPush(u) {
+    undoStack.push(u);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack = [];
+    if (booted) outlet(1, "wu", undoStack.length, 0);   // the window's undo / redo buttons
+}
+function undoApply(u, back) {
+    var k, src = back ? u.p : u.n;
+    slots.finish(false);
+    ovKeep++;
+    try { for (k in src) if (src.hasOwnProperty(k)) slotHost.set(k, src[k], false); } finally { ovKeep--; }
+    devView(true); devPads(true);
+}
+function padundo() {
+    if (!ready) return;
+    var u = undoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": undo — nothing to undo\n"); return; }
+    undoApply(u, true);
+    redoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": undo — " + undoStack.length + " left\n");
+}
+function padredo() {
+    if (!ready) return;
+    var u = redoStack.pop();
+    if (!u) { post(DEVICE_NAME + ": redo — nothing to redo\n"); return; }
+    undoApply(u, false);
+    undoStack.push(u);
+    wDrag = null; outlet(1, "wu", undoStack.length, redoStack.length);
+    post(DEVICE_NAME + ": redo — " + redoStack.length + " left\n");
+}
+function ctl(name, v) {
+    undoNote(name, v);
+    var o = (ME && ME.patcher) ? ME.patcher.getnamed(name) : null;
+    if (!o) return;
+    var fl = name === "slottok" || (DEFAULTS[name] ? DEFAULTS[name][1] === 0 : false);
+    var f0 = flushing;
+    flushing = true;
+    try { o.message(fl ? "float" : "int", v); } finally { flushing = f0; }
+}
+function schedUI() {
+    if (!uiTask) uiTask = new Task(flushUI, ME);
+    uiTask.schedule(0);
+}
+function flushUI() {
+    var q = uiq;
+    uiq = {};
+    for (var k in q) if (q.hasOwnProperty(k)) ctl(k, q[k]);
+    if (uiDirty) { uiDirty = false; slotsUI(); }
+}
+function slotsUI() {
+    if (!booted) return;
+    if (deferUI) { uiDirty = true; schedUI(); return; }
+    outlet(3, "slots", slots.mask(), slots.cur, slots.armed ? 1 : 0, slots.name(slots.cur) || "-");   // 0.1.6: + the name
+    var a = slots.armed ? 1 : 0;
+    if (a !== lastStore) { lastStore = a; outlet(3, "store", a); }
+    winSlots();                                         // the window's slot row
+    scLeds(false);
+}
+var slotHost = {
+    get: function (name) { var dv = devGet(name); if (dv !== undefined) return dv; var x = P[name]; return (x === undefined || x === null) ? (DEFAULTS[name] ? DEFAULTS[name][0] : 0) : x; },
+    set: function (name, v, clock) {
+        undoNote(name, v);
+        if (devSet(name, v)) return;                    // the device's own values (Poniente: the memory)
+        P[name] = v;
+        devApply(name);
+        if (clock || deferUI) { uiq[name] = v; schedUI(); }
+        else { delete uiq[name]; ctl(name, v); }
+    },
+    write: function (b) {
+        if (!booted) return;
+        post(DEVICE_NAME + ": slots written — " + b.length + " values, token " + b[2] + "\n");
+        outlet(2, b);
+    },
+    token: function () { return num(P.slottok, 0); },
+    setToken: function (t) { P.slottok = t; ctl("slottok", t); },
+    pattern: function (n) {
+        P.pat = n + 1;
+        if (deferUI) { uiq.pat = n + 1; schedUI(); } else { delete uiq.pat; ctl("pat", n + 1); }
+    },
+    ui: function () { slotsUI(); },
+    recalled: function (n) { devRecalled(n); }          // Poniente: a recall starts the line at step 1 (STATE Spec)
+};
+var slots = new DevSlots(DEFAULTS, slotHost);
+function slotsTick() {
+    if (!running || !ready) return;
+    deferUI = true;
+    ovKeep++;
+    try { slots.tick(T, true); } finally { deferUI = false; ovKeep--; }
+}
+function patParam(val) {
+    if (!ready || flushing) return;
+    rndOrigin = null;
+    var n = (Math.round(num(val, 1)) | 0) - 1;
+    if (slots.armed) {
+        pendingStore = n;
+        if (!storeTask) storeTask = new Task(function () {
+            if (pendingStore >= 0 && slots.armed) slots.store(pendingStore);
+            pendingStore = -1;
+        }, ME);
+        storeTask.cancel(); storeTask.schedule(150);
+        return;
+    }
+    ovKeep++;
+    try { slots.patternParam(n, T, running); } finally { ovKeep--; }
+}
+// ---- Init all (rule 27): every setting in the slots' list back to its default. The stored slots, Pattern and the
+// chain's own settings stay. One undo step.
+function initall() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var name, n = 0;
+    slots.finish(false);                                // rule 9: first land a running morph on its target
+    undoBegin();
+    for (name in DEV_SLOT_IDS) {
+        if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name] || MEM_KEYS.test(name)) continue;   // init keeps the memory
+        if (differs(num(slotHost.get(name), 0), DEFAULTS[name][0])) { slotHost.set(name, DEFAULTS[name][0], false); n++; }
+    }
+    undoCommit();
+    rndOrigin = null;
+    rst();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": init — " + n + " settings back to their defaults (the slots are kept)\n");
+}
+// ---- Random (the family's three modes; which controls and how far: RND). Every draw from the seeded generator ----
+var rndOrigin = null;
+var rseed = ((Date.now() & 0x7fffffff) ^ 0x5bd1e995) >>> 0;
+function rr() { rseed = (rseed * 1664525 + 1013904223) % 4294967296; return rseed / 4294967296; }
+function rndseed(v) { rseed = ((v | 0) >>> 0) || 1; }
+function dice() { roll(null); }
+function roll(only) {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var mode = clamp(gi("rmode", 1), 0, 2), amt = clamp(num(g("ramt", 30), 30), 0, 100) / 100, name;
+    slots.finish(false);                                // rule 9: a roll first lands a running morph on its target
+    undoBegin();
+    if (mode === 1 && !rndOrigin) { rndOrigin = {}; for (name in RND) if (RND.hasOwnProperty(name)) rndOrigin[name] = num(slotHost.get(name), 0); }
+    for (name in RND) {
+        if (!RND.hasOwnProperty(name) || (only && !only.test(name)) || devRndSkip(name)) continue;
+        var spec = RND[name], cur = num(slotHost.get(name), 0), base = mode === 1 ? rndOrigin[name] : cur, v;
+        if (spec.c) {
+            if (mode === 0 || rr() < amt) v = spec.c[Math.floor(rr() * spec.c.length) % spec.c.length];
+            else v = base;
+        } else {
+            if (mode === 0) v = spec[0] + rr() * (spec[1] - spec[0]);
+            else v = clamp(base + (rr() * 2 - 1) * amt * (spec[1] - spec[0]), Math.min(spec[0], base), Math.max(spec[1], base));
+            if (!DEFAULTS[name] || DEFAULTS[name][1] !== 0 || name === "seed") v = Math.round(v);   // Seed: a float parameter (rule 2), a whole number
+        }
+        if (differs(cur, v)) slotHost.set(name, v, false);
+    }
+    undoCommit();
+    devView(true); devPads(true);
+}
+// ---- the floating window (rule 16; pon_win.js): it moves the device's real parameters through here and owns no
+// state. "wset <name> <value> [1]" = one control (every PLAY / VOICE control, Rnd Mode, Rnd Amount, store); a click =
+// one undo step, and the moves of one drag (the trailing 1) join the step their drag began. "wask" = send every value
+// ("wall k v k v ..."), then "wv" and "ws". The device answers each change with "wp <name> <value>".
+var wDrag = null;
+function wset(name, v, cont) {
+    if (!ready) return;
+    name = String(name); v = num(v, 0);
+    if (name === "storebtn") { slots.arm(v ? 1 : 0); slotsUI(); return; }
+    if (name === "rmode" || name === "ramt") { setCtl(name, name === "rmode" ? clamp(Math.round(v), 0, 2) : clamp(Math.round(v), 0, 100)); winVals(); return; }
+    if (name === "cbars" || name === "pmode") { setCtl(name, name === "cbars" ? clamp(Math.round(v), 1, 32) : clamp(Math.round(v), 0, 1)); winPrint(); return; }   // 0.1.4 Print
+    if (!DEV_SLOT_IDS.hasOwnProperty(name) || !DEFAULTS[name]) return;
+    if (DEFAULTS[name][1] !== 0) v = Math.round(v);
+    if (!differs(num(slotHost.get(name), 0), v)) return;
+    slots.finish(false);
+    rndOrigin = null;
+    var top = undoStack.length ? undoStack[undoStack.length - 1] : null;
+    if (+cont && wDrag && wDrag === top && wDrag.w === name) {   // the same drag: the step it began takes the new value
+        ctl(name, v); wDrag.n[name] = v; redoStack = [];
+        return;
+    }
+    undoBegin(); ctl(name, v); wDrag = undoCommit();
+    if (wDrag) wDrag.w = name;
+}
+function wask() {
+    if (!booted) return;
+    var a = ["wall"];
+    for (var k in DEV_SLOT_IDS) if (DEV_SLOT_IDS.hasOwnProperty(k) && DEFAULTS[k] && !MEM_KEYS.test(k)) { a.push(k); a.push(num(slotHost.get(k), 0)); }
+    outlet.apply(ME, [1].concat(a));
+    winVals();
+    winSlots();
+    winPrint(); if (pstat) outlet(1, "pst", pstat);     // 0.1.4 Print: its settings and the last result
+    outlet(1, "wu", undoStack.length, redoStack.length);
+    devView(true);
+}
+// "ws <mask> <current> <armed> <8 names>" ("-" = no name; 0.1.6 factory slots)
+function winSlots() { var a = [1, "ws", slots.mask(), slots.cur, slots.armed ? 1 : 0], i; for (i = 0; i < 8; i++) a.push(slots.name(i) || "-"); outlet.apply(ME, a); }
+function winVals() { if (booted) outlet(1, "wv", clamp(gi("rmode", 1), 0, 2), clamp(num(g("ramt", 30), 30), 0, 100)); }
+function setCtl(name, v) { if (differs(num(g(name, null), -1), v)) { P[name] = v; ctl(name, v); } }
+function rollMode(m) { if (!ready) return; setCtl("rmode", clamp(m | 0, 0, 2)); dice(); }
+
+// ---- Push (rules 23, 27b, 34; the pad layer pon_push_grid.js + the adapter pon_push.js; pads in pon_glue.js) ----
+var padShiftE = 0, padDelE = 0;                         // Shift and Delete as the ENGINE sees them (the glue has its own)
+// Random as a performance tool (rule 27b): Shift + Select. TAP Select = roll again in the mode used last; HOLD it =
+// the pads are the Random page until Select is let go: rows 1-2 new | vary | drift (the mode in use is white; a press
+// rolls), row 4 = the amount in eighths, the last pad of row 8 = undo; the
+// knobs show the "Random" page. A second Select press while it is open (Push dropped the release) closes it without a
+// roll; losing the pads closes it too. Select without Shift stays Push's own.
+var rndHeldE = 0, RND_AMT = [13, 25, 38, 50, 63, 75, 88, 100], RND_PAGE = ["Rnd Mode", "Rnd Amount", "-", "-", "-", "-", "-", "-"];
+var rndT0 = 0, rndTouched = 0, rndAvail = 1, RND_TAP_MS = 350;
+function padrndavail(v) { rndAvail = (v | 0) ? 1 : 0; }
+function padrnd(z) {
+    if (!ready) return;
+    if (z | 0) { if (rndHeldE) { rndEnd(); return; } if (padShiftE && !padDelE) rndOpen(); }   // down again while open: the release was lost
+    else if (rndHeldE) { var tap = !rndTouched && (nowMs() - rndT0) <= RND_TAP_MS; rndEnd(); if (tap) dice(); }
+}
+function rndOpen() {
+    rndHeldE = 1; rndTouched = 0; rndT0 = nowMs();
+    pout.apply(null, ["banks", "Random"].concat(RND_PAGE));
+    devPads(true);
+}
+function rndEnd() {
+    if (!rndHeldE) return;
+    rndHeldE = 0;
+    pout("banksoff");
+    devPads(true);
+}
+// init armed (rule 27b): Shift + Delete held = every pad white, any pad = init all
+function armedE() { return !!(padShiftE && padDelE && !rndHeldE); }
+// Mirror (rule 34): what a press does on the layer shown, one word per pad ("labs") and one text per row ("rows"),
+// rebuilt only when the layer changes (labKey), never per repaint. "mode 1" = the random page or init armed: the
+// adapter sends every press at once (no tap / hold split).
+var labKeyLast = "", labLast = "", padModeE = -1;
+function padMeta(force) {
+    var lk = (armedE() ? 1 : 0) + "," + rndHeldE + "," + padShiftE + "," + padDelE + "," + devLabKey();
+    if (force || lk !== labKeyLast) {
+        labKeyLast = lk;
+        pout(["rows"].concat(armedE() ? ["Shift_+_Delete_held:_any_pad_=_init_(every_setting_back_to_its_default._the_slots_stay)", "-", "-", "-", "-", "-", "-", "-"] : (rndHeldE ? rndRows() : devPadRows())));
+        var lw = armedE() ? fill64("init") : (rndHeldE ? rndWords() : devPadWords()), s = lw.join(" ");
+        if (force || s !== labLast) { labLast = s; pout(["labs"].concat(lw)); }
+    }
+    var md = (rndHeldE || armedE()) ? 1 : 0;
+    if (force || md !== padModeE) { padModeE = md; pout("mode", md); }
+}
+function fill64(w) { var a = []; for (var i = 0; i < 64; i++) a.push(w); return a; }
+function rndWords() {
+    var w = fill64("-"), r, i;
+    for (r = 0; r < 2; r++) for (i = 0; i < 8; i++) w[r * 8 + i] = i <= 1 ? "new" : ((i === 3 || i === 4) ? "vary" : (i >= 6 ? "drift" : "-"));
+    for (i = 0; i < 8; i++) w[24 + i] = RND_AMT[i] + "%";
+    w[63] = "undo";
+    return w;
+}
+function rndRows() {
+    return ["Roll_everything:_NEW_(pads_1-2)_VARY_(pads_4-5)_DRIFT_(pads_7-8)", "The_same_as_row_1._White_=_the_kind_a_tap_of_Select_uses",
+            "-", "Amount:_how_much_a_roll_changes_(1/8_to_8/8)", "-", "-", "-", "Pad_8_=_undo_the_last_roll"];
+}
+function rndPads() {
+    var lv = [], i, m = clamp(gi("rmode", 1), 0, 2), a = clamp(num(g("ramt", 30), 30), 0, 100);
+    for (i = 0; i < 64; i++) lv.push(0);
+    for (i = 0; i < 3; i++) lv[i * 3] = lv[i * 3 + 1] = lv[8 + i * 3] = lv[9 + i * 3] = (m === i) ? 4 : 3;
+    for (i = 0; i < 8; i++) lv[24 + i] = a >= RND_AMT[i] - 6 ? 3 : 1;
+    lv[63] = undoStack.length ? 5 : 0;
+    pout(["cells"].concat(lv));
+}
+function rndPad(col, row) {
+    rndTouched = 1;
+    if (row < 2) { if (col % 3 < 2) rollMode((col / 3) | 0); }
+    else if (row === 3) setCtl("ramt", RND_AMT[col]);
+    else if (row === 7 && col === 7) padundo();
+    devPads(true);
+}
+function edsync() { if (ready) { devPads(true); scLeds(true); devPick(true); } }
+// the 8 scene buttons = the slots (rule 23: slots on Push). Tap = recall, hold = store (the adapter blinks it white).
+var scLast = "";
+function scLeds(force) {
+    if (!ready) return;
+    var m = slots.mask(), a = [], i, s;
+    for (i = 0; i < 8; i++) a.push(!(m & (1 << i)) ? 0 : (i === slots.cur ? 4 : 3));
+    s = a.join("");
+    if (!force && s === scLast) return;
+    scLast = s;
+    pout(["scled"].concat(a));
+}
+function padscene(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; ovKeep++; try { slots.recall(n, T, running, false); } finally { ovKeep--; } scLeds(true); }
+function padscenehold(n) { if (!ready) return; n = n | 0; if (n < 0 || n > 7) return; rndOrigin = null; slots.store(n); scLeds(true); }
+function pad(col, row, z) { if (!ready) return; if (rndHeldE) { if (z | 0) rndPad(col | 0, row | 0); return; } if (armedE()) { if (z) initall(); return; } slots.finish(false); undoBegin(); try { devPad(col | 0, row | 0, z | 0); } finally { undoCommit(); } devPads(true); }
+function padhold(col, row) { if (ready && !rndHeldE) devPadHold(col | 0, row | 0); }
+function padup(col, row) { if (ready) devPadUp(col | 0, row | 0); }
+function padshift(z) { padShiftE = z ? 1 : 0; if (ready) { devShift(z | 0); devPads(true); } }
+function paddel(z) { padDelE = z ? 1 : 0; if (ready) { devDel(z | 0); devPads(true); } }
+function padlost() { padShiftE = 0; padDelE = 0; rndHeldE = 0; if (ready) { devShift(0); devDel(0); devPads(true); } }   // the pads were let go
+function slot(n) {
+    if (!ready) return;
+    rndOrigin = null;                                   // vary works around the slot stored / recalled last
+    ovKeep++;
+    try { slots.click(num(n, -1) | 0, T, running); } finally { ovKeep--; }
+}
+function restore() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length <= 1) return;                          // an empty pattr answers a single 0: never stored into
+    post(DEVICE_NAME + ": slots restored — " + a.length + " values, token " + a[2] + "\n");
+    slots.restore(a);
+}
+
+// ---- MIDI: every note the device plays is in `held` (key ch * 128 + pitch -> off time) until its note-off is handed
+// to the patch; then in `offs` (key -> song time of that note-off) until the song has passed it ----
+var held = {}, offs = {};
+function midi(a, b, c) { outlet(0, a); outlet(0, b); outlet(0, c); }
+// rule 32 (Abrego 1.0.11 / Umbral 0.4.18): the device works LOOK_MS ahead of the song and hands every note-on and
+// note-off to the patch with its song time; the patch asks [transport] where the song is, waits in [pipe], plays.
+// 0.1.17 (rule 32 start catch, as Virazon reg_engine.js): on a START (not a jump) the device also plays what began
+// CATCH_MS before the song position (at once: its target is already past, [maximum 0.] sends it now)
+var LOOK_MS = 80;
+var CATCH_MS = 25;
+function tpm() { return bpm * 0.008; }                  // ticks (480 per quarter) per ms at the tempo
+function lookTicks() { return LOOK_MS * bpm * 0.008; }
+function sched(at, status, pitch, vel) { outlet(6, Math.round(at * 10000) / 10000, status, pitch, vel); }
+function noteOn(ch, pitch, vel, offT, atT) {
+    if (!enabled || !ready) return;
+    ch = clamp(ch | 0, 0, 15); pitch = clamp(pitch | 0, 0, 127); vel = clamp(Math.round(vel), 1, 127);
+    if (atT === undefined) atT = T;
+    var key = ch * 128 + pitch;
+    if (held.hasOwnProperty(key)) noteOff(key, atT);    // the same note still on (two voices): its note-off first
+    sched(atT, 0x90 + ch, pitch, vel);
+    held[key] = Math.max(offT, atT + 1);
+    pPlay(key, 0, atT, pitch, vel, held[key], false);   // 0.1.4 Print: the record of what played (pon_glue.js)
+}
+function noteOff(key, at) {
+    if (!held.hasOwnProperty(key)) return;
+    if (at === undefined) at = held[key];
+    delete held[key];
+    sched(at, 0x80 + Math.floor(key / 128), key % 128, 0);
+    pEnd(key, at);
+    offs[key] = Math.max(offs[key] || -1e9, at);
+}
+function offsDue(TL, songT) {
+    for (var k in held) if (held.hasOwnProperty(k) && TL - 1 >= held[k]) noteOff(+k);
+    for (var o in offs) if (offs.hasOwnProperty(o) && offs[o] < songT - 1) delete offs[o];
+}
+// stop / jump / off / delete: drop what waits in the [pipe], and end NOW every note that may be sounding
+function allOff() {
+    var k, ks = {}, any = false;
+    for (k in held) if (held.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    for (k in offs) if (offs.hasOwnProperty(k)) { ks[k] = 1; any = true; }
+    if (devAllOff()) any = true;                         // the device's own notes (Notes clock): ended NOW
+    pCut(T);                                            // 0.1.4 Print: what was still on ends here in the record
+    if (any && booted) outlet(6, "clear");
+    held = {}; offs = {};
+    for (k in ks) if (ks.hasOwnProperty(k)) midi(0x80 + Math.floor(k / 128), k % 128, 0);
+}
+function panic() {
+    if (!ready) return;
+    allOff();
+    for (var c = 0; c < 16; c++) midi(0xB0 + c, 123, 0);
+}
+var enabled = true;
+function active(on) {
+    enabled = !!(+on);
+    if (!enabled) { allOff(); thruAllOff(); }
+}
+
+// ---- the device (src/pon_glue.js, pasted in here by build.py) ----
+// ---- begin src/pon_glue.js ----
+// pon_glue.js - Poniente in the engine frame (STATE Spec "Engine" / "Push"). The memory (pon_core.js PonMem) takes one
+// value per clock; four voices read it at the four tap offsets, are quantised and play.
+// Rate clock: one clock per Rate step on the song's grid (a bar = 1920 ticks, 4/4), every second one late by Swing;
+// the clocks due up to the look-ahead horizon are taken in time order and their notes go to the scheduler with their
+// exact song time (rule 32). Notes clock: every note played in is a clock, answered at once (input-driven, as a note
+// effect: the scheduler with "now" as the time, note-offs from the wall clock).
+// Saved with the Set: the memory and the register's bits in [pattr memory] (rule 11 shape), written 1.5 s after the
+// memory stops changing (never while it changes every clock, never at load); in the slots: the same image (P12).
+var BAR = 1920;
+var RATE_T = [480, 240, 160, 120, 80, 60];               // device.py RATES: 1/4 1/8 1/8T 1/16 1/16T 1/32
+var GLEN_Q = [0.125, 0.25, 0.5, 1, 2, 4];                // device.py GLENS in quarters
+var MEM_FMT = 7602, MEM_SAVE_MS = 1500, NOW_T = -1000000; // NOW_T: a target long past = the scheduler plays it at once
+var HLEN_PRE = [4, 6, 8, 12, 16, 24, 32, 48];
+var mem = new PonMem(), reg = new PonReg(1), bb = new PonBB(), ser = new PonSeries();
+var nk = 0, cnt = 0, doneH = 0;                          // the next clock on the Rate grid; clocks since a restart
+var heldIn = {}, lastIn = {p: -1, v: 0}, inRun = 0;     // notes held in (pitch -> velocity), the last one played
+var pedalDown = 0, frzHold = 0, octUpHold = 0, octDnHold = 0, kbOct = 0;
+var voiceNote = [-1, -1, -1, -1];                        // per voice the pitch sounding (Rate clock: handed over)
+var tieOn = [null, null, null, null];                    // tie mode: per voice {key, t (last clock), U}
+var nheld = {};                                          // Notes clock: key -> wall ms of its note-off
+var thruOn = {};                                         // Thru: keys passed out and still on
+var vq = [];                                             // view events waiting for their song time: [t, msg...]
+var sounding = {};                                       // pitches the voices sound now (the Push keyboard flashes them)
+var lanes = [[], [], [], []];                            // the last 16 notes of each voice (the view)
+var ovKeep = 0;                                          // the frame's recall guard (unused here)
+var liveRoot = 0, liveScale = null, liveMode = 0;
+function lroot(v) { liveRoot = ((v | 0) % 12 + 12) % 12; devView(false); }
+function lscale() { var a = arrayfromargs(arguments), out = []; for (var i = 0; i < a.length; i++) { var n = +a[i]; if (!isNaN(n) && n >= 0 && n < 12) out.push(n | 0); } liveScale = out.length ? out : null; devView(false); }
+function lsmode(v) { liveMode = (+v) ? 1 : 0; devView(false); }
+function scaleNow() {
+    var q = gi("scale", 2);
+    if (q >= PON_SCALES.length) return {sc: (liveMode && liveScale && liveScale.length) ? liveScale : PON_SCALES[0], root: liveRoot};
+    return {sc: PON_SCALES[clamp(q, 0, PON_SCALES.length - 1)], root: clamp(gi("root", 0), 0, 11)};
+}
+function allowedNow(S) { return ponAllowed(S.sc.length, gi("mask", 0), gi("mrot", 0)); }
+function rateT() { return RATE_T[clamp(gi("rate", 1), 0, RATE_T.length - 1)]; }
+function notesClock() { return gi("clock", 0) === 1; }
+function srcNow() { return notesClock() ? 0 : clamp(gi("source", 0), 0, 3); }
+function frozen() { return !!(gi("freeze", 0) || frzHold || (gi("pedal", 1) && pedalDown)); }
+function octMom() { return (octUpHold || gi("octup", 0)) ? 1 : ((octDnHold || gi("octdn", 0)) ? -1 : 0); }
+function stepTime(k, U, c) { var sw = swingAmt(); return k * U + ((c & 1) && sw > 0.5 ? (2 * sw - 1) * U : 0); }
+function stepFrom(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U < t - 1e-6) k++; return k; }
+function stepAfter(t, U) { var k = Math.max(0, Math.floor(t / U) - 1); while (k * U <= t + 1e-6) k++; return k; }
+
+// ---- what one clock writes: the source's value as {p, v} (p = PON_REST for a rest) ----
+function highestHeld() { var b = -1, v = 0; for (var k in heldIn) if (heldIn.hasOwnProperty(k) && +k > b) { b = +k; v = heldIn[k]; } return b < 0 ? null : {p: b, v: v}; }
+function sample() {
+    var s = srcNow(), S = scaleNow(), rg = gi("range", 2), x;
+    if (s === 0) {
+        x = highestHeld();
+        if (x) return x;
+        return gi("hold", 0) === 1 ? {p: PON_REST, v: 0} : {p: lastIn.p, v: lastIn.v};
+    }
+    if (s === 1) {                                       // 0.1.13 (D7): whether the bit coming round was turned over
+        var rl = clamp(gi("rlen", 16), 3, 32), top = rl === 32 ? (reg.bits >>> 31) & 1 : (reg.bits >>> (rl - 1)) & 1;
+        x = reg.step(rl, gi("rflip", 50), rr());
+        regFlip = (reg.bits & 1) !== top ? 1 : 0;
+    }
+    else if (s === 2) x = bb.step(gi("bbeq", 1), gi("bbp0", 8), gi("bbp1", 12), gi("bbp2", 14));
+    else x = ser.step(gi("series", 0), gi("smod", 24), gi("sstart", 0), gi("slen", 8), gi("sdir", 0), gi("sstride", 1));
+    return {p: ponSrcPitch(x, S.root, rg), v: 100};
+}
+// the voices' notes for the memory as it is now: [{p, v}] (p -1 = silent: voice off or a rest)
+function voicesNow() {
+    var S = scaleNow(), al = allowedNow(S), off = ponOffsets(gi("spacing", 0), gi("index", 0)), out = [], k;
+    var oc = clamp(gi("oct", 0), -3, 3) + octMom(), tr = clamp(gi("trans", 0), -12, 12), vin = gi("velsrc", 0) === 1;
+    for (k = 0; k < 4; k++) {
+        var m = mem.read(off[k]);
+        if (!gi("von" + (k + 1), 1) || m.p < 0) { out.push({p: -1, v: 0}); continue; }
+        var vv = clamp(gi("vvel" + (k + 1), 100), 1, 127);
+        var p = ponNote(m.p, S.sc, S.root, al, clamp(gi("vtr" + (k + 1), 0), -7, 7), clamp(gi("voct" + (k + 1), 0), -2, 2) + oc, tr);
+        out.push({p: p, v: vin ? clamp(Math.round(m.v * vv / 127), 1, 127) : vv});
+    }
+    return out;
+}
+function chOf(k) { return clamp(gi("vch" + (k + 1), 1), 1, 16) - 1; }
+var memChanged = 0;
+function advance() {
+    var fz = frozen();
+    if (fz) mem.freezeStep(gi("hlen", 16));
+    else { var x = sample(); mem.write(x.p, x.v); memTouched(); }
+    return fz;
+}
+
+// ---- Rate clock: one clock at song time t; the next one at tNext ----
+// 0.1.13 (layout fix, D7): the SOURCE register display. A clock that stepped the Register queues
+// "rg <length> <bits 0-15> <bits 16-31> <flipped>" for its song time (as the ring's "vn"); stopped, the display shows
+// the register as it is (devView)
+var regFlip = -1, regShown = [0, 0, 0];
+function regEvent(t) {
+    var ev = [t, "rg", reg.bits % 65536, Math.floor(reg.bits / 65536), regFlip];
+    regFlip = -1;
+    if (t < 0 || !running) regOut(ev); else vq.push(ev);
+}
+function regOut(ev) { regShown = [ev[2], ev[3], ev[4]]; vout("rg", clamp(gi("rlen", 16), 3, 32), ev[2], ev[3], ev[4]); }
+function regMsg() {
+    var a = running ? regShown : [reg.bits % 65536, Math.floor(reg.bits / 65536), regShown[2]];
+    return ["rg", clamp(gi("rlen", 16), 3, 32), a[0], a[1], a[2]];
+}
+function rateClock(t, tNext) {
+    var fz = advance(), vs = voicesNow(), U = Math.max(1, tNext - t), g = clamp(gi("gate", 80), 5, 100) / 100;
+    var tie = gi("repeats", 0) === 1, st = [0, 0, 0, 0], ps = [-1, -1, -1, -1], used = {}, k;
+    for (k = 0; k < 4; k++) {
+        var n = vs[k], key = n.p < 0 ? -1 : chOf(k) * 128 + n.p, tn = tieOn[k];
+        if (tn && (!tie || tn.key !== key || !held.hasOwnProperty(tn.key))) {      // a tied note ends at its gate
+            if (held.hasOwnProperty(tn.key)) held[tn.key] = tn.t + Math.max(1, g * tn.U);
+            tieOn[k] = null; tn = null;
+        }
+        if (n.p < 0) { pTie[k] = null; continue; }
+        ps[k] = n.p;
+        pRec(k, 0, t, n.p, n.v, t + Math.max(1, g * U), tie);   // Print: what voice k plays (0.1.4)
+        if (tie && tn) { tn.t = t; tn.U = U; st[k] = 2; used[key] = 1; continue; }   // the same note: held on
+        if (used[key]) { st[k] = 1; continue; }                                       // two voices, one key: one note
+        used[key] = 1;
+        if (tie) { noteOn(chOf(k), n.p, n.v, 1e15, t); tieOn[k] = {key: key, t: t, U: U}; }
+        else noteOn(chOf(k), n.p, n.v, t + Math.max(1, g * U), t);
+        st[k] = 1;
+    }
+    if (regFlip >= 0) regEvent(t);
+    clockView(t, fz, ps, st);
+}
+// ---- Notes clock: a note played in = one clock, now ----
+function notesNow(p, v) {
+    if (!enabled || !ready) return;
+    var fz = frozen();
+    if (fz) mem.freezeStep(gi("hlen", 16)); else { mem.write(p, v); memTouched(); }
+    var vs = voicesNow(), ms = GLEN_Q[clamp(gi("glen", 1), 0, 5)] * 60000 / bpm, tie = gi("repeats", 0) === 1;
+    var st = [0, 0, 0, 0], ps = [-1, -1, -1, -1], now = nowMs(), used = {}, k;
+    var pb = running ? 0 : 1, pt = running ? T : now * bpm * 0.008;   // Print: song ticks while the song runs, else the wall clock in ticks
+    for (k = 0; k < 4; k++) {
+        var n = vs[k];
+        if (n.p < 0) { pTie[k] = null; continue; }
+        var key = chOf(k) * 128 + n.p;
+        ps[k] = n.p;
+        pRec(k, pb, pt, n.p, n.v, pt + ms * bpm * 0.008, tie);   // Print: what voice k plays (0.1.4)
+        if (used[key]) { st[k] = 1; continue; }                                       // two voices, one key: one note
+        used[key] = 1;
+        if (tie && nheld.hasOwnProperty(key) && voiceNote[k] === n.p) { nheld[key] = now + ms; pPlay(key, pb, pt, n.p, n.v, pt + ms * bpm * 0.008, true); st[k] = 2; continue; }
+        if (nheld.hasOwnProperty(key)) sched(NOW_T, 0x80 + chOf(k), n.p, 0);
+        sched(NOW_T, 0x90 + chOf(k), n.p, n.v);
+        pPlay(key, pb, pt, n.p, n.v, pt + ms * bpm * 0.008, false);   // Print: the note as played (0.1.4)
+        nheld[key] = now + ms; st[k] = 1;
+    }
+    for (k = 0; k < 4; k++) voiceNote[k] = ps[k];
+    clockView(-1, fz, ps, st);
+}
+// the wall clock (every tick, also while the transport is stopped): Notes clock note-offs
+function devWall(now) {
+    for (var k in nheld) if (nheld.hasOwnProperty(k) && now >= nheld[k]) { delete nheld[k]; sched(NOW_T, 0x80 + Math.floor(k / 128), k % 128, 0); }
+}
+function devAllOff() {
+    var k, any = false;
+    for (k in nheld) if (nheld.hasOwnProperty(k)) { midi(0x80 + Math.floor(k / 128), k % 128, 0); any = true; }
+    nheld = {};
+    tieOn = [null, null, null, null];
+    for (k = 0; k < 4; k++) voiceNote[k] = -1;
+    sounding = {};
+    return any;
+}
+function thruAllOff() { for (var k in thruOn) if (thruOn.hasOwnProperty(k)) midi(0x80 + Math.floor(k / 128), k % 128, 0); thruOn = {}; }
+
+// ---- MIDI in: [midiin] bytes ("mb b"), running status. Notes -> the memory; CC 64 -> Pedal Freeze; the rest passes ----
+var mbSt = 0, mbD = [];
+function mb(b) {
+    b = b | 0;
+    if (b >= 0xF8) { return; }                           // real time: not passed (the device has its own clock)
+    if (b & 0x80) { mbSt = b >= 0xF0 ? 0 : b; mbD = []; return; }
+    if (!mbSt) return;
+    mbD.push(b);
+    var hi = mbSt & 0xF0, need = (hi === 0xC0 || hi === 0xD0) ? 1 : 2;
+    if (mbD.length < need) return;
+    var d1 = mbD[0], d2 = mbD[1];
+    mbD = [];
+    if (hi === 0x90 && d2 > 0) { noteIn(d1, d2, mbSt & 15); return; }
+    if (hi === 0x80 || hi === 0x90) { noteOffIn(d1, mbSt & 15); return; }
+    if (hi === 0xB0 && d1 === 64 && gi("pedal", 1)) { pedal(d2 >= 64 ? 1 : 0); return; }
+    if (need === 1) { outlet(0, mbSt); outlet(0, d1); } else midi(mbSt, d1, d2);
+}
+function noteIn(p, v, ch) {
+    p = clamp(p | 0, 0, 127); v = clamp(v | 0, 1, 127);
+    heldIn[p] = v; lastIn = {p: p, v: v}; inRun++;
+    if (gi("thru", 0) && ready && enabled) { var tk = (ch | 0) * 128 + p; if (thruOn[tk]) sched(NOW_T, 0x80 + (ch | 0), p, 0); thruOn[tk] = 1; sched(NOW_T, 0x90 + (ch | 0), p, v); }
+    if (ready) vout("in", p);
+    if (notesClock()) notesNow(p, v);
+}
+function noteOffIn(p, ch) {
+    p = clamp(p | 0, 0, 127);
+    delete heldIn[p];
+    var tk = (ch | 0) * 128 + p;
+    if (thruOn[tk]) { delete thruOn[tk]; if (ready) sched(NOW_T, 0x80 + (ch | 0), p, 0); }
+}
+function pedal(z) { z = z ? 1 : 0; if (z === pedalDown) return; pedalDown = z; if (ready) { vout("fz", frozen() ? 1 : 0); devPads(false); } }
+
+// ---- the memory's store ([pattr memory], rule 11 shape): MEM_FMT, 256 codes, w % 256, w - r, register lo, hi ----
+var memTask = null, memLast = "", memIn = false;
+function memImage() { var a = [MEM_FMT].concat(mem.save()); a.push(reg.bits % 65536); a.push(Math.floor(reg.bits / 65536)); return a; }
+function memTouched() {
+    memChanged++;
+    if (!ready || memIn) return;
+    if (!memTask) memTask = new Task(function () {
+        var a = memImage(), s = a.join(" ");
+        if (s === memLast) return;
+        memLast = s;
+        outlet(5, a);
+    }, ME);
+    memTask.cancel(); memTask.schedule(MEM_SAVE_MS);
+}
+function memory() {
+    var a = arrayfromargs(arguments);
+    if (a.length === 1 && a[0] instanceof Array) a = a[0];
+    if (a.length < 261 || (a[0] | 0) !== MEM_FMT) return;   // an empty pattr answers a single 0: never stored into
+    var s = a.slice(0, 261).join(" ");
+    if (s === memLast && ready) return;                      // our own write coming back
+    memLast = s;
+    memIn = true;
+    try { mem.load(a.slice(1, 259)); reg.bits = ((a[259] | 0) + 65536 * (a[260] | 0)) >>> 0; } finally { memIn = false; }
+    post(DEVICE_NAME + ": memory restored\n");
+    if (ready) devView(true);
+}
+// the slots hold the memory too (device.py SLOT_EXTRA): the engine's values, read and set through the slots' host
+function devGet(name) {
+    var m = /^m(\d+)$/.exec(name);
+    if (m) { var i = (+m[1]) - 1; return (i >= 0 && i < PON_N) ? ponCode(mem.p[i], mem.v[i]) : undefined; }
+    if (name === "mw") return mem.w % PON_N;
+    if (name === "mr") return clamp(mem.w - mem.r, 0, PON_N - 1);
+    if (name === "rb1") return reg.bits % 65536;
+    if (name === "rb2") return Math.floor(reg.bits / 65536);
+    return undefined;
+}
+function devSet(name, v) {
+    var m = /^m(\d+)$/.exec(name), d, back;
+    if (m) { var i = (+m[1]) - 1; if (i < 0 || i >= PON_N) return true; d = ponDecode(v); mem.p[i] = d.p; mem.v[i] = d.v; memTouched(); return true; }
+    if (name === "mw") { back = mem.w - mem.r; mem.w = PON_N + clamp(Math.round(num(v, 0)), 0, PON_N - 1); mem.r = mem.w - back; memTouched(); return true; }
+    if (name === "mr") { mem.r = mem.w - clamp(Math.round(num(v, 0)), 0, PON_N - 1); memTouched(); return true; }
+    if (name === "rb1") { reg.bits = (Math.floor(reg.bits / 65536) * 65536 + clamp(Math.round(num(v, 0)), 0, 65535)) >>> 0; memTouched(); return true; }
+    if (name === "rb2") { reg.bits = (clamp(Math.round(num(v, 0)), 0, 65535) * 65536 + reg.bits % 65536) >>> 0; memTouched(); return true; }
+    return false;
+}
+var MEM_KEYS = /^(m\d+|mw|mr|rb1|rb2)$/;
+
+// 0.1.7 SLOT 1 RULE (Jose 5 Dec 17:30): a NEW device starts on factory slot 1 exactly, no draw: the Register's bits
+// start from the generator's fixed start (seed 1, as reg = new PonReg(1)), not from the clock (0.1.0-0.1.6 drew them
+// from Date.now at every load). A Set that holds the device gets its stored bits back from [pattr memory] after this.
+// new (SOURCE / Push) still draws fresh bits; the Register's flips (Reg Flip %) stay a chance, as the source's.
+function devSync() { reg.reseed(1); }
+function devApply(name) {
+    if (name === "thru" && !gi("thru", 0)) thruAllOff();
+    if (name === "clock") { allOff(); ser.reset(); }
+    if (name === "pedal" && !gi("pedal", 1)) pedalDown = 0;
+    if (name === "rate" && running) nk = stepAfter(doneH, rateT());
+    if (name === "freeze" || name === "pedal") { if (ready) vout("fz", frozen() ? 1 : 0); }
+    if (name === "sstart" || name === "slen" || name === "series") ser.reset();
+    devView(false);
+}
+function devRndSkip(name) { return false; }
+function devReady() {}
+function devRecalled() { devView(true); }
+// new (SOURCE, Push Shift + row 8 pad 3): the Register gets new bits, one undo step
+function newsrc() {
+    if (!ready) return;
+    slots.finish(false);
+    var x = ponRng(Math.floor(rr() * 4294967296)) >>> 0;
+    undoBegin();
+    slotHost.set("rb1", x % 65536, false); slotHost.set("rb2", Math.floor(x / 65536), false);
+    undoCommit();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": new — the Register has new bits\n");
+}
+// clear (SOURCE, Push row 8 pad 2): every step a rest, one undo step
+function clearmem() {
+    if (!ready) return;
+    slots.finish(false);
+    undoBegin();
+    for (var i = 0; i < PON_N; i++) if (mem.p[i] >= 0) slotHost.set("m" + (i + 1), 0, false);
+    undoCommit();
+    devView(true); devPads(true);
+    post(DEVICE_NAME + ": clear — the memory is empty\n");
+}
+// the mask cells (pon_mask.js): "maskcell <degree>" toggles the cell that degree shows (rotated), one undo step
+function maskcell(d) {
+    if (!ready) return;
+    var S = scaleNow(), n = S.sc.length, rot = ((gi("mrot", 0) % n) + n) % n, k = (((d | 0) - rot) % n + n) % n;
+    if ((d | 0) < 0 || (d | 0) >= n) return;
+    slots.finish(false); rndOrigin = null;
+    undoBegin(); slotHost.set("mask", gi("mask", 0) ^ (1 << k), false); undoCommit();
+    devView(true); devPads(true);
+}
+
+function devTick(T) {
+    var H = T + lookTicks(), U = rateT(), guard = 0;
+    if (!notesClock()) for (;;) {
+        var t = stepTime(nk, U, cnt);
+        if (t > H || guard++ > 4096) break;
+        rateClock(t, stepTime(nk + 1, U, cnt + 1));
+        nk++; cnt++;
+    }
+    doneH = Math.max(doneH, H);
+    while (vq.length && vq[0][0] <= T) viewOut(vq.shift());
+}
+function devRestart(T, start) {
+    // 0.1.17: a start catches from CATCH_MS before the song position (Virazon: restart(max(0, songT - CATCH_MS * tpm()))),
+    // was 12 ticks; a jump is unchanged (from the song position, half a tick of slack)
+    var from = start ? Math.max(0, T - (hasPos ? CATCH_MS * tpm() : 0)) : T - 0.5;
+    doneH = from; nk = stepFrom(from, rateT()); cnt = 0; vq = [];
+    regShown = [reg.bits % 65536, Math.floor(reg.bits / 65536), 0];
+    tieOn = [null, null, null, null];
+    pFresh(0);                                           // Print: song time starts again, what played before is another pass
+    devView(true);
+}
+function devStop() { vq = []; tieOn = [null, null, null, null]; sounding = {}; for (var k = 0; k < 4; k++) voiceNote[k] = -1; vout("vn", -1, -1, -1, -1, 0, 0, 0, 0); devView(true); devPads(true); }
+function rst() {}
+
+// ---- the views (ring, sunset, window): "ring <back> <hlen> <frozen> o1..o4 on1..on4 p0..p63" (p_i = the pitch i
+// steps back from the newest written, -1 = rest; back = how far the read point is behind) and, per clock at its time,
+// "vn n1..n4 s1..s4" (the pitch each voice plays, -1 = none; s 1 = struck, 2 = tied on) + "clk" ----
+var viewLast = "";
+function ringMsg() {
+    var off = ponOffsets(gi("spacing", 0), gi("index", 0)), a = ["ring", clamp(mem.w - mem.r, 0, 255), gi("hlen", 16), frozen() ? 1 : 0], i;
+    for (i = 0; i < 4; i++) a.push(off[i]);
+    for (i = 0; i < 4; i++) a.push(gi("von" + (i + 1), 1) ? 1 : 0);
+    for (i = 0; i < 64; i++) a.push(mem.back(i).p);
+    return a;
+}
+function devView(force) {
+    var a = ringMsg(), S = scaleNow(), al = allowedNow(S), sc = ["sc", S.root, S.sc.length, gi("mrot", 0), gi("mask", 0)], i;
+    for (i = 0; i < S.sc.length; i++) sc.push(S.sc[i]);
+    for (i = 0; i < al.length; i++) sc.push(100 + al[i]);
+    var rgm = regMsg();
+    var s = a.join(" ") + "|" + sc.join(" ") + "|" + rgm.join(" ");
+    if (!force && s === viewLast) return;
+    viewLast = s;
+    vout.apply(null, rgm);
+    vout.apply(null, sc);
+    vout.apply(null, a);
+}
+function clockView(t, fz, ps, st) {
+    var ev = [t, "vn"].concat(ps).concat(st);
+    if (t < 0 || !running) viewOut(ev); else vq.push(ev);
+}
+function viewOut(ev) {
+    if (ev[1] === "rg") { regOut(ev); return; }
+    var ps = ev.slice(2, 6), st = ev.slice(6, 10), k;
+    sounding = {};
+    for (k = 0; k < 4; k++) {
+        if (ps[k] >= 0) sounding[ps[k]] = 1;
+        if (st[k] === 1 || st[k] === 2) { lanes[k].push(ps[k]); if (lanes[k].length > 16) lanes[k].shift(); }
+        else { lanes[k].push(-1); if (lanes[k].length > 16) lanes[k].shift(); }
+        if (ev[0] >= 0) voiceNote[k] = ps[k];
+    }
+    vout.apply(null, ev.slice(1));
+    vout("fz", frozen() ? 1 : 0);
+    devView(true);
+    devPads(false);
+}
+
+// ---- the window's own requests: "wmask <degree>" = a mask cell; "wmom <octup|octdn> <0|1>" = the momentary octave
+// while the window's button is held (not a slot setting, no undo step: it lets go by itself) ----
+function wmask(d) { maskcell(d); }
+function wmom(name, z) { if (!ready) return; name = String(name); if (name !== "octup" && name !== "octdn") return; ctl(name, z ? 1 : 0); devView(false); }
+
+// ---- Push pad page (STATE "Push", rule 23). Rows 1-8 from the top, pads 1-8 from the left (row index 0 = top).
+// Rows 1-3: an in-scale keyboard that plays INTO the device (24 pads, Root at row 3 pad 1, one degree per pad to the
+// right, +3 degrees per row up; Octave buttons shift it). Row 4: Index 0-7. Row 5: pads 1-4 voices on / off (hold =
+// rows 6-7 edit that voice: row 6 Transpose -3..+4, row 7 pads 1-5 Octave -2..+2), pads 5-6 Spread / Line, 7-8 Rate /
+// Notes clock. Row 6: Hold Length 4..48. Row 7: Mask Rotate 0-7. Row 8: pad 1 freeze (tap = toggle, hold = while
+// held), 2 clear, 3 Source (Shift: new), 4 Repeats, 8 undo. Shift: row 6 = Rate, row 7 = Range 1-5. Delete + a voice
+// pad = that voice back to its defaults. Delete + row 8 pad 1 = nothing. One pad action = one undo step.
+var L_DIM = 1, L_MID = 2, L_FULL = 3, L_WHITE = 4, L_GREY = 5, L_ROOT = 6, L_VOICE = [7, 8, 9, 10];
+var shiftHeld = 0, delHeld = 0, heldVoice = -1, frzPadHeld = 0, lastPadKey = "", keepSent = false;
+var VOICE_PAGE = ["On", "Transpose", "Octave", "Velocity", "Channel", "-", "-", "-"];
+function fill64n(v) { var a = []; for (var i = 0; i < 64; i++) a.push(v); return a; }
+function kbPitch(col, row) {
+    var S = scaleNow(), n = S.sc.length, d = col + 3 * (2 - row);
+    return clamp(60 + S.root + 12 * (kbOct + Math.floor(d / n)) + S.sc[d % n], 0, 127);
+}
+function devPads(force) {
+    padMeta(force);
+    if (!keepSent) { keepSent = true; pout("keeprows", 5, 6); pout("liverows", 0, 1, 2); }
+    if (armedE()) { lastPadKey = ""; pout(["cells"].concat(fill64n(4))); return; }   // init armed: every pad white
+    if (rndHeldE) { lastPadKey = ""; rndPads(); return; }
+    var lv = fill64n(0), S = scaleNow(), n = S.sc.length, c, r;
+    for (r = 0; r < 3; r++) for (c = 0; c < 8; c++) {
+        var d = c + 3 * (2 - r), p = kbPitch(c, r);
+        lv[r * 8 + c] = sounding[p] ? L_WHITE : (d % n === 0 ? L_ROOT : L_DIM);
+    }
+    var ix = gi("index", 0);
+    for (c = 0; c < 8; c++) lv[24 + c] = ix === c ? L_FULL : L_DIM;
+    for (c = 0; c < 4; c++) lv[32 + c] = heldVoice === c ? L_WHITE : (gi("von" + (c + 1), 1) ? L_VOICE[c] : 0);
+    lv[36] = gi("spacing", 0) === 0 ? L_FULL : L_DIM; lv[37] = gi("spacing", 0) === 1 ? L_FULL : L_DIM;
+    lv[38] = notesClock() ? L_DIM : L_FULL; lv[39] = notesClock() ? L_FULL : L_DIM;
+    if (heldVoice >= 0) {
+        var vt = gi("vtr" + (heldVoice + 1), 0), vo = gi("voct" + (heldVoice + 1), 0);
+        for (c = 0; c < 8; c++) lv[40 + c] = vt === c - 3 ? L_VOICE[heldVoice] : L_DIM;
+        for (c = 0; c < 5; c++) lv[48 + c] = vo === c - 2 ? L_VOICE[heldVoice] : L_DIM;
+    } else if (shiftHeld) {
+        var rt = clamp(gi("rate", 1), 0, 5), rg = clamp(gi("range", 2), 1, 5);
+        for (c = 0; c < 6; c++) lv[40 + c] = c === rt ? L_FULL : L_DIM;
+        for (c = 0; c < 5; c++) lv[48 + c] = c + 1 === rg ? L_FULL : L_DIM;
+    } else {
+        var hl = gi("hlen", 16), mr = gi("mrot", 0);
+        for (c = 0; c < 8; c++) { lv[40 + c] = hl === HLEN_PRE[c] ? L_FULL : L_DIM; lv[48 + c] = mr === c ? L_FULL : L_DIM; }
+    }
+    lv[56] = frozen() ? L_WHITE : L_MID; lv[57] = L_MID; lv[58] = shiftHeld ? L_MID : L_FULL; lv[59] = gi("repeats", 0) ? L_FULL : L_DIM;
+    lv[63] = undoStack.length ? L_GREY : 0;
+    var key = lv.join(",");
+    if (!force && key === lastPadKey) return;
+    lastPadKey = key;
+    pout(["cells"].concat(lv));
+    ocLeds();
+}
+var ocLast = "";
+function ocLeds() { var s = (kbOct < 3 ? 1 : 0) + " " + (kbOct > -3 ? 1 : 0); if (s !== ocLast) { ocLast = s; pout("ocled", kbOct < 3 ? 1 : 0, kbOct > -3 ? 1 : 0); } }
+function devPick(force) {}
+function setVoiceDefaults(k) {
+    var nm = ["von", "vtr", "voct", "vvel", "vch"], i;
+    for (i = 0; i < nm.length; i++) { var x = nm[i] + (k + 1); if (DEFAULTS[x]) ctl(x, DEFAULTS[x][0]); }
+}
+function devPad(col, row, z) {
+    if (row < 3) return;                                 // the keyboard: padkey
+    if (row === 3) { ctl("index", col); return; }
+    if (row === 4) {
+        if (col < 4) { if (delHeld) setVoiceDefaults(col); else ctl("von" + (col + 1), gi("von" + (col + 1), 1) ? 0 : 1); return; }
+        if (col < 6) { ctl("spacing", col - 4); return; }
+        ctl("clock", col - 6); return;
+    }
+    if (heldVoice >= 0) {
+        if (row === 5) ctl("vtr" + (heldVoice + 1), col - 3);
+        else if (row === 6 && col < 5) ctl("voct" + (heldVoice + 1), col - 2);
+        return;
+    }
+    if (shiftHeld) {
+        if (row === 5 && col < 6) ctl("rate", col);
+        else if (row === 6 && col < 5) ctl("range", col + 1);
+        else if (row === 7 && col === 2) { undoOpen = null; newsrc(); }
+        else if (row === 7 && col === 7) { undoOpen = null; padundo(); }
+        return;
+    }
+    if (row === 5) ctl("hlen", HLEN_PRE[col]);
+    else if (row === 6) ctl("mrot", col);
+    else if (row === 7) {
+        if (col === 0) ctl("freeze", gi("freeze", 0) ? 0 : 1);
+        else if (col === 1) { undoOpen = null; clearmem(); }
+        else if (col === 2) ctl("source", (gi("source", 0) + 1) % 4);
+        else if (col === 3) ctl("repeats", gi("repeats", 0) ? 0 : 1);
+        else if (col === 7) { undoOpen = null; padundo(); }
+    }
+}
+function devPadHold(col, row) {
+    if (row === 4 && col < 4) {
+        heldVoice = col;
+        var v = ["A", "B", "C", "D"][col], pg = [];
+        for (var i = 0; i < 8; i++) pg.push(VOICE_PAGE[i] === "-" ? "-" : v + " " + VOICE_PAGE[i]);
+        pout.apply(null, ["banks", "Voice " + v].concat(pg));
+        devPads(true);
+        return;
+    }
+    if (row === 7 && col === 0 && !shiftHeld) { frzPadHeld = 1; frzHold = 1; vout("fz", 1); devPads(true); return; }
+    devPad(col, row, 1);                                 // a held pad elsewhere acts as a tap
+}
+function devPadUp(col, row) {
+    if (heldVoice >= 0) { heldVoice = -1; pout("banksoff"); devPads(true); }
+    if (frzPadHeld) { frzPadHeld = 0; frzHold = 0; vout("fz", frozen() ? 1 : 0); devPads(true); }
+}
+// the keyboard (rows 1-3): every press and release at once ("liverows"), a note played into the device
+function padkey(col, row, z) {
+    if (!ready) return;
+    col = col | 0; row = row | 0; z = z | 0;
+    if (row < 0 || row > 2 || col < 0 || col > 7) return;
+    var p = kbPitch(col, row);
+    if (z > 0) noteIn(p, z, 0); else noteOffIn(p, 0);
+    devPads(false);
+}
+// Octave buttons: the keyboard's octave; with Shift: the Octave Up / Down momentaries while the button is down
+function padoctz(d, z) {
+    if (!ready) return;
+    d = (+d) > 0 ? 1 : -1; z = z ? 1 : 0;
+    if (shiftHeld || (!z && (octUpHold || octDnHold))) {
+        if (d > 0) octUpHold = z; else octDnHold = z;
+        devView(false); devPads(true);
+        return;
+    }
+    if (z) { kbOct = clamp(kbOct + d, -3, 3); devPads(true); }
+}
+function padoct(d) { padoctz(d, 1); }
+function devShift(z) { shiftHeld = z ? 1 : 0; if (!z && (octUpHold || octDnHold)) { octUpHold = 0; octDnHold = 0; } }
+function devDel(z) { delHeld = z ? 1 : 0; }
+function devLabKey() { return shiftHeld + "," + delHeld + "," + heldVoice + "," + kbOct + "," + gi("scale", 2) + "," + gi("root", 0); }
+var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+// 0.1.15 (fix round 7 Dec, P2): a row whose pads would all carry the same word ("hold_4" .. "hold_48") carries that
+// word in its row title (devPadRows) and each pad shows only its own value (4 .. 48). Mixed rows keep their words.
+function sgn(n) { return n > 0 ? "+" + n : "" + n; }
+function devPadWords() {
+    var w = fill64n("-"), c, r;
+    for (r = 0; r < 3; r++) for (c = 0; c < 8; c++) { var p = kbPitch(c, r); w[r * 8 + c] = NOTE_NAMES[p % 12] + (Math.floor(p / 12) - 2); }
+    for (c = 0; c < 8; c++) w[24 + c] = "" + c;
+    for (c = 0; c < 4; c++) w[32 + c] = (delHeld ? "reset_" : "voice_") + "ABCD".charAt(c);
+    w[36] = "spread"; w[37] = "line"; w[38] = "rate_clock"; w[39] = "notes_clock";
+    if (heldVoice >= 0) {
+        for (c = 0; c < 8; c++) w[40 + c] = sgn(c - 3);
+        for (c = 0; c < 5; c++) w[48 + c] = sgn(c - 2);
+    } else if (shiftHeld) {
+        var RW = ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"];
+        for (c = 0; c < 6; c++) w[40 + c] = RW[c];
+        for (c = 0; c < 5; c++) w[48 + c] = "" + (c + 1);
+        w[58] = "new";
+    } else {
+        for (c = 0; c < 8; c++) { w[40 + c] = "" + HLEN_PRE[c]; w[48 + c] = "" + c; }
+        w[58] = "source";
+    }
+    w[56] = "freeze"; w[57] = "clear"; w[59] = "repeats"; w[63] = "undo";
+    return w;
+}
+function devPadRows() {
+    var r = ["Keyboard_(plays_into_the_device):_one_scale_degree_per_pad", "Keyboard:_each_row_up_=_+3_degrees",
+             "Keyboard:_pad_1_=_the_Root._Octave_buttons_move_it", "Index_(lit_=_now)",
+             delHeld ? "Delete_+_pads_1-4:_that_voice_back_to_its_defaults" : "Pads_1-4_voices_A-D_on_/_off_(hold_=_edit_it),_5-6_Spread_/_Line,_7-8_Rate_/_Notes_clock"];
+    if (heldVoice >= 0) { var v = "ABCD".charAt(heldVoice); r.push("Voice_" + v + "_Transpose_(degrees)"); r.push("Voice_" + v + "_Octave"); }
+    else if (shiftHeld) { r.push("Rate"); r.push("Range_(octaves)"); }
+    else { r.push("Hold_Length_(steps,_lit_=_now)"); r.push("Mask_Rotate_(lit_=_now)"); }
+    r.push(shiftHeld ? "Pad_3_new_(Register),_8_undo" : "Pad_1_freeze_(tap_=_toggle,_hold_=_while_held),_2_clear,_3_Source,_4_Repeats,_8_undo");
+    return r;
+}
+
+// ---- PRINT (0.1.4, rule 35; Jose 5 Dec 12:30 R4 + 12:44: a switch, ONE clip with the four voices or ONE CLIP PER
+// VOICE; no Voice companion) ----
+// What prints = what played. The device keeps a record of the last bars: the notes as they were handed over to the
+// scheduler (k -1: what sounded, one note per key: two voices on one key sounded once; a tie is one long note), and the
+// same notes per voice (k 0-3: each voice's own line, a tie = one long note). Times: Rate clock = the song time each
+// note was handed over for; Notes clock = the song time when the song runs, else the wall clock in ticks. Print writes
+// the last Clip Bars bars of it (ponRender: up to the bar line before the last sound while the song runs, else after). A copier plays what you
+// play into it, so there is no pattern to render from bar 1: rule 35's "the last N bars played" (STATE Blocked: render
+// ahead when frozen / a built-in source?). A transport start or jump begins a new record (song time). Nothing played =
+// "nothing to print". Print Mode one clip: the k -1 notes, "Poniente n bars"; per voice: a clip for each voice that
+// played, "Poniente A n bars", each in its own empty clip slot of this track (a new scene when none is free). The
+// LiveAPI work runs from one Task; each object made for it is pointed away afterwards (rule 23 C); jobs queue, so two
+// prints both land. Printing reads the record only: nothing you hear changes. The result is said in the window and in
+// the Max window.
+var PH_MAX = 16384, PH_BARS = 33;
+var phist = [], pTie = [null, null, null, null], pKey = {};   // the record: {k, b base (0 song, 1 wall), t, p, v, off}
+function pFresh(b) { var keep = [], i; for (i = 0; i < phist.length; i++) if (phist[i].b !== b) keep.push(phist[i]); phist = keep; pTie = [null, null, null, null]; pKey = {}; }
+function pPush(r) { phist.push(r); while (phist.length > PH_MAX || (phist.length && phist[0].b === r.b && phist[0].t < r.t - PH_BARS * BAR)) phist.shift(); }
+// voice k plays p at t (tie: on from its last note of that pitch)
+function pRec(k, b, t, p, v, off, tie) {
+    if (!enabled) return;                               // a device that is off plays nothing: nothing recorded
+    var r = pTie[k];
+    if (tie && r && r.p === p && r.b === b) { r.off = Math.max(r.off, off); return; }   // tied on: the same note, longer
+    r = {k: k, b: b, t: t, p: p, v: v, off: off};
+    pPush(r); pTie[k] = tie ? r : null;
+}
+// a note handed over to the scheduler (key = channel * 128 + pitch); ext = a tie holding it on; pEnd = its note-off
+function pPlay(key, b, t, p, v, off, ext) {
+    var r = pKey[key];
+    if (ext && r && r.b === b) { r.off = Math.max(r.off, off); return; }
+    if (r && r.b === b && r.off > t) r.off = t;          // the same key struck again: the one before ends here
+    r = {k: -1, b: b, t: t, p: p, v: v, off: off};
+    pPush(r); pKey[key] = r;
+}
+function pEnd(key, at) { var r = pKey[key]; if (r && r.b === 0) r.off = Math.max(r.t + 1, at); }
+function pCut(T) { for (var k in pKey) if (pKey.hasOwnProperty(k) && pKey[k].b === 0 && pKey[k].off > T) pKey[k].off = Math.max(pKey[k].t + 1, T); }
+var printQ = [], printTask = null, pstat = "";
+function printBars() { return clamp(gi("cbars", 4), 1, 32); }
+function printPer() { return gi("pmode", 0) === 1; }
+function pSay(s) { pstat = s; if (booted) outlet(1, "pst", s); post(DEVICE_NAME + ": print — " + s + "\n"); }
+function winPrint() { if (booted) outlet(1, "wpr", printBars(), printPer() ? 1 : 0); }
+// the clips to write: [{v: voice index or -1 (all four), notes: [{t, p, v, d}] (ticks from the clip's start)}]. The
+// window ends on a bar line: while the song runs, the bar under way is not finished, so the last Clip Bars COMPLETE bars
+// up to the last sound (a tie still held sounds now); with the song stopped (or the wall clock), the bar line after
+// the last sound. When the running case holds nothing yet (less than a bar played), the bar under way counts too.
+function ponRender(bars, per) {
+    var i, last = null, end = -1e15, r, live = running, cap = T + lookTicks();
+    for (i = phist.length - 1; i >= 0; i--) if (per ? phist[i].k >= 0 : phist[i].k < 0) { last = phist[i]; break; }
+    if (!last) return [];
+    for (i = 0; i < phist.length; i++) {
+        r = phist[i];
+        if (r.b !== last.b || (per ? r.k < 0 : r.k >= 0)) continue;
+        end = Math.max(end, r.t, (live && r.b === 0) ? Math.min(r.off, cap) : r.off);
+    }
+    var E = Math.ceil(end / BAR) * BAR, out;
+    if (live && last.b === 0) { out = ponClips(bars, per, last.b, Math.floor(end / BAR) * BAR); if (out.length) return out; }
+    return ponClips(bars, per, last.b, Math.max(E, Math.floor(last.t / BAR) * BAR + BAR));
+}
+function ponClips(bars, per, b, E) {
+    var S = E - bars * BAR, groups = per ? [[], [], [], []] : [[]], out = [], i;
+    for (i = 0; i < phist.length; i++) {
+        var r = phist[i];
+        if (r.b !== b || r.t >= E || r.off <= S || (per ? r.k < 0 : r.k >= 0)) continue;   // a note sounding into the window counts from its start
+        var t0 = Math.max(r.t, S);
+        groups[per ? r.k : 0].push({t: t0 - S, p: r.p, v: r.v, d: Math.max(1, Math.min(r.off, E) - t0)});
+    }
+    for (var g = 0; g < groups.length; g++) {
+        var res = groups[g], seen = {}, fin = [];
+        res.sort(function (x, y) { return x.t - y.t || x.p - y.p; });
+        for (i = 0; i < res.length; i++) {
+            var e = res[i], pv = seen[e.p];
+            if (pv && pv.t === e.t) { pv.d = Math.max(pv.d, e.d); pv.v = Math.max(pv.v, e.v); continue; }   // one pitch, one note (channels)
+            if (pv && pv.t + pv.d > e.t) pv.d = Math.max(1, e.t - pv.t);   // a pitch never overlaps itself in a clip
+            seen[e.p] = e; fin.push(e);
+        }
+        if (fin.length) out.push({v: per ? g : -1, notes: fin});
+    }
+    return out;
+}
+function printclip() {
+    if (!ready) return;                                 // the button's stored value while a Set loads
+    var bars = printBars(), clips = ponRender(bars, printPer());
+    if (!clips.length) { pSay("nothing to print"); return; }
+    printQ.push({bars: bars, beats: bars * 4, clips: clips});
+    if (!printTask) printTask = new Task(printRun, ME);
+    printTask.cancel(); printTask.schedule(0);
+}
+function printRun() { var q = printQ; printQ = []; for (var i = 0; i < q.length; i++) printOne(q[i]); }
+function pf(x) { return (Math.round(x * 10000) / 10000).toFixed(4); }
+function printOne(j) {
+    var made = [], res = "print failed", done = [], total = 0, c, i, s;
+    function api(p) { var a = new LiveAPI(p); made.push(a); return a; }
+    try {
+        var me = api("this_device"), full = String(me.unquotedpath || me.path).replace(/"/g, ""), path = full.split(" ").slice(0, 3).join(" ");
+        if (!/^live_set tracks \d+ devices \d+$/.test(full)) throw new Error("not on a track of its own (in a rack?): " + full);   // rule 35
+        var tr = api(path);
+        for (c = 0; c < j.clips.length; c++) {
+            var cl = j.clips[c], n = tr.getcount("clip_slots"), slot = -1;
+            for (i = 0; i < n; i++) { s = api(path + " clip_slots " + i); if (!(+s.get("has_clip"))) { slot = i; break; } }
+            if (slot < 0) { api("live_set").call("create_scene", -1); slot = n; }
+            s = api(path + " clip_slots " + slot);
+            s.call("create_clip", j.beats);
+            var cp = api(path + " clip_slots " + slot + " clip");
+            if (!parseInt(cp.id, 10)) throw new Error("no clip made (a MIDI track?)");
+            cp.set("name", DEVICE_NAME + (cl.v >= 0 ? " " + "ABCD".charAt(cl.v) : "") + " " + j.bars + (j.bars === 1 ? " bar" : " bars"));
+            // 11 Dec 2026 (Jose, release pass: Live printed "set_notes is deprecated since Live 11.0" on Print): Live 11+'s
+            // add_new_notes with a dictionary (as Bora 0.5.25, seen in Live); the old calls only if it throws (an older Live).
+            var nArr = [], nAdded = false;
+            for (i = 0; i < cl.notes.length; i++) nArr.push({pitch: cl.notes[i].p, start_time: +pf(cl.notes[i].t / 480), duration: +pf(cl.notes[i].d / 480), velocity: cl.notes[i].v, mute: 0});
+            try { if (nArr.length) cp.call("add_new_notes", {notes: nArr}); nAdded = true; } catch (eN) {}
+            if (!nAdded) {
+                cp.call("set_notes"); cp.call("notes", cl.notes.length);
+                for (i = 0; i < cl.notes.length; i++) cp.call("note", cl.notes[i].p, pf(cl.notes[i].t / 480), pf(cl.notes[i].d / 480), cl.notes[i].v, 0);
+                cp.call("done");
+            }
+            total += cl.notes.length;
+            done.push(cl.v >= 0 ? "ABCD".charAt(cl.v) + ">" + (slot + 1) : "slot " + (slot + 1));
+        }
+        res = total + " notes > " + done.join(" ");
+    } catch (e) {
+        post(DEVICE_NAME + ": print failed: " + e + "\n");
+        if (done.length) res = "print failed after " + done.join(" ");
+    }
+    for (var k = 0; k < made.length; k++) { try { made[k].path = "live_set"; } catch (e2) {} }
+    pSay(res);
+}
+// ---- end src/pon_glue.js ----
+
+function notifydeleted() {
+    var chs = {};
+    for (var k in held) if (held.hasOwnProperty(k)) chs[Math.floor(k / 128)] = 1;
+    try { allOff(); thruAllOff(); for (var c in chs) midi(0xB0 + (+c), 123, 0); } catch (e) {}
+    if (memTask) { memTask.cancel(); try { memTask.freepeer(); } catch (e) {} memTask = null; }
+    if (initTask) { initTask.cancel(); try { initTask.freepeer(); } catch (e) {} initTask = null; }
+    if (uiTask) { uiTask.cancel(); try { uiTask.freepeer(); } catch (e) {} uiTask = null; }
+    if (storeTask) { storeTask.cancel(); try { storeTask.freepeer(); } catch (e) {} storeTask = null; }
+    if (printTask) { printTask.cancel(); try { printTask.freepeer(); } catch (e) {} printTask = null; }
+}
+function anything() {}
+</script><script id='core'>
+var PONV = (function () {
+  var ENGINE_SRC = document.getElementById('engine').textContent;
+  var EXPORTS = ["p", "init", "bang", "pos", "res", "tempo", "playst", "wd", "wset", "wask", "dice", "rollMode", "rndseed", "padundo", "padredo", "initall", "slot", "pad", "padhold", "padup", "padshift", "paddel", "padrnd", "padlost", "padkey", "padoctz", "padscene", "padscenehold", "edsync", "mb", "wmask", "wmom", "newsrc", "clearmem", "devView", "P", "DEFAULTS", "RND", "DEV_SLOT_IDS"];
+  var TOUR = [{"t": "A line in, a canon out", "set": {}, "mask": [], "input": "melody", "x": "Press play (or next). The built-in line plays into the device; voice A plays it, B, C and D play the same line one, two and three clocks later. On the ring, the four hands point at the steps they read. Listen for the same phrase stacked in time."}, {"t": "Index spreads the voices", "set": {"index": 2}, "mask": [], "input": "melody", "x": "Index 2, Spacing Spread: A reads 2 steps back, B 5, C 8, D 11. The canon answers later and further apart. Drag Index from 0 to 8 and watch the hands open out."}, {"t": "Line instead of Spread", "set": {"index": 3, "spacing": 1}, "mask": [], "input": "melody", "x": "Spacing Line: the voices sit side by side, 3, 4, 5 and 6 steps back. A smeared echo instead of a wide canon. Switch Spacing back and forth and compare."}, {"t": "Harmony that stays in key", "set": {"rate": 3, "gate": 60, "vtr2": 2, "vtr3": 4, "voct4": -1, "scale": 1}, "mask": [], "input": "melody", "x": "Rate 1/16, scale major. B plays 2 scale degrees up, C 4 degrees up, D an octave down. The same line becomes a chord in time. Change Root or Scale: all four voices follow."}, {"t": "Mask: leave degrees out", "set": {"scale": 2}, "mask": [1, 4], "input": "melody", "x": "Scale minor, with degrees 2 and 5 switched off in the mask row. A note that lands on an off degree goes down to the nearest lit one. Click mask cells yourself; Mask Rotate turns the whole mask round the scale."}, {"t": "Freeze", "set": {"freeze": 1, "hlen": 8, "index": 1}, "mask": [], "input": "melody", "x": "Freeze: nothing new is written. The voices loop the last 8 steps (the outlined span on the ring), still following Index and the key. The line keeps playing in, but it no longer enters. Switch Freeze off to write again."}, {"t": "No input: the Register source", "set": {"source": 1, "rate": 3, "rlen": 8, "rflip": 10, "index": 2, "gate": 50, "scale": 9}, "mask": [], "input": "off", "x": "Source Register: bits go round a loop of 8 and make the notes, nothing needs to play in. Reg Flip 10 % changes the loop slowly; try 0 (a locked loop) and 50 (always new). new gives new bits. Byte Beat and Series are two more sources."}, {"t": "Notes clock: you are the clock", "set": {"clock": 1, "spacing": 1, "glen": 2}, "mask": [], "input": "melody", "x": "Clock Notes: every note played in is a clock. The four voices answer at once with your last four notes, a chord that follows your playing, off the grid. Play the keys below, or let the line do it."}];
+  var AC = null, master = null, inGain = null, bpm = 120, playing = false, t0 = 0, songAt0 = 0, songT = 0;
+  var pending = [], voices = {}, inVoices = {}, log = [], hook = function () {}, hear = true;
+  var inMode = 'melody', MEL = [], inNext = 0, melSeed = 7, started = false;
+  // ---- the Max js globals the engine expects ----
+  function TaskStub(fn, self) { var id = null; this.schedule = function (ms) { clearTimeout(id); id = setTimeout(function () { fn.call(self); }, ms || 0); };
+    this.cancel = function () { clearTimeout(id); }; this.repeat = function () {}; this.freepeer = function () { clearTimeout(id); }; }
+  function outletStub(n) { var a = Array.prototype.slice.call(arguments, 1); if (a.length === 1 && Array.isArray(a[0])) a = a[0]; route(n, a); }
+  var E = null;
+  var PAT = {getnamed: function (n) {
+    return {message: function (ty, v) { E.P[n] = v; E.p(n, v); },
+            getvalueof: function () { var v = E.P[n]; return v === undefined ? (E.DEFAULTS[n] ? E.DEFAULTS[n][0] : 0) : v; }};
+  }};
+  var HOST = {patcher: PAT};
+  E = (new Function('outlet', 'Task', 'post', 'arrayfromargs', 'messagename',
+    ENGINE_SRC + '\nreturn {' + EXPORTS.map(function (k) { return k + ':' + k; }).join(',') +
+    ',get ul(){return undoStack.length;},get rl(){return redoStack.length;}};')).call(HOST, outletStub, TaskStub, function () {},
+    function (a) { return Array.prototype.slice.call(a); }, '');
+  E.patcher = PAT;
+
+  // ---- audio: a small synth (the copier's voices: saw + low-pass; the input line: triangle) ----
+  function audio() {
+    if (AC) return;
+    AC = new (typeof AudioContext !== 'undefined' ? AudioContext : webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = 0.16; master.connect(AC.destination);
+    inGain = AC.createGain(); inGain.gain.value = 0.07; inGain.connect(AC.destination);
+  }
+  function vOn(map, at, n, v, dest, type) {
+    var o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = type; o.frequency.value = 440 * Math.pow(2, (n - 69) / 12);
+    f.type = 'lowpass'; f.Q.value = 1.5; f.frequency.setValueAtTime(type === 'sawtooth' ? 2600 : 5000, at);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v / 127, at + 0.004);
+    o.connect(f); f.connect(g); g.connect(dest); o.start(at);
+    (map[n] = map[n] || []).push({o: o, g: g});
+  }
+  function vOff(map, at, n) {
+    var l = map[n]; if (!l || !l.length) return;
+    var v = l.shift(); v.g.gain.cancelScheduledValues(at); v.g.gain.setValueAtTime(v.g.gain.value, at);
+    v.g.gain.linearRampToValueAtTime(0, at + 0.03); v.o.stop(at + 0.05);
+  }
+  function offAll(map, at) { for (var n in map) while (map[n].length) vOff(map, at, +n); }
+  function allOffNow() { if (AC) { offAll(voices, AC.currentTime); offAll(inVoices, AC.currentTime); } }
+  function ticksToTime(t) { return t0 + (t - songAt0) / (bpm * 8); }     // 480 ticks per quarter = bpm * 8 per second
+
+  // ---- the engine's outlets ----
+  var mbSt = 0, mbD = [];
+  function route(n, a) {
+    if (n === 6) {                                           // the scheduler: <target ticks> <status> <pitch> <velocity> | clear
+      if (a[0] === 'clear') { pending = []; return; }
+      log.push([a[0], a[1], a[2], a[3]]); if (log.length > 60000) log.shift();
+      pending.push({t: a[0], st: a[1], p: a[2], v: a[3]});
+    } else if (n === 0) {                                    // bytes now: note-offs and CC 123 (all off) at a stop
+      var b = a[0] | 0;
+      if (b >= 0x80) { mbSt = b; mbD = []; return; }
+      mbD.push(b);
+      if (mbD.length === 2) {
+        var hi = mbSt & 0xF0;
+        if (AC && (hi === 0x80 || (hi === 0x90 && mbD[1] === 0))) vOff(voices, AC.currentTime, mbD[0]);
+        else if (AC && hi === 0xB0 && mbD[0] === 123) allOffNow();
+        mbD = [];
+      }
+    } else if (n === 1 || n === 3 || n === 4) hook(n, a);
+  }
+  function fire(e, at) {
+    var hi = e.st & 0xF0;
+    if (hi === 0x90 && e.v > 0) vOn(voices, at, e.p, e.v, master, 'sawtooth');
+    else if (hi === 0x80 || hi === 0x90) vOff(voices, at, e.p);
+  }
+  function dispatch() {
+    if (!AC) return;
+    var lim = AC.currentTime + 0.03, keep = [], i, e, at;
+    for (i = 0; i < pending.length; i++) { e = pending[i]; at = ticksToTime(e.t); if (at <= lim) fire(e, Math.max(at, AC.currentTime)); else keep.push(e); }
+    pending = keep;
+  }
+
+  // ---- the input line: a looping 16-step melody at 1/8 (note on at the step, off 204 of 240 ticks later), played INTO the device ----
+  function genMelody(seed) {
+    var s = seed >>> 0, pool = [60, 63, 65, 67, 70, 72, 75, 67, 63, 70], out = [], i;
+    function r() { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }
+    for (i = 0; i < 16; i++) out.push(i > 0 && r() < 0.2 ? 0 : pool[Math.floor(r() * pool.length) % pool.length]);
+    return out;
+  }
+  MEL = genMelody(melSeed);
+  function evAt(k) { var s = k >> 1, on = !(k & 1); return {tick: s * 240 + (on ? 0 : 204), on: on, p: MEL[s % MEL.length]}; }
+  function sendIn(on, p, v, at) {
+    if (on) { E.mb(0x90); E.mb(p); E.mb(v); } else { E.mb(0x80); E.mb(p); E.mb(0); }
+    if (AC && hear) { var t = Math.max(at, AC.currentTime); if (on) vOn(inVoices, t, p, v, inGain, 'triangle'); else vOff(inVoices, t, p); }
+  }
+  var heldIn = null;
+  function feedInput(T) {
+    if (inMode !== 'melody') return;
+    for (;;) {
+      var ev = evAt(inNext); if (ev.tick > T) break;
+      inNext++; if (!ev.p) continue;
+      sendIn(ev.on, ev.p, 100, ticksToTime(ev.tick)); heldIn = ev.on ? ev.p : null;
+    }
+  }
+  function releaseInput() { if (heldIn !== null) { sendIn(false, heldIn, 0, 0); heldIn = null; } }
+
+  // ---- the song clock: the page is the song (the engine reads Live's song position, here: ticks) ----
+  function clockStep(T) { songT = T; feedInput(T); E.pos(T); E.bang(); }
+  function loop() {
+    if (playing && AC) { var T = songAt0 + (AC.currentTime - t0) * bpm * 8; if (T >= 0) clockStep(T); }
+    else E.bang();
+    dispatch();
+  }
+  function play() {
+    audio(); if (AC.state === 'suspended') AC.resume();
+    if (playing) return;
+    playing = true; t0 = AC.currentTime + 0.05; songAt0 = 0; songT = 0; inNext = 0; heldIn = null; pending = []; log = [];
+    E.tempo(bpm); E.res(480); E.playst(1);
+  }
+  function stop() {
+    if (!playing) return;
+    playing = false; releaseInput(); E.playst(0); E.pos(songT); E.bang(); E.bang(); pending = []; allOffNow();
+  }
+  function setBpm(v) {
+    v = Math.max(40, Math.min(240, +v || 120));
+    if (playing) { songAt0 = songT; t0 = AC.currentTime; }
+    bpm = v; E.tempo(v);
+  }
+  function setInput(m) { if (m !== 'melody') releaseInput(); inMode = m; }
+  function keyOn(p) { sendIn(true, p, 100, AC ? AC.currentTime : 0); }
+  function keyOff(p) { sendIn(false, p, 0, AC ? AC.currentTime : 0); }
+  function pedal(z) { E.mb(0xB0); E.mb(64); E.mb(z ? 127 : 0); }
+
+  // ---- the tour: init (every setting to its default, the memory stays), then the stop's own settings ----
+  function applyStop(i) {
+    var t = TOUR[i], k;
+    E.initall();
+    for (k in t.set) if (t.set.hasOwnProperty(k)) E.wset(k, t.set[k], 0);
+    for (var j = 0; j < t.mask.length; j++) E.wmask(t.mask[j]);
+    setInput(t.input);
+    return t;
+  }
+
+  // ---- start: the instantiation burst, init, the song position (a stopped song) ----
+  for (var k in E.DEFAULTS) if (E.DEFAULTS.hasOwnProperty(k)) E.p(k, E.DEFAULTS[k][0]);
+  E.p('seeded', 1);            // a device that has drawn its seed already: it starts on factory slot 1 exactly (as the device's own tests)
+  E.init(); E.res(480); E.tempo(bpm); E.pos(0);
+
+  return {E: E, TOUR: TOUR, play: play, stop: stop, loop: loop, dispatch: dispatch, clockStep: clockStep, setBpm: setBpm,
+          getBpm: function () { return bpm; }, isPlaying: function () { return playing; }, songTicks: function () { return songT; },
+          setInput: setInput, getInput: function () { return inMode; }, setHear: function (v) { hear = !!v; if (!hear && AC) offAll(inVoices, AC.currentTime); },
+          melody: function () { return MEL.slice(); }, setMelody: function (m) { MEL = m.slice(); inNext = 0; },
+          newMelody: function () { melSeed = (melSeed * 31 + 17) % 100003; MEL = genMelody(melSeed); },
+          keyOn: keyOn, keyOff: keyOff, pedal: pedal, applyStop: applyStop, log: function () { return log.slice(); },
+          hasAudio: function () { return !!AC; }, setHook: function (f) { hook = f; }, audio: audio};
+})();
+</script><script id='ui1'>
+(function () {
+  var E = PONV.E, $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
+  var ACC = [237, 140, 71], WHITE = [235, 238, 242], DIMT = [143, 146, 153], LINE = [69, 71, 77], CELL = [48, 51, 56], SHADE = [1, 0.8, 0.62, 0.46];
+  function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+  var NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  function nname(p) { return NOTE[p % 12] + (Math.floor(p / 12) - 2); }
+  function val(v) { var x = E.P[v]; return (x === undefined || x === null) ? (E.DEFAULTS[v] ? E.DEFAULTS[v][0] : 0) : x; }
+  var UI = {E: E, $: $, el: el, nname: nname, val: val, NOTE: NOTE};
+  window.PONUI = UI;
+
+  // the PLAY view: state from the engine's own messages (ring, vn, fz, sc, rg)
+  var V = {back: 0, hlen: 16, fz: 0, off: [0, 1, 2, 3], on: [1, 1, 1, 1], memp: [], lanes: [[], [], [], []], now: [-1, -1, -1, -1], nows: [0, 0, 0, 0], sc: null, rg: null};
+  for (var i0 = 0; i0 < 64; i0++) V.memp.push(-1);
+  UI.V = V;
+  var dq = false;
+  function drawSoon() { if (dq) return; dq = true; requestAnimationFrame(function () { dq = false; draw(); }); }
+  UI.drawSoon = drawSoon;
+  function ang(i) { return -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / 64; }
+  // hand letters that would overlap are set side by side (pon_view.js handLabels)
+  function handLabels(p, dx, dy) {
+    var g = [[0], [1], [2], [3]], m = true, a, b, i, j;
+    function at(G) { var sx = 0, sy = 0; for (var n = 0; n < G.length; n++) { sx += p[G[n]][0]; sy += p[G[n]][1]; } return [sx / G.length - (G.length - 1) * dx / 2, sy / G.length]; }
+    function hit(A, B) { var ra = at(A), rb = at(B); return Math.abs(ra[1] - rb[1]) < dy && ra[0] < rb[0] + B.length * dx && rb[0] < ra[0] + A.length * dx; }
+    while (m) { m = false; for (i = 0; i < g.length && !m; i++) for (j = i + 1; j < g.length && !m; j++) if (hit(g[i], g[j])) { g[i] = g[i].concat(g[j]).sort(); g.splice(j, 1); m = true; } }
+    var out = [];
+    for (a = 0; a < g.length; a++) { var r = at(g[a]); for (b = 0; b < g[a].length; b++) out[g[a][b]] = [r[0] + b * dx, r[1]]; }
+    return out;
+  }
+  function draw() {
+    var cv = $('cv'), c = cv.getContext('2d'), s = cv.width / 400, W = 400, H = 120, i, k;
+    c.setTransform(s, 0, 0, s, 0, 0); c.fillStyle = '#131416'; c.fillRect(0, 0, W, H);
+    var cx = H / 2, cy = H / 2, ro = H / 2 - 2, ri = ro * 0.62, rm = (ro + ri) / 2, step = 2 * Math.PI / 64, lo = 999, hi = -1;
+    for (i = 0; i < 64; i++) if (V.memp[i] >= 0) { lo = Math.min(lo, V.memp[i]); hi = Math.max(hi, V.memp[i]); }
+    c.lineWidth = ro - ri; c.lineCap = 'butt';
+    for (i = 0; i < 64; i++) {
+      var p = V.memp[i];
+      c.strokeStyle = p >= 0 ? rgba(ACC, 0.25 + 0.75 * (hi > lo ? (p - lo) / (hi - lo) : 1)) : rgba(CELL, 1);
+      c.beginPath(); c.arc(cx, cy, rm, ang(i) - step / 2 + 0.012, ang(i) + step / 2 - 0.012); c.stroke();
+    }
+    if (V.fz) {
+      var n = Math.min(V.hlen, 64); c.strokeStyle = rgba(WHITE, 0.85); c.lineWidth = 1.5;
+      c.beginPath(); c.arc(cx, cy, ro + 1, ang(0) - step / 2, ang(n - 1) + step / 2); c.stroke();
+      c.beginPath(); c.arc(cx, cy, ri - 1, ang(0) - step / 2, ang(n - 1) + step / 2); c.stroke();
+    }
+    c.strokeStyle = rgba(WHITE, 0.9); c.lineWidth = 1; c.beginPath(); c.moveTo(cx, cy - ro - 1); c.lineTo(cx, cy - ri + 1); c.stroke();
+    c.font = '600 8px system-ui, sans-serif';
+    var lab = [];
+    for (k = 3; k >= 0; k--) {
+      var at = V.back + V.off[k], far = at >= 64, q = ang(far ? 63 : at), al = (V.on[k] ? 1 : 0.25) * SHADE[k];
+      var hx = cx + Math.cos(q) * (ri - 3), hy = cy + Math.sin(q) * (ri - 3);
+      c.strokeStyle = rgba(ACC, al); c.lineWidth = k === 0 ? 2 : 1.5; c.beginPath();
+      if (far) { for (var d = 0; d < 1; d += 0.25) { c.moveTo(cx + (hx - cx) * d, cy + (hy - cy) * d); c.lineTo(cx + (hx - cx) * (d + 0.14), cy + (hy - cy) * (d + 0.14)); } }
+      else { c.moveTo(cx, cy); c.lineTo(hx, hy); }
+      c.stroke();
+      lab[k] = [cx + Math.cos(q) * (ri * 0.55), cy + Math.sin(q) * (ri * 0.55)];
+    }
+    lab = handLabels(lab, 6, 8);
+    for (k = 3; k >= 0; k--) { c.fillStyle = V.on[k] ? rgba(WHITE, 0.95) : rgba(DIMT, 0.5); c.fillText('ABCD'.charAt(k), lab[k][0] - 2.5, lab[k][1] + 3); }
+    var x0 = H + 10, lw = W - x0 - 2, rh = H / 4, cw = lw / 16;
+    for (k = 0; k < 4; k++) {
+      var L = V.lanes[k], llo = 999, lhi = -1, y0 = k * rh;
+      for (i = 0; i < L.length; i++) if (L[i][0] >= 0) { llo = Math.min(llo, L[i][0]); lhi = Math.max(lhi, L[i][0]); }
+      c.strokeStyle = rgba(LINE, 1); c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0 + rh - 0.5); c.lineTo(x0 + lw, y0 + rh - 0.5); c.stroke();
+      c.fillStyle = V.on[k] ? rgba(DIMT, 1) : rgba(LINE, 1); c.fillText('ABCD'.charAt(k), x0 - 8, y0 + rh / 2 + 3);
+      for (i = 0; i < L.length; i++) {
+        if (L[i][0] < 0) continue;
+        var x = x0 + (16 - L.length + i) * cw, f = lhi > llo ? (L[i][0] - llo) / (lhi - llo) : 0.5, y = y0 + rh - 3 - f * (rh - 7);
+        c.fillStyle = rgba(ACC, SHADE[k] * (V.on[k] ? 1 : 0.35));
+        if (L[i][1] === 2) c.fillRect(x - cw + 2, y - 1, cw, 2); else c.fillRect(x + 1, y - 2, Math.max(2, cw - 3), 4);
+      }
+    }
+  }
+  UI.draw = draw;
+  UI.nowText = function () {
+    var t = [], k; for (k = 0; k < 4; k++) t.push('ABCD'.charAt(k) + ' ' + (V.now[k] >= 0 ? nname(V.now[k]) + (V.nows[k] === 2 ? ' (tied)' : '') : '-'));
+    $('now').textContent = t.join('   ');
+  };
+  // the mask (engine "sc": root n rot mask <n semitones> <allowed degrees + 100>) and the register (engine "rg": length lo hi flipped)
+  UI.drawMask = function () {
+    var box = $('mask'), a = V.sc; if (!a) return;
+    var root = a[0] | 0, n = Math.max(1, Math.min(12, a[1] | 0)), allow = {}, i;
+    for (i = 4 + n; i < a.length; i++) allow[(a[i] | 0) - 100] = 1;
+    while (box.children.length > n) box.removeChild(box.lastChild);
+    while (box.children.length < n) (function (d) { var b = el('button', 'mc'); b.onclick = function () { E.wmask(d); }; box.appendChild(b); })(box.children.length);
+    for (i = 0; i < n; i++) { var b = box.children[i]; b.textContent = NOTE[(root + (a[4 + i] | 0)) % 12]; b.className = 'mc' + (allow[i] ? ' on' : ''); b.title = 'degree ' + (i + 1) + (allow[i] ? ': may sound' : ': off'); }
+  };
+  UI.drawReg = function () {
+    var a = V.rg, box = $('reg'); if (!a) return;
+    var len = Math.max(3, Math.min(32, a[0] | 0)), lo = a[1] | 0, hi = a[2] | 0, fl = a[3] ? 1 : 0, i;
+    while (box.children.length > len) box.removeChild(box.lastChild);
+    while (box.children.length < len) box.appendChild(el('span', 'rb'));
+    for (i = 0; i < len; i++) { var b = len - 1 - i, on = b < 16 ? (lo >> b) & 1 : (hi >> (b - 16)) & 1; box.children[i].className = 'rb' + (on ? ' on' : '') + (fl && i === len - 1 ? ' fl' : ''); }
+  };
+})();
+</script><script id='ui2'>
+(function () {
+  var U = window.PONUI, E = U.E, $ = U.$, el = U.el, val = U.val, nname = U.nname, V = U.V;
+  // ---------------- Push pads: what each pad does now (the engine's cells / labs / rows), and presses into its pad exports ----------------
+  var LV = {0: '#1d1e21', 1: '#3b2a1c', 2: '#7d4a25', 3: '#ED8C47', 4: '#ffffff', 5: '#5b5e65', 6: '#a24b17', 7: '#e8c040', 8: '#5fb4f0', 9: '#8f93f2', 10: '#6fd8b0'};
+  var cells = [], labs = [], rows = [], scled = [], direct = 0, keep = {}, live = {}, holding = '', presses = {}, editIdle = null, oc = [1, 1], scPress = {};
+  function buildPads() {
+    var g = $('pgrid'), r, c;
+    g.appendChild(el('span')); for (c = 0; c < 8; c++) g.appendChild(el('span', 'ph', String(c + 1))); g.appendChild(el('span', 'ph', 'scene')); g.appendChild(el('span', 'ph', 'what the row does'));
+    for (r = 0; r < 8; r++) {
+      g.appendChild(el('span', 'ph', String(r + 1)));
+      for (c = 0; c < 8; c++) (function (r, c) {
+        var b = el('button', 'pad'); b.id = 'pad' + (r * 8 + c);
+        b.onpointerdown = function (e) { try { b.setPointerCapture(e.pointerId); } catch (x) {} PONV.audio(); key(c, r, 100); };
+        b.onpointerup = function () { key(c, r, 0); };
+        b.onpointercancel = function () { key(c, r, 0); };
+        g.appendChild(b);
+      })(r, c);
+      (function (r) {
+        var s = el('button', 'sc', String(r + 1)); s.id = 'sc' + r; s.title = 'slot ' + (r + 1) + ': tap = recall, hold = store';
+        s.onpointerdown = function (e) { try { s.setPointerCapture(e.pointerId); } catch (x) {} if (scPress[r]) clearTimeout(scPress[r]); scPress[r] = setTimeout(function () { scPress[r] = null; E.padscenehold(r); }, 450); };
+        s.onpointerup = function () { if (scPress[r]) { clearTimeout(scPress[r]); scPress[r] = null; E.padscene(r); } };
+        g.appendChild(s);
+      })(r);
+      g.appendChild(el('span', 'rt', ''));
+    }
+  }
+  function endHold() {
+    if (!holding) return;
+    var q = holding.split(','); holding = ''; if (editIdle) clearTimeout(editIdle);
+    E.padup(q[0] | 0, q[1] | 0);
+  }
+  function armIdle() { if (editIdle) clearTimeout(editIdle); editIdle = setTimeout(function () { if (holding) endHold(); }, 4000); }
+  // the same grammar as the device's Push adapter: tap = pad, hold 0.2 s = padhold (let go = padup), the keyboard rows play at once
+  function key(c, r, z) {
+    var k = c + ',' + r, ent;
+    if (direct) { if (z > 0) E.pad(c, r, z); return; }
+    if (live[r]) { E.padkey(c, r, z); return; }
+    if (holding && holding !== k && keep[r]) { if (z > 0) E.pad(c, r, z); armIdle(); return; }
+    if (z > 0) {
+      if (holding && holding !== k) endHold();
+      ent = presses[k]; if (ent && ent.t) clearTimeout(ent.t);
+      ent = {c: c, r: r, z: z, t: null};
+      ent.t = setTimeout(function () { var e = presses[k]; if (!e) return; delete presses[k]; if (holding) return; holding = k; E.padhold(e.c, e.r); armIdle(); }, 200);
+      presses[k] = ent;
+    } else {
+      if (holding === k) { endHold(); return; }
+      ent = presses[k];
+      if (ent) { if (ent.t) clearTimeout(ent.t); delete presses[k]; E.pad(ent.c, ent.r, ent.z); }
+    }
+    if (holding) armIdle();
+  }
+  function dropPresses() { for (var k in presses) if (presses[k] && presses[k].t) clearTimeout(presses[k].t); presses = {}; }
+  function word(w) { return (w === undefined || w === '-') ? '' : String(w).replace(/_/g, ' '); }
+  function paintPads() {
+    var i, r, s;
+    for (i = 0; i < 64; i++) {
+      var b = $('pad' + i); if (!b) return;
+      b.style.background = LV[cells[i]] || LV[0];
+      var w = word(labs[i]); b.textContent = w; b.style.color = (cells[i] === 4 || cells[i] === 3 || cells[i] === 7 || cells[i] === 10) ? '#111' : '#cfd3d9';
+      b.title = 'row ' + (Math.floor(i / 8) + 1) + ', pad ' + (i % 8 + 1) + (w ? ': ' + w : '');
+    }
+    var rt = $('pgrid').getElementsByClassName('rt');
+    for (r = 0; r < 8; r++) { var t = word(rows[r]); rt[r].textContent = t; rt[r].title = t; }
+    for (s = 0; s < 8; s++) { var sb = $('sc' + s); if (sb) { sb.style.background = scled[s] === 4 ? '#ffffff' : (scled[s] === 3 ? '#ED8C47' : '#26282c'); sb.style.color = scled[s] >= 3 ? '#111' : '#8f9299'; } }
+    $('ocdn').disabled = !oc[1]; $('ocup').disabled = !oc[0];
+  }
+
+  // ---------------- what the engine tells the page (outlets 1, 3, 4) ----------------
+  var slotState = {mask: 0, cur: 0, armed: 0, names: []};
+  PONV.setHook(function (n, a) {
+    var s = a[0], i;
+    if (n === 1) {
+      if (s === 'ring') {
+        V.back = a[1] | 0; V.hlen = a[2] | 0; V.fz = a[3] ? 1 : 0;
+        for (i = 0; i < 4; i++) { V.off[i] = a[4 + i] | 0; V.on[i] = a[8 + i] ? 1 : 0; }
+        for (i = 0; i < 64; i++) V.memp[i] = a[12 + i] === undefined ? -1 : +a[12 + i];
+        U.drawSoon();
+      } else if (s === 'vn') {
+        for (i = 0; i < 4; i++) { var p = +a[1 + i], st = a[5 + i] | 0; V.lanes[i].push(st ? [p, st] : [-1, 0]); if (V.lanes[i].length > 16) V.lanes[i].shift(); if (st) V.now[i] = p; V.nows[i] = st; }
+        U.nowText(); U.drawSoon();
+      } else if (s === 'fz') { var f = a[1] ? 1 : 0; if (f !== V.fz) { V.fz = f; U.drawSoon(); } }
+      else if (s === 'sc') { V.sc = a.slice(1); U.drawMask(); }
+      else if (s === 'rg') { V.rg = a.slice(1); U.drawReg(); }
+      else if (s === 'ws') { slotState = {mask: a[1] | 0, cur: a[2] | 0, armed: a[3] | 0, names: a.slice(4, 12)}; drawSlots(); }
+    } else if (n === 3) {
+      if (s === 'store') { slotState.armed = a[1] | 0; drawSlots(); }
+    } else if (n === 4) {
+      if (s === 'cells') { cells = a.slice(1); paintPads(); }
+      else if (s === 'labs') { labs = a.slice(1); paintPads(); }
+      else if (s === 'rows') { rows = a.slice(1); paintPads(); }
+      else if (s === 'scled') { scled = a.slice(1); paintPads(); }
+      else if (s === 'ocled') { oc = [a[1] ? 1 : 0, a[2] ? 1 : 0]; paintPads(); }
+      else if (s === 'mode') { direct = a[1] ? 1 : 0; if (direct) { dropPresses(); holding = ''; } }
+      else if (s === 'keeprows') { keep = {}; for (i = 1; i < a.length; i++) keep[a[i] | 0] = 1; }
+      else if (s === 'liverows') { live = {}; for (i = 1; i < a.length; i++) live[a[i] | 0] = 1; }
+    }
+  });
+
+  // ---------------- slots ----------------
+  function buildSlots() {
+    var box = $('slots'), i;
+    for (i = 0; i < 8; i++) (function (i) { var b = el('button', 'slot'); b.id = 'slot' + i; b.onclick = function () { E.slot(i); }; box.appendChild(b); })(i);
+    $('storeb').onclick = function () { E.wset('storebtn', slotState.armed ? 0 : 1, 0); };
+  }
+  function drawSlots() {
+    for (var i = 0; i < 8; i++) {
+      var b = $('slot' + i), has = (slotState.mask >> i) & 1, nm = slotState.names[i];
+      b.textContent = (i + 1) + (nm && nm !== '-' ? ' ' + nm : (has ? '' : ' -'));
+      b.className = 'slot' + (slotState.cur === i ? ' cur' : '') + (has ? '' : ' empty');
+      b.title = slotState.armed ? 'store the current settings and the memory in slot ' + (i + 1) : 'recall slot ' + (i + 1);
+    }
+    $('storeb').className = slotState.armed ? 'on' : '';
+  }
+
+  // ---------------- the controls (names, ranges, defaults, Info texts: from the built patch) ----------------
+  var META = {"source": {"v": "source", "name": "Source", "kind": "menu", "init": 0, "mn": 0, "mx": 3, "info": "Source (Notes in, Register, Byte Beat, Series): what is written into the memory on each clock. Notes in = the notes you play into the device; the other three make notes on their own. Clock = Notes always uses Notes in.", "ustyle": null, "units": null, "enum": ["Notes in", "Register", "Byte Beat", "Series"]}, "clock": {"v": "clock", "name": "Clock", "kind": "menu", "init": 0, "mn": 0, "mx": 1, "info": "Clock (Rate, Notes): Rate = one value is written every Rate step of the song (transport running). Notes = every note you play in is a clock: it is written and the four voices answer at once.", "ustyle": null, "units": null, "enum": ["Rate", "Notes"]}, "rate": {"v": "rate", "name": "Rate", "kind": "menu", "init": 1, "mn": 0, "mx": 5, "info": "Rate (1/4 to 1/32, T = triplet): how often a value is written and the voices play, in Rate clock.", "ustyle": null, "units": null, "enum": ["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"]}, "index": {"v": "index", "name": "Index", "kind": "num", "init": 0, "mn": 0, "mx": 63, "info": "Index (0-63 steps): how far apart the four voices read the memory. Spread: A = Index, B = 2 x Index + 1, C = 3 x Index + 2, D = 4 x Index + 3 steps back. Line: A = Index, B-D one step apart after it.", "ustyle": 9, "units": "%d st."}, "spacing": {"v": "spacing", "name": "Spacing", "kind": "menu", "init": 0, "mn": 0, "mx": 1, "info": "Spacing (Spread, Line): how Index places the four voices. Spread = they spread further apart as Index grows (Index 0 = a shift register: A, B, C, D one step apart). Line = four neighbours.", "ustyle": null, "units": null, "enum": ["Spread", "Line"]}, "swing": {"v": "swing", "name": "Swing", "kind": "num", "init": 50, "mn": 50, "mx": 75, "info": "Swing (50-75 %): Rate clock only. 50 = straight; higher = every second clock lands later (66 = triplet feel).", "ustyle": 5, "units": null}, "hlen": {"v": "hlen", "name": "Hold Length", "kind": "num", "init": 16, "mn": 4, "mx": 63, "info": "Hold Length (4-63 steps): how many of the newest steps Freeze loops.", "ustyle": 9, "units": "%d st."}, "hold": {"v": "hold", "name": "Hold", "kind": "menu", "init": 0, "mn": 0, "mx": 1, "info": "Hold (last, held): Notes in with Rate clock. last = the last note played is written until a new one comes; held = only a note still held is written, nothing held writes a rest (silent taps).", "ustyle": null, "units": null, "enum": ["last", "held"]}, "freeze": {"v": "freeze", "name": "Freeze", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Freeze (off, on): nothing new is written; the voices loop the last Hold Length steps and keep following Index, Spacing, the key and the transposes. Off = writing goes on from now. On Push: row 8 pad 1 (tap = toggle, hold = while held).", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["freeze", "frozen"]}, "root": {"v": "root", "name": "Root", "kind": "menu", "init": 0, "mn": 0, "mx": 11, "info": "Root (C to B): the scale's first note.", "ustyle": null, "units": null, "enum": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]}, "scale": {"v": "scale", "name": "Scale", "kind": "menu", "init": 2, "mn": 0, "mx": 11, "info": "Scale (chromatic, major, minor, the modes, pentatonics, whole tone, Live): the notes the four voices are quantised to. Live = the Set's own scale and root (Live 12's Scale in the control bar); chromatic while the Set's scale is off.", "ustyle": null, "units": null, "enum": ["chromatic", "major", "minor", "dorian", "phrygian", "lydian", "mixolydian", "harm minor", "pent major", "pent minor", "whole tone", "Live"]}, "mrot": {"v": "mrot", "name": "Mask Rotate", "kind": "num", "init": 0, "mn": 0, "mx": 11, "info": "Mask Rotate (0-11 degrees): turns the mask round the scale by this many degrees (wraps at the scale's length), so the same mask picks other degrees.", "ustyle": 9, "units": "%d deg"}, "range": {"v": "range", "name": "Range", "kind": "num", "init": 2, "mn": 1, "mx": 5, "info": "Range (1-5 octaves): how wide a built-in source's values spread above the Root.", "ustyle": 9, "units": "%d oct"}, "oct": {"v": "oct", "name": "Octave", "kind": "num", "init": 0, "mn": -3, "mx": 3, "info": "Octave (-3 to +3): moves all four voices by octaves.", "ustyle": 9, "units": "%d oct"}, "trans": {"v": "trans", "name": "Transpose", "kind": "num", "init": 0, "mn": -12, "mx": 12, "info": "Transpose (-12 to +12 semitones): moves all four voices by semitones, after the scale.", "ustyle": 9, "units": "%d st"}, "octdn": {"v": "octdn", "name": "Octave Down", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Octave Down (momentary): all voices one octave down while held. On Push: Shift + Octave Down.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["oct -", "oct -"]}, "octup": {"v": "octup", "name": "Octave Up", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Octave Up (momentary): all voices one octave up while held. Wins over Octave Down. On Push: Shift + Octave Up.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["oct +", "oct +"]}, "pedal": {"v": "pedal", "name": "Pedal Freeze", "kind": "tog", "init": 1, "mn": 0, "mx": 1, "info": "Pedal Freeze (off, on): on = the sustain pedal (CC 64) freezes while it is down. The pedal is not passed on while this is on.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["pedal", "pedal"]}, "von1": {"v": "von1", "name": "A On", "kind": "tog", "init": 1, "mn": 0, "mx": 1, "info": "A On (off, on): voice A plays. Off = silent (its tap is still drawn). On Push: row 5 pad 1.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["A", "A"]}, "von2": {"v": "von2", "name": "B On", "kind": "tog", "init": 1, "mn": 0, "mx": 1, "info": "B On (off, on): voice B plays. Off = silent (its tap is still drawn). On Push: row 5 pad 2.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["B", "B"]}, "von3": {"v": "von3", "name": "C On", "kind": "tog", "init": 1, "mn": 0, "mx": 1, "info": "C On (off, on): voice C plays. Off = silent (its tap is still drawn). On Push: row 5 pad 3.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["C", "C"]}, "von4": {"v": "von4", "name": "D On", "kind": "tog", "init": 1, "mn": 0, "mx": 1, "info": "D On (off, on): voice D plays. Off = silent (its tap is still drawn). On Push: row 5 pad 4.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["D", "D"]}, "vtr1": {"v": "vtr1", "name": "A Transpose", "kind": "num", "init": 0, "mn": -7, "mx": 7, "info": "A Transpose (-7 to +7 degrees): voice A moves this many allowed scale degrees (harmony that stays in the key).", "ustyle": 9, "units": "%d deg"}, "vtr2": {"v": "vtr2", "name": "B Transpose", "kind": "num", "init": 0, "mn": -7, "mx": 7, "info": "B Transpose (-7 to +7 degrees): voice B moves this many allowed scale degrees (harmony that stays in the key).", "ustyle": 9, "units": "%d deg"}, "vtr3": {"v": "vtr3", "name": "C Transpose", "kind": "num", "init": 0, "mn": -7, "mx": 7, "info": "C Transpose (-7 to +7 degrees): voice C moves this many allowed scale degrees (harmony that stays in the key).", "ustyle": 9, "units": "%d deg"}, "vtr4": {"v": "vtr4", "name": "D Transpose", "kind": "num", "init": 0, "mn": -7, "mx": 7, "info": "D Transpose (-7 to +7 degrees): voice D moves this many allowed scale degrees (harmony that stays in the key).", "ustyle": 9, "units": "%d deg"}, "voct1": {"v": "voct1", "name": "A Octave", "kind": "num", "init": 0, "mn": -2, "mx": 2, "info": "A Octave (-2 to +2): voice A moves by octaves.", "ustyle": 9, "units": "%d oct"}, "voct2": {"v": "voct2", "name": "B Octave", "kind": "num", "init": 0, "mn": -2, "mx": 2, "info": "B Octave (-2 to +2): voice B moves by octaves.", "ustyle": 9, "units": "%d oct"}, "voct3": {"v": "voct3", "name": "C Octave", "kind": "num", "init": 0, "mn": -2, "mx": 2, "info": "C Octave (-2 to +2): voice C moves by octaves.", "ustyle": 9, "units": "%d oct"}, "voct4": {"v": "voct4", "name": "D Octave", "kind": "num", "init": 0, "mn": -2, "mx": 2, "info": "D Octave (-2 to +2): voice D moves by octaves.", "ustyle": 9, "units": "%d oct"}, "vvel1": {"v": "vvel1", "name": "A Velocity", "kind": "num", "init": 110, "mn": 1, "mx": 127, "info": "A Velocity (1-127): how hard voice A plays.", "ustyle": 0, "units": null}, "vvel2": {"v": "vvel2", "name": "B Velocity", "kind": "num", "init": 95, "mn": 1, "mx": 127, "info": "B Velocity (1-127): how hard voice B plays.", "ustyle": 0, "units": null}, "vvel3": {"v": "vvel3", "name": "C Velocity", "kind": "num", "init": 85, "mn": 1, "mx": 127, "info": "C Velocity (1-127): how hard voice C plays.", "ustyle": 0, "units": null}, "vvel4": {"v": "vvel4", "name": "D Velocity", "kind": "num", "init": 75, "mn": 1, "mx": 127, "info": "D Velocity (1-127): how hard voice D plays.", "ustyle": 0, "units": null}, "gate": {"v": "gate", "name": "Gate", "kind": "num", "init": 80, "mn": 5, "mx": 100, "info": "Gate (5-100 %): Rate clock: how long each note lasts, as a share of the clock step.", "ustyle": 5, "units": null}, "glen": {"v": "glen", "name": "Notes Gate", "kind": "menu", "init": 1, "mn": 0, "mx": 5, "info": "Notes Gate (1/32 to 1 bar): Notes clock: how long each voice's note lasts.", "ustyle": null, "units": null, "enum": ["1/32", "1/16", "1/8", "1/4", "1/2", "1 bar"]}, "repeats": {"v": "repeats", "name": "Repeats", "kind": "menu", "init": 0, "mn": 0, "mx": 1, "info": "Repeats (retrigger, tie): a voice whose note did not change: retrigger = strikes it again; tie = holds it on into the next clock.", "ustyle": null, "units": null, "enum": ["retrigger", "tie"]}, "velsrc": {"v": "velsrc", "name": "Vel Source", "kind": "menu", "init": 0, "mn": 0, "mx": 1, "info": "Vel Source (voice, input): voice = each voice plays at its own Velocity; input = the velocity you played with, scaled by the voice's Velocity / 127 (built-in sources store 100).", "ustyle": null, "units": null, "enum": ["voice", "input"]}, "thru": {"v": "thru", "name": "Thru", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Thru (off, on): on = the notes you play in also pass straight out (channel as played).", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["thru", "thru"]}, "rlen": {"v": "rlen", "name": "Reg Length", "kind": "num", "init": 16, "mn": 3, "mx": 32, "info": "Reg Length (3-32 bits): Register source: how many bits go round; Flip 0 = a loop of this many steps.", "ustyle": 9, "units": "%d bits"}, "rflip": {"v": "rflip", "name": "Reg Flip", "kind": "num", "init": 50, "mn": 0, "mx": 100, "info": "Reg Flip (0-100 %): Register source: the chance that the bit going round is turned over. 0 = locked loop, 50 = always new, 100 = a loop of twice the Length.", "ustyle": 5, "units": null}, "bbeq": {"v": "bbeq", "name": "BB Equation", "kind": "num", "init": 1, "mn": 1, "mx": 16, "info": "BB Equation (Eq 1-16): Byte Beat source: which of the 16 formulas makes the values.", "ustyle": 9, "units": "Eq %d"}, "bbp0": {"v": "bbp0", "name": "BB Factor A", "kind": "num", "init": 8, "mn": 1, "mx": 255, "info": "BB Factor A (1-255): Byte Beat source: the formula's first number.", "ustyle": 0, "units": null}, "bbp1": {"v": "bbp1", "name": "BB Factor B", "kind": "num", "init": 12, "mn": 1, "mx": 255, "info": "BB Factor B (1-255): Byte Beat source: the formula's second number.", "ustyle": 0, "units": null}, "bbp2": {"v": "bbp2", "name": "BB Factor C", "kind": "num", "init": 14, "mn": 1, "mx": 255, "info": "BB Factor C (1-255): Byte Beat source: the formula's third number.", "ustyle": 0, "units": null}, "series": {"v": "series", "name": "Series", "kind": "menu", "init": 0, "mn": 0, "mx": 9, "info": "Series: Series source: which number sequence is read (pi digits, van Eck, sum of squared digits, Dress, the infinity series, digit sums in base 10 / 4 / 5, two fractal sequences).", "ustyle": null, "units": null, "enum": ["pi digits", "van Eck", "sq digits", "Dress", "infinity", "digits 10", "digits 4", "digits 5", "countdown", "intersperse"]}, "sdir": {"v": "sdir", "name": "Series Direction", "kind": "menu", "init": 0, "mn": 0, "mx": 1, "info": "Series Direction (loop, pendulum): Series source: loop = back to Start; pendulum = back and forth.", "ustyle": null, "units": null, "enum": ["loop", "pendulum"]}, "smod": {"v": "smod", "name": "Series Modulus", "kind": "num", "init": 24, "mn": 2, "mx": 121, "info": "Series Modulus (2-121): Series source: each number is taken modulo this, then spread over the Range.", "ustyle": 0, "units": null}, "sstart": {"v": "sstart", "name": "Series Start", "kind": "num", "init": 0, "mn": 0, "mx": 126, "info": "Series Start (0-126): Series source: the first term read.", "ustyle": 0, "units": null}, "slen": {"v": "slen", "name": "Series Length", "kind": "num", "init": 8, "mn": 2, "mx": 128, "info": "Series Length (2-128 terms): Series source: how many terms are read before it goes round.", "ustyle": 9, "units": "%d terms"}, "sstride": {"v": "sstride", "name": "Series Stride", "kind": "num", "init": 1, "mn": 1, "mx": 127, "info": "Series Stride (1-127): Series source, Dress and infinity only: reads every n-th term.", "ustyle": 0, "units": null}, "ramt": {"v": "ramt", "name": "Rnd Amount", "kind": "num", "init": 30, "mn": 0, "mx": 100, "info": "Random amount (0-100 %): how far vary and drift move the numbers, and how likely a menu changes.", "ustyle": 5, "units": null}, "dice": {"v": "dice", "name": "Rnd", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Random: roll Index, Spacing, Hold Length, Gate, Repeats, the voices' velocities, B-D transposes and octaves, Mask Rotate, Range and the source settings, as Rnd Mode (SLOTS page) says, as far as the amount beside it. Source, Clock, Rate, the key and the memory never change. One undo step. On Push: Shift + tap Select; Shift + hold Select = the Random page.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["rnd", "rnd"]}, "initbtn": {"v": "initbtn", "name": "Init", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Init: every setting back to its default, the mask all on, in one undo step. The memory (what was played in) and the stored slots stay: clear (SOURCE) empties the memory. On Push: Shift + Delete + any pad.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["init", "init"]}, "newbtn": {"v": "newbtn", "name": "New", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "new: the Register source gets new bits (one undo step). On Push: row 8 pad 3 with Shift.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["new", "new"]}, "clearbtn": {"v": "clearbtn", "name": "Clear", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "clear: empties the memory (every step a rest: the voices go silent until new values come). One undo step. On Push: row 8 pad 2.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["clear", "clear"]}, "storebtn": {"v": "storebtn", "name": "Store", "kind": "tog", "init": 0, "mn": 0, "mx": 1, "info": "Press store, then click a slot: every setting of the device is saved into it. Slots are saved with your Live Set. From MIDI: map store and Pattern, press store, then move Pattern to the slot.", "ustyle": null, "units": null, "enum": ["off", "on"], "text": ["store", "store"]}}, GROUPS = [["PLAY", ["source", "clock", "rate", "index", "spacing", "swing", "hlen", "hold", "freeze"]], ["SCALE", ["root", "scale", "mrot", "range", "oct", "trans", "octdn", "octup", "pedal"]], ["VOICES-GRID", [["von1", "von2", "von3", "von4"], ["vtr1", "vtr2", "vtr3", "vtr4"], ["voct1", "voct2", "voct3", "voct4"], ["vvel1", "vvel2", "vvel3", "vvel4"]]], ["VOICES", ["gate", "glen", "repeats", "velsrc", "thru"]], ["SOURCE", ["rlen", "rflip", "bbeq", "bbp0", "bbp1", "bbp2", "series", "sdir", "smod", "sstart", "slen", "sstride"]]], CTL = {};
+  function fmt(m, v) {
+    v = Math.round(v);
+    if (m.kind === 'menu') return m.enum[v] === undefined ? String(v) : m.enum[v];
+    if (m.ustyle === 5) return v + ' %';
+    if (m.ustyle === 9 && m.units) return m.units.replace('%d', v);
+    return String(v);
+  }
+  function info(m) { $('info').textContent = m.name + ' — ' + m.info; }
+  function mkCtl(m, nolabel) {
+    var d = el('div', 'c'), lab = el('label', null, m.name), inp, vs;
+    d.title = m.info; d.onpointerenter = function () { info(m); };
+    if (m.kind === 'menu') {
+      inp = el('select'); m.enum.forEach(function (e, i) { var o = el('option', null, e); o.value = i; inp.appendChild(o); });
+      inp.onchange = function () { E.wset(m.v, +inp.value, 0); };
+      if (!nolabel) d.appendChild(lab); d.appendChild(inp);
+    } else if (m.kind === 'num') {
+      inp = el('input'); inp.type = 'range'; inp.min = m.mn; inp.max = m.mx; inp.step = 1; vs = el('span', 'val');
+      var drag = false;
+      inp.oninput = function () { E.wset(m.v, +inp.value, drag ? 1 : 0); drag = true; vs.textContent = fmt(m, +inp.value); };
+      inp.onchange = function () { drag = false; };
+      if (!nolabel) d.appendChild(lab); d.appendChild(inp); d.appendChild(vs);
+    } else {
+      inp = el('button', 'tg', m.text[0] || m.name);
+      if (m.v === 'octup' || m.v === 'octdn') {
+        inp.onpointerdown = function (e) { try { inp.setPointerCapture(e.pointerId); } catch (x) {} E.wmom(m.v, 1); };
+        inp.onpointerup = function () { E.wmom(m.v, 0); };
+        inp.onpointercancel = function () { E.wmom(m.v, 0); };
+      } else inp.onclick = function () { E.wset(m.v, val(m.v) ? 0 : 1, 0); };
+      if (!nolabel) d.appendChild(lab); d.appendChild(inp);
+    }
+    inp.id = 'c_' + m.v; inp.onfocus = function () { info(m); };
+    CTL[m.v] = {m: m, inp: inp, vs: vs, d: d};
+    return d;
+  }
+  function buildControls() {
+    var box = $('ctl'), grid = null;
+    GROUPS.forEach(function (g) {
+      if (g[0] === 'VOICES-GRID') { grid = g[1]; return; }
+      var s = el('section', 'sec-' + g[0]), body = el('div', 'grid');
+      s.appendChild(el('h2', null, g[0]));
+      if (g[0] === 'VOICES') {
+        var tb = el('table', 'vt'), hd = el('tr'), rowl = ['on', 'degrees', 'octave', 'velocity'], r, c;
+        hd.appendChild(el('th')); 'ABCD'.split('').forEach(function (L) { hd.appendChild(el('th', null, L)); }); tb.appendChild(hd);
+        for (r = 0; r < 4; r++) {
+          var tr = el('tr'); tr.appendChild(el('td', 'rl', rowl[r]));
+          for (c = 0; c < 4; c++) { var td = el('td'); td.appendChild(mkCtl(META[grid[r][c]], true)); tr.appendChild(td); }
+          tb.appendChild(tr);
+        }
+        s.appendChild(tb);
+      }
+      if (g[0] === 'SOURCE') {
+        var nb = el('button', null, 'new'), cb = el('button', null, 'clear'), br = el('div', 'bar2');
+        nb.title = META.newbtn.info; cb.title = META.clearbtn.info; nb.id = 'newsrc'; cb.id = 'clearmem';
+        nb.onclick = function () { E.newsrc(); }; cb.onclick = function () { E.clearmem(); };
+        br.appendChild(nb); br.appendChild(cb); s.appendChild(br);
+      }
+      g[1].forEach(function (v) { body.appendChild(mkCtl(META[v])); });
+      s.appendChild(body); box.appendChild(s);
+    });
+  }
+  var DIM = {rlen: 1, rflip: 1, bbeq: 2, bbp0: 2, bbp1: 2, bbp2: 2, series: 3, sdir: 3, smod: 3, sstart: 3, slen: 3, sstride: 3};
+  function sync() {
+    var src = val('clock') === 1 ? 0 : val('source'), k;
+    for (k in CTL) {
+      var C = CTL[k], m = C.m, v = val(k), dim = false;
+      if (m.kind === 'menu') { if (document.activeElement !== C.inp) C.inp.value = Math.round(v); }
+      else if (m.kind === 'num') { if (document.activeElement !== C.inp) C.inp.value = Math.round(v); C.vs.textContent = fmt(m, v); }
+      else { C.inp.className = 'tg' + (v ? ' on' : ''); C.inp.textContent = (v && m.text[1]) ? m.text[1] : (m.text[0] || m.name); }
+      if (DIM[k]) dim = DIM[k] !== src;
+      if (k === 'gate' || k === 'swing' || k === 'hold') dim = val('clock') === 1;
+      if (k === 'glen') dim = val('clock') !== 1;
+      C.d.classList.toggle('dim', dim);
+    }
+    $('regwrap').style.display = src === 1 ? '' : 'none';
+    $('undo').disabled = !E.ul; $('redo').disabled = !E.rl;
+    $('ramtv').textContent = Math.round(val('ramt')) + ' %'; if (document.activeElement !== $('ramt')) $('ramt').value = val('ramt');
+    $('play').textContent = PONV.isPlaying() ? 'stop' : 'play';
+  }
+
+  // ---------------- keys: notes played into the device (also the computer keys a w s e d f t g y h u j k) ----------------
+  var KEYMAP = {a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72}, down = {};
+  function buildKeys() {
+    var box = $('keys'), p;
+    for (p = 48; p <= 72; p++) (function (p) {
+      var black = [1, 3, 6, 8, 10].indexOf(p % 12) >= 0, b = el('button', 'k' + (black ? ' blk' : ''), black ? '' : nname(p)); b.id = 'k' + p; b.title = nname(p);
+      b.onpointerdown = function (e) { try { b.setPointerCapture(e.pointerId); } catch (x) {} PONV.audio(); PONV.keyOn(p); b.classList.add('on'); };
+      b.onpointerup = b.onpointercancel = function () { PONV.keyOff(p); b.classList.remove('on'); };
+      box.appendChild(b);
+    })(p);
+    document.addEventListener('keydown', function (e) {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || !e.key) return;
+      var tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') return;
+      var p = KEYMAP[e.key.toLowerCase()]; if (p === undefined || down[p]) return;
+      down[p] = 1; PONV.audio(); PONV.keyOn(p); $('k' + p).classList.add('on');
+    });
+    document.addEventListener('keyup', function (e) { if (!e.key) return; var p = KEYMAP[e.key.toLowerCase()]; if (p === undefined || !down[p]) return; down[p] = 0; PONV.keyOff(p); $('k' + p).classList.remove('on'); });
+  }
+
+  // ---------------- the tour ----------------
+  var stopIdx = 0;
+  function tour(i, click) {
+    stopIdx = Math.max(0, Math.min(PONV.TOUR.length - 1, i));
+    var t = PONV.applyStop(stopIdx);
+    $('tt').textContent = (stopIdx + 1) + ' / ' + PONV.TOUR.length + ' · ' + t.t; $('tx').textContent = t.x;
+    $('inmode').value = PONV.getInput();
+    if (click && !PONV.isPlaying()) PONV.play();
+    sync();
+  }
+  function mode(g) { $('tour').style.display = g ? '' : 'none'; $('mg').className = g ? 'on' : ''; $('mf').className = g ? '' : 'on'; }
+  window.PONUI.tour = tour;
+
+  window.addEventListener('load', function () {
+    buildControls(); buildSlots(); buildPads(); buildKeys(); U.draw(); paintPads();
+    $('play').onclick = function () { if (PONV.isPlaying()) PONV.stop(); else PONV.play(); sync(); };
+    $('bpm').onchange = function () { PONV.setBpm(+$('bpm').value); $('bpm').value = PONV.getBpm(); };
+    $('inmode').onchange = function () { PONV.audio(); PONV.setInput($('inmode').value); };
+    $('hear').onchange = function () { PONV.setHear($('hear').checked); };
+    $('newmel').onclick = function () { PONV.newMelody(); };
+    $('sus').onpointerdown = function (e) { try { $('sus').setPointerCapture(e.pointerId); } catch (x) {} PONV.pedal(1); $('sus').classList.add('on'); };
+    $('sus').onpointerup = $('sus').onpointercancel = function () { PONV.pedal(0); $('sus').classList.remove('on'); };
+    $('rnew').onclick = function () { E.rollMode(0); }; $('rvary').onclick = function () { E.rollMode(1); }; $('rdrift').onclick = function () { E.rollMode(2); };
+    var rd = false; $('ramt').oninput = function () { E.wset('ramt', +$('ramt').value, rd ? 1 : 0); rd = true; }; $('ramt').onchange = function () { rd = false; };
+    $('init').onclick = function () { E.initall(); };
+    $('undo').onclick = function () { E.padundo(); }; $('redo').onclick = function () { E.padredo(); };
+    $('shift').onclick = function () { var on = !$('shift').classList.contains('on'); $('shift').classList.toggle('on', on); E.padshift(on ? 1 : 0); };
+    $('del').onclick = function () { var on = !$('del').classList.contains('on'); $('del').classList.toggle('on', on); E.paddel(on ? 1 : 0); };
+    $('sel').onpointerdown = function (e) { try { $('sel').setPointerCapture(e.pointerId); } catch (x) {} E.padrnd(1); };
+    $('sel').onpointerup = $('sel').onpointercancel = function () { E.padrnd(0); };
+    $('ocup').onpointerdown = function (e) { try { $('ocup').setPointerCapture(e.pointerId); } catch (x) {} E.padoctz(1, 1); }; $('ocup').onpointerup = function () { E.padoctz(1, 0); };
+    $('ocdn').onpointerdown = function (e) { try { $('ocdn').setPointerCapture(e.pointerId); } catch (x) {} E.padoctz(-1, 1); }; $('ocdn').onpointerup = function () { E.padoctz(-1, 0); };
+    $('tback').onclick = function () { tour(stopIdx - 1, true); }; $('tnext').onclick = function () { tour(stopIdx + 1, true); };
+    $('mg').onclick = function () { mode(true); }; $('mf').onclick = function () { mode(false); };
+    setInterval(PONV.loop, 5); setInterval(function () { E.wd(); }, 100); setInterval(sync, 250);
+    // the device is ready 600 ms after init; then it tells everything it shows
+    setTimeout(function () { E.wask(); E.edsync(); tour(0, false); window.PONV_READY = 1; }, 800);
+  });
+})();
+</script></body></html>
